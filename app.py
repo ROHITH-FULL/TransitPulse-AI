@@ -13,6 +13,8 @@ from frontend.components.navigation import render_sidebar_navigation
 from frontend.pages.overview import render_overview_page
 from frontend.pages.command_center import render_command_center_page
 from frontend.pages.station_explorer import render_station_explorer_page
+from frontend.pages.copilot import render_copilot_page
+from frontend.pages.passenger_portal import render_passenger_portal_page
 from frontend.pages.forecast_lab import render_forecast_lab_page
 from frontend.pages.vision_detection import render_vision_detection_page
 from frontend.pages.historical_analytics import render_historical_analytics_page
@@ -22,6 +24,7 @@ from frontend.pages.model_performance import render_model_performance_page
 from frontend.pages.administration import render_administration_page
 from frontend.pages.digital_twin import render_digital_twin_page
 from frontend.pages.scenario_simulator import render_scenario_simulator_page
+from frontend.pages.operations_copilot import render_operations_copilot_page
 
 # Page Configuration with Original Brand Identity
 st.set_page_config(
@@ -53,6 +56,15 @@ elif nav_page == "Command Center":
 
 elif nav_page == "Station Explorer":
     render_station_explorer_page(api_client, threshold=alert_threshold)
+
+elif nav_page == "Operations Copilot":
+    render_operations_copilot_page(api_client, user_role=user_role)
+
+elif nav_page == "Operations Copilot":
+    render_copilot_page(api_client, user_role=user_role)
+
+elif nav_page == "Passenger Portal":
+    render_passenger_portal_page(api_client, user_role=user_role)
 
 elif nav_page == "Station Digital Twin":
     render_digital_twin_page(api_client, user_role=user_role)

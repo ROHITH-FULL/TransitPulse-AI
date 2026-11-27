@@ -51,7 +51,7 @@ def render_scenario_simulator_page(api_client, user_role: str = "operator"):
     st.markdown('<div class="tp-section">', unsafe_allow_html=True)
     st.markdown("### Contingency Shock Parameters")
 
-    c1, c2, c3, c4 = st.columns([1.3, 1.4, 1.0, 1.0])
+    c1, c2, c2b, c3, c4 = st.columns([1.1, 1.3, 1.2, 0.9, 0.9])
 
     with c1:
         target_name = st.selectbox("1. Target Station:", list(station_names.keys()), index=0)
@@ -62,12 +62,18 @@ def render_scenario_simulator_page(api_client, user_role: str = "operator"):
             f"{v['name']} ({v['category']})": k
             for k, v in SCENARIO_PROFILES.items()
         }
-        chosen_label = st.selectbox("2. Scenario Profile:", list(scenario_options.keys()), index=0)
+        chosen_label = st.selectbox("2. Primary Shock:", list(scenario_options.keys()), index=0)
         scenario_key = scenario_options[chosen_label]
+
+    with c2b:
+        sec_options = {"None (Single Shock)": None}
+        sec_options.update({f"{v['name']}": k for k, v in SCENARIO_PROFILES.items() if k != scenario_key})
+        chosen_sec = st.selectbox("3. Compounding Shock:", list(sec_options.keys()), index=0)
+        sec_key = sec_options[chosen_sec]
 
     with c3:
         intensity_mult = st.slider(
-            "3. Shock Intensity:",
+            "4. Intensity:",
             min_value=0.5,
             max_value=2.5,
             value=1.0,
@@ -77,7 +83,7 @@ def render_scenario_simulator_page(api_client, user_role: str = "operator"):
 
     with c4:
         duration_val = st.slider(
-            "4. Duration (min):",
+            "5. Duration (m):",
             min_value=15,
             max_value=180,
             value=60,
@@ -88,12 +94,13 @@ def render_scenario_simulator_page(api_client, user_role: str = "operator"):
     st.markdown('</div>', unsafe_allow_html=True)
 
     # Execute simulation via client
-    with st.spinner("Computing ML baseline forecast and evaluating queue dynamics..."):
+    with st.spinner("Computing ML baseline forecast, Monte Carlo bounds, and queue dynamics..."):
         sim_res = api_client.run_scenario_simulation(
             station_id=sid,
             scenario_key=scenario_key,
             intensity=intensity_mult,
-            duration_min=duration_val
+            duration_min=duration_val,
+            secondary_scenario_key=sec_key,
         )
 
     # Comparative Impact Summary KPIs (Before vs After)
@@ -184,6 +191,18 @@ def render_scenario_simulator_page(api_client, user_role: str = "operator"):
             name="ML Baseline Forecast (XGBoost)"
         ))
 
+        # 1.5 Monte Carlo P10-P90 Uncertainty Band if present
+        if "mc_p90_occ" in df_tl.columns and "mc_p10_occ" in df_tl.columns:
+            fig_tl.add_trace(go.Scatter(
+                x=list(df_tl["label"]) + list(df_tl["label"])[::-1],
+                y=list(df_tl["mc_p90_occ"]) + list(df_tl["mc_p10_occ"])[::-1],
+                fill="toself",
+                fillcolor="rgba(239, 68, 68, 0.14)",
+                line=dict(color="rgba(255,255,255,0)"),
+                name="Monte Carlo P10–P90 Uncertainty Band",
+                hoverinfo="skip"
+            ))
+
         # 2. Simulated Shock Curve (Solid Red/Orange)
         fig_tl.add_trace(go.Scatter(
             x=df_tl["label"],
@@ -250,8 +269,8 @@ def render_scenario_simulator_page(api_client, user_role: str = "operator"):
                 st.markdown(
                     f'<div style="background: #131E2D; border-left: 3px solid {p_col}; padding: 10px 12px; border-radius: 4px; margin-bottom: 8px;">'
                     '<div style="display: flex; justify-content: space-between; font-size: 11px;">'
-                    f'<span style="color: {p_col}; font-weight: 700;">{pri}</span>'
-                    f'<span style="color: #647B96;">{adv.get("category", "OPERATIONS")}</span>'
+                    f'<span style="color: {p_col}; font-weight: 700;">{pri} · OBJ SCORE {adv.get("objective_score", 0.0):.2f}</span>'
+                    f'<span style="color: #647B96;">{adv.get("category", "OPERATIONS")} | -{adv.get("wait_reduction_min", 0.0):.1f}m wait | Cost {adv.get("resource_cost_units", 1.0):.1f}</span>'
                     '</div>'
                     f'<div style="color: #FFFFFF; font-weight: 600; font-size: 13px; margin-top: 2px;">{adv.get("title", "Advisory")}</div>'
                     f'<div style="color: #8DA5C0; font-size: 12px; margin-top: 4px;">{adv.get("action", "")}</div>'
@@ -262,9 +281,11 @@ def render_scenario_simulator_page(api_client, user_role: str = "operator"):
                     c_act1, c_act2 = st.columns(2)
                     with c_act1:
                         if st.button("Authorize", key=f"sim_app_{adv.get('advisory_id', 'a')}", use_container_width=True):
+                            api_client.action_advisory(adv.get("advisory_id", ""), action="approve", operator=user_role)
                             st.success("Mitigation authorized for dispatch.")
                     with c_act2:
                         if st.button("Decline", key=f"sim_rej_{adv.get('advisory_id', 'r')}", use_container_width=True):
+                            api_client.action_advisory(adv.get("advisory_id", ""), action="reject", operator=user_role)
                             st.info("Mitigation declined by operator.")
         else:
             st.info("No immediate operational interventions required.")

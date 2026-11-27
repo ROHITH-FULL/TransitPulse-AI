@@ -12,9 +12,11 @@ from backend.database import get_db
 from backend.models.models import Station, PassengerReading, HistoricalForecast
 from backend.schemas.schemas import ForecastRequest, MultiHorizonForecastRequest, ForecastResponse
 from ml.predict import TransitPulsePredictor
+from ml.explainability import TransitExplainabilityEngine
 
 router = APIRouter(prefix="/forecast", tags=["Machine Learning Forecasting"])
 predictor = TransitPulsePredictor()
+explainer_engine = TransitExplainabilityEngine()
 
 
 @router.post("", response_model=ForecastResponse)
@@ -117,3 +119,37 @@ def get_forecast_history(
     if station_id:
         query = query.filter(HistoricalForecast.station_id == station_id)
     return query.order_by(HistoricalForecast.created_at.desc()).limit(limit).all()
+
+
+@router.get("/explain/{station_id}")
+def explain_station_forecast(
+    station_id: str,
+    horizon_minutes: int = Query(30, description="15, 30, 45, 60, or 90"),
+    model_name: str = Query("xgboost", description="xgboost or random_forest"),
+    db: Session = Depends(get_db)
+):
+    """Returns genuine TreeSHAP local feature contributions for a station forecast."""
+    import os
+    station = db.query(Station).filter(Station.station_id == station_id).first()
+    if not station:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Station '{station_id}' not found.")
+
+    recent_df = pd.DataFrame()
+    cleaned_path = "data/processed/historical_passenger_data_cleaned.csv"
+    sample_path = "data/samples/sample_passenger_data.csv"
+    if os.path.exists(cleaned_path):
+        df_all = pd.read_csv(cleaned_path)
+        recent_df = df_all[df_all["station_id"] == station_id].tail(30)
+    elif os.path.exists(sample_path):
+        df_all = pd.read_csv(sample_path)
+        recent_df = df_all[df_all["station_id"] == station_id].tail(30)
+
+    if recent_df.empty:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Insufficient telemetry history for SHAP explanation.")
+
+    return explainer_engine.explain_prediction(
+        recent_history_df=recent_df,
+        station_id=station_id,
+        horizon_minutes=horizon_minutes,
+        model_type=model_name,
+    )

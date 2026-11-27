@@ -118,3 +118,22 @@ def test_scenario_extreme_stress_inputs(simulator, sample_stations):
     assert res["scenario_peak_occ"] > 80.0
     assert res["max_risk_severity"] in ["High", "Critical"]
     assert len(res["advisories"]) > 0
+
+
+def test_scenario_combined_disruption_and_monte_carlo(simulator, sample_stations):
+    """Verifies Scenario Simulator 2.0 combined shocks and Monte Carlo P10/P90 uncertainty bounds."""
+    res = simulator.simulate_scenario(
+        station_id="STN_001",
+        scenario_key="heavy_rainfall",
+        secondary_scenario_key="train_delay",
+        intensity=1.2,
+        duration_min=60,
+        all_stations=sample_stations,
+        n_mc=80,
+    )
+    assert "Heavy Monsoon Rainfall" in res["scenario_name"]
+    assert "Signaling Fault" in res["scenario_name"]
+    assert res["mc_peak_p90_occ"] >= res["scenario_peak_occ"] * 0.9
+    for step in res["timeline"][1:]:
+        assert step["mc_p10_pax"] <= step["mc_p90_pax"]
+        assert step["mc_p10_occ"] <= step["mc_p90_occ"]

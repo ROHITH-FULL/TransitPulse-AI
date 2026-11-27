@@ -40,6 +40,7 @@ def mock_streamlit():
     mock.checkbox.return_value = False
     mock.camera_input.return_value = None
     mock.file_uploader.return_value = None
+    mock.text_input.return_value = ""
     return mock
 
 
@@ -284,3 +285,18 @@ def test_page_12_scenario_simulator(mock_streamlit, real_api_client):
         render_scenario_simulator_page(real_api_client, user_role="operator")
         render_scenario_simulator_page(DegradedStationDataClient(), user_role="operator")
         render_scenario_simulator_page(EmptyDataClient(), user_role="operator")
+
+
+def test_page_14_passenger_portal(mock_streamlit, real_api_client):
+    """Page 14: Smart Passenger Portal renders with real and empty data."""
+    from frontend.pages.passenger_portal import render_passenger_portal_page
+    with patch("frontend.pages.passenger_portal.st", mock_streamlit):
+        render_passenger_portal_page(real_api_client, user_role="commuter")
+
+
+def test_page_13_operations_copilot(mock_streamlit, real_api_client):
+    """Page 13: Operations Copilot renders with real and empty clients."""
+    from frontend.pages.operations_copilot import render_operations_copilot_page
+    with patch("frontend.pages.operations_copilot.st", mock_streamlit):
+        render_operations_copilot_page(real_api_client, user_role="operator")
+        render_operations_copilot_page(EmptyDataClient(), user_role="viewer")

@@ -145,3 +145,27 @@ def render_model_performance_page(api_client):
             fig_feat.update_layout(**layout_feat)
             st.plotly_chart(fig_feat, use_container_width=True)
         st.markdown("</div>", unsafe_allow_html=True)
+
+    # Conformal Prediction Calibration & Empirical Coverage Audit
+    conf_fn = getattr(api_client, "get_conformal_residuals", None)
+    conf_data = conf_fn() if conf_fn else {}
+    if conf_data and conf_data.get("horizons"):
+        st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
+        st.markdown("### Split-Conformal Uncertainty Calibration (Validation Holdout -> Test Coverage)")
+        st.caption(
+            f"Calibrated on {conf_data.get('calibration_samples', 0):,} validation samples and verified on "
+            f"{conf_data.get('test_samples', 0):,} unseen out-of-sample test records."
+        )
+        conf_rows = []
+        for hz, ch in conf_data["horizons"].items():
+            conf_rows.append({
+                "Horizon": hz,
+                "Median |Error|": f"{ch.get('median_abs_error', 0):.1f} pax",
+                "80% Conformal Half-Width": f"±{ch.get('q80', 0):.1f} pax",
+                "90% Conformal Half-Width": f"±{ch.get('q90', 0):.1f} pax",
+                "95% Conformal Half-Width": f"±{ch.get('q95', 0):.1f} pax",
+                "Empirical Coverage (80% Target)": f"{ch.get('empirical_coverage_80_pct', 0):.2f}%",
+                "Empirical Coverage (95% Target)": f"{ch.get('empirical_coverage_95_pct', 0):.2f}%",
+            })
+        st.dataframe(pd.DataFrame(conf_rows), use_container_width=True, hide_index=True)
+        st.markdown("</div>", unsafe_allow_html=True)

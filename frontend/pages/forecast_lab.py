@@ -187,16 +187,36 @@ def render_forecast_lab_page(api_client, threshold: float = 75.0):
     defaults = get_plotly_layout_defaults()
     fig = go.Figure()
 
-    # 95% Confidence Interval Shaded Area
+    # 95% Conformal Prediction Interval Shaded Area
     fig.add_trace(go.Scatter(
         x=timeline_labels + timeline_labels[::-1],
         y=upper_bounds + lower_bounds[::-1],
         fill="toself",
-        fillcolor="rgba(0, 163, 255, 0.12)",
+        fillcolor="rgba(0, 163, 255, 0.10)",
         line=dict(color="rgba(255,255,255,0)"),
-        name="95% Confidence Interval",
+        name="95% Conformal Interval",
         hoverinfo="skip"
     ))
+
+    # 80% Conformal Core Interval if available
+    if predictions and "confidence_interval_80" in predictions[0]:
+        low80 = [max(0.0, current_occ - 2.0)] + [
+            round((p["confidence_interval_80"]["lower"] / max(1, capacity)) * 100.0, 1)
+            for p in predictions
+        ]
+        up80 = [min(100.0, current_occ + 2.0)] + [
+            round((p["confidence_interval_80"]["upper"] / max(1, capacity)) * 100.0, 1)
+            for p in predictions
+        ]
+        fig.add_trace(go.Scatter(
+            x=timeline_labels + timeline_labels[::-1],
+            y=up80 + low80[::-1],
+            fill="toself",
+            fillcolor="rgba(0, 163, 255, 0.22)",
+            line=dict(color="rgba(255,255,255,0)"),
+            name="80% Conformal Core",
+            hoverinfo="skip"
+        ))
 
     # Point Forecast Trajectory
     fig.add_trace(go.Scatter(
@@ -241,4 +261,62 @@ def render_forecast_lab_page(api_client, threshold: float = 75.0):
 
     if table_data:
         st.dataframe(pd.DataFrame(table_data), use_container_width=True, hide_index=True)
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    # Explainable AI (TreeSHAP) Local Feature Contributions
+    st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
+    st.markdown("### Explainable AI (TreeSHAP) — Forecast Driver Attribution")
+    st.caption("Genuine Shapley additive explanations decomposing how lag demand, diurnal cycles, weather, and headway delays shift the prediction from the baseline expectation.")
+
+    shap_fn = getattr(api_client, "get_shap_explanation", None)
+    if mod_key == "baseline" or shap_fn is None:
+        st.info("Select XGBoost or Random Forest to inspect TreeSHAP feature attributions.")
+    else:
+        avail_horizons = sorted([p["horizon_minutes"] for p in predictions]) if predictions else [30]
+        if mod_key == "rf" and 30 in avail_horizons:
+            shap_h = 30
+            st.caption("Random Forest TreeSHAP evaluated at +30 min primary horizon.")
+        else:
+            shap_h = st.selectbox("Select Horizon for SHAP Waterfall Attribution:", avail_horizons, index=0)
+
+        shap_res = shap_fn(station_id=sid, horizon_minutes=int(shap_h), model_name=mod_key) or {}
+        if "top_drivers" in shap_res:
+            col_wf, col_txt = st.columns([1.6, 1.0])
+            drivers = shap_res["top_drivers"]
+            df_shap = pd.DataFrame(drivers).iloc[::-1]
+
+            with col_wf:
+                bar_colors = [THEME_RED if v >= 0 else THEME_GREEN for v in df_shap["shap_value"]]
+                fig_shap = go.Figure(go.Bar(
+                    x=df_shap["shap_value"],
+                    y=df_shap["label"],
+                    orientation="h",
+                    marker_color=bar_colors,
+                    text=[f"{v:+.1f} pax" for v in df_shap["shap_value"]],
+                    textposition="outside",
+                    hovertext=[
+                        f"{r['label']}<br>Value: {r['feature_value']}<br>SHAP Impact: {r['shap_value']:+.2f} pax"
+                        for _, r in df_shap.iterrows()
+                    ],
+                    hoverinfo="text"
+                ))
+                s_layout = defaults.copy()
+                s_layout["height"] = 330
+                s_layout["xaxis"] = dict(title="SHAP Contribution (Passengers vs Baseline)", gridcolor="#182535", zeroline=True, zerolinecolor="#647B96")
+                s_layout["yaxis"] = dict(gridcolor="#182535")
+                fig_shap.update_layout(**s_layout)
+                st.plotly_chart(fig_shap, use_container_width=True)
+
+            with col_txt:
+                st.markdown(f"""
+                    <div style="background: #131E2D; border: 1px solid #1E2C3D; border-radius: 6px; padding: 14px; font-size: 12.5px;">
+                        <div style="color: #00A3FF; font-weight: 700; font-size: 11px; text-transform: uppercase;">{shap_res.get('explainer_type', 'TreeSHAP')} · {shap_res.get('model_key', '')}</div>
+                        <div style="margin-top: 8px; color: #DDE7F3;">Base Expected Load: <strong>{shap_res.get('base_value', 0):.1f} pax</strong></div>
+                        <div style="margin-top: 4px; color: #FFFFFF;">Model Prediction: <strong>{shap_res.get('predicted_value', 0):.1f} pax</strong></div>
+                        <hr style="border-color: #1E2C3D; margin: 10px 0;">
+                        <div style="color: #C5D5E6; line-height: 1.55;">{shap_res.get('narrative', '')}</div>
+                    </div>
+                """, unsafe_allow_html=True)
+        else:
+            st.info(shap_res.get("error", "SHAP explanation unavailable for current window."))
     st.markdown("</div>", unsafe_allow_html=True)

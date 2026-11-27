@@ -13,7 +13,7 @@ from backend.database import Base, engine
 from backend.routes import (
     auth, stations, passengers, forecast, alerts,
     incidents, models_route, detection, reports,
-    advisories, simulation
+    advisories, simulation, copilot
 )
 from scripts.seed_db import init_db
 
@@ -72,6 +72,8 @@ app.include_router(detection.router, prefix=settings.API_V1_PREFIX)
 app.include_router(reports.router, prefix=settings.API_V1_PREFIX)
 app.include_router(advisories.router, prefix=settings.API_V1_PREFIX)
 app.include_router(simulation.router, prefix=settings.API_V1_PREFIX)
+app.include_router(copilot.router, prefix=settings.API_V1_PREFIX)
+app.include_router(copilot.router, prefix=settings.API_V1_PREFIX)
 
 
 if __name__ == "__main__":

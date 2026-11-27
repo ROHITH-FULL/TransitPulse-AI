@@ -102,13 +102,18 @@ class AIScenarioSimulator:
         scenario_key: str,
         intensity: float = 1.0,     # 0.5 to 2.5 multiplier
         duration_min: int = 60,     # 15 to 180 minutes
-        all_stations: Optional[List[Dict[str, Any]]] = None
+        all_stations: Optional[List[Dict[str, Any]]] = None,
+        secondary_scenario_key: Optional[str] = None,
+        n_mc: int = 120,
+        seed: int = 42,
     ) -> Dict[str, Any]:
         """
-        Executes end-to-end scenario simulation.
-        Returns baseline vs scenario timelines, queue wait estimates, affected stations, and advisories.
+        Executes end-to-end Scenario Simulator 2.0 stress test.
+        Supports combined disruption profiles, Monte Carlo P10/P50/P90 uncertainty bands,
+        Little's Law queue wait times, and multi-station network cascade propagation.
         """
         profile = SCENARIO_PROFILES.get(scenario_key, SCENARIO_PROFILES["heavy_rainfall"])
+        sec_profile = SCENARIO_PROFILES.get(secondary_scenario_key) if secondary_scenario_key and secondary_scenario_key != scenario_key else None
 
         # Target station lookup
         stn_meta = {"station_id": station_id, "name": station_id, "capacity": 1500, "current_passengers": 600}
@@ -150,17 +155,25 @@ class AIScenarioSimulator:
             "ml_baseline_occ": current_occ,
             "scenario_pax": current_pax,
             "scenario_occ": current_occ,
+            "mc_p10_pax": current_pax,
+            "mc_p90_pax": current_pax,
+            "mc_p10_occ": current_occ,
+            "mc_p90_occ": current_occ,
             "mitigated_pax": current_pax,
             "mitigated_occ": current_occ,
             "estimated_wait_time_min": 2.5,
             "risk_level": "Critical" if current_occ >= 85 else ("High" if current_occ >= 75 else ("Moderate" if current_occ >= 60 else "Normal"))
         })
 
-        # Scenario parameters
-        surge_mult = profile.get("default_intensity", 1.0) * intensity
-        headway_mult = profile.get("headway_impact", 1.0)
-        effective_capacity = int(capacity * profile.get("capacity_multiplier", 1.0))
-        is_closure = (scenario_key == "station_closure")
+        # Compound primary + secondary disruption parameters
+        sec_intensity = sec_profile.get("default_intensity", 1.0) if sec_profile else 1.0
+        sec_headway = sec_profile.get("headway_impact", 1.0) if sec_profile else 1.0
+        sec_cap_mult = sec_profile.get("capacity_multiplier", 1.0) if sec_profile else 1.0
+
+        surge_mult = profile.get("default_intensity", 1.0) * intensity * sec_intensity
+        headway_mult = profile.get("headway_impact", 1.0) * sec_headway
+        effective_capacity = int(capacity * profile.get("capacity_multiplier", 1.0) * sec_cap_mult)
+        is_closure = (scenario_key == "station_closure") or (secondary_scenario_key == "station_closure")
 
         # Baseline clearance rate: 1 train every 5.0 mins holding 750 pax = 150 pax/min
         base_headway = 5.0
@@ -170,6 +183,7 @@ class AIScenarioSimulator:
 
         accumulated_queue = 0
         mitigated_queue = 0
+        rng = np.random.default_rng(seed)
 
         for h in horizons:
             base_p = baseline_forecasts.get(str(h), {}).get("predicted_passenger_count", current_pax)
@@ -178,24 +192,32 @@ class AIScenarioSimulator:
             if is_closure:
                 scen_p = 0
                 scen_o = 0.0
+                mc_p10_pax = mc_p90_pax = 0
+                mc_p10_occ = mc_p90_occ = 0.0
                 mit_p = 0
                 mit_o = 0.0
                 wait_time = 0.0
             else:
-                # Flow dynamics:
-                # Arrival rate during disruption
-                time_in_scenario = min(h, duration_min)
                 if h <= duration_min:
                     scen_inflow = (base_p / max(1, h)) * surge_mult
                 else:
-                    # Decay back toward baseline after duration
                     scen_inflow = (base_p / max(1, h)) * (1.0 + (surge_mult - 1.0) * np.exp(-(h - duration_min) / 30.0))
 
                 net_inflow_rate = scen_inflow - clearance_rate_per_min
                 accumulated_queue = max(0, accumulated_queue + net_inflow_rate * 15.0)
 
                 scen_p = int(base_p * surge_mult + accumulated_queue * 0.4)
-                scen_o = round((scen_p / effective_capacity) * 100.0, 1)
+                scen_o = round((scen_p / max(1, effective_capacity)) * 100.0, 1)
+
+                # Monte Carlo uncertainty bounds (vectorized over demand/headway stochasticity)
+                mc_surge = surge_mult * rng.normal(1.0, 0.10 + 0.02 * (h / 30.0), size=n_mc)
+                mc_clear = np.maximum(20.0, clearance_rate_per_min * rng.normal(1.0, 0.08, size=n_mc))
+                mc_q = np.maximum(0.0, accumulated_queue + (scen_inflow * (mc_surge / max(0.01, surge_mult)) - mc_clear) * 10.0)
+                mc_pax_samples = np.maximum(0.0, base_p * mc_surge + mc_q * 0.4)
+                mc_p10_pax = int(np.percentile(mc_pax_samples, 10))
+                mc_p90_pax = int(np.percentile(mc_pax_samples, 90))
+                mc_p10_occ = round((mc_p10_pax / max(1, effective_capacity)) * 100.0, 1)
+                mc_p90_occ = round((mc_p90_pax / max(1, effective_capacity)) * 100.0, 1)
 
                 # Mitigated trajectory (with 3.0 min headway + gate pulse metering)
                 mit_clearance = base_train_cap / 3.0  # 250 pax/min
@@ -217,6 +239,10 @@ class AIScenarioSimulator:
                 "ml_baseline_occ": float(base_o),
                 "scenario_pax": int(scen_p),
                 "scenario_occ": float(scen_o),
+                "mc_p10_pax": mc_p10_pax,
+                "mc_p90_pax": mc_p90_pax,
+                "mc_p10_occ": mc_p10_occ,
+                "mc_p90_occ": mc_p90_occ,
                 "mitigated_pax": int(mit_p),
                 "mitigated_occ": float(mit_o),
                 "estimated_wait_time_min": float(wait_time),
@@ -283,7 +309,8 @@ class AIScenarioSimulator:
             "station_id": station_id,
             "station_name": stn_meta.get("name", station_id),
             "scenario_key": scenario_key,
-            "scenario_name": profile["name"],
+            "secondary_scenario_key": secondary_scenario_key,
+            "scenario_name": f"{profile['name']}" + (f" + {sec_profile['name']}" if sec_profile else ""),
             "scenario_category": profile["category"],
             "scenario_description": profile["description"],
             "intensity": intensity,
@@ -293,6 +320,7 @@ class AIScenarioSimulator:
             "baseline_peak_occ": peak_baseline["ml_baseline_occ"],
             "scenario_peak_pax": peak_scenario["scenario_pax"],
             "scenario_peak_occ": peak_scenario["scenario_occ"],
+            "mc_peak_p90_occ": max(t.get("mc_p90_occ", 0.0) for t in timeline),
             "peak_wait_time_min": max(t["estimated_wait_time_min"] for t in timeline),
             "max_risk_severity": peak_scenario["risk_level"],
             "timeline": timeline,

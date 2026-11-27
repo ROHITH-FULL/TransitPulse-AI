@@ -121,3 +121,25 @@ def test_decision_engine_approval_lifecycle():
         second_id = advisories[1]["advisory_id"]
         rejected = engine.reject_advisory(second_id, operator_username="lead_operator")
         assert rejected["status"] == "REJECTED"
+
+
+def test_decision_engine_objective_ranking_and_tradeoffs():
+    """Verifies multi-criteria objective scoring sorts recommendations and exposes resource tradeoffs."""
+    engine = IntelligentDecisionEngine()
+    station_data = {
+        "station_id": "STN_001",
+        "name": "Central Interchange",
+        "capacity": 1800,
+        "current_occupancy_pct": 89.0,
+        "current_passengers": 1602,
+        "entries_per_min": 140,
+        "exits_per_min": 70
+    }
+    advisories = engine.generate_advisories(station_data)
+    assert len(advisories) >= 2
+    scores = [a["objective_score"] for a in advisories]
+    assert scores == sorted(scores, reverse=True)
+    for a in advisories:
+        assert "wait_reduction_min" in a
+        assert "resource_cost_units" in a
+        assert "pareto_optimal" in a

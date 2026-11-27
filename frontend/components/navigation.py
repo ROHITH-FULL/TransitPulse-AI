@@ -28,6 +28,21 @@ PAGE_METADATA = {
         "description": "Platform-level capacity utilization and flow diagnostics",
         "symbol": "◈"
     },
+    "Operations Copilot": {
+        "category": "Operations",
+        "description": "Grounded AI operations assistant with TreeSHAP and telemetry verification",
+        "symbol": "✦"
+    },
+    "Operations Copilot": {
+        "category": "Operations",
+        "description": "Grounded operations intelligence, telemetry queries, and model answers",
+        "symbol": "✦"
+    },
+    "Passenger Portal": {
+        "category": "Operations",
+        "description": "Public trip planner, real-time crowding routing, and accessibility guide",
+        "symbol": "◎"
+    },
     "Station Digital Twin": {
         "category": "Simulation & Planning",
         "description": "2D microscopic kinematics, Fruin LoS heatmaps, and evacuation drill",
@@ -86,7 +101,9 @@ MODULES_BY_CATEGORY = {
     "Operations": [
         "Network Overview",
         "Command Center",
-        "Station Explorer"
+        "Station Explorer",
+        "Operations Copilot",
+        "Passenger Portal"
     ],
     "Simulation & Planning": [
         "Station Digital Twin",

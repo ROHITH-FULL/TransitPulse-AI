@@ -117,3 +117,33 @@ def export_report(
         )
     else:
         return records
+
+
+@router.get("/pdf/{report_type}")
+def export_pdf_report(
+    report_type: str,
+    station_id: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    """Generates official branded PDF operational report using ReportLab."""
+    from backend.services.report_generator import get_report_generator
+    generator = get_report_generator()
+    rtype = report_type.lower()
+
+    if rtype in ["network", "summary", "daily"]:
+        pdf_bytes = generator.generate_network_summary_pdf(db_session=db)
+        fname = f"transitpulse_network_summary_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.pdf"
+    elif rtype in ["incidents", "audit", "security"]:
+        pdf_bytes = generator.generate_incident_audit_pdf(db_session=db, station_id=station_id)
+        fname = f"transitpulse_incident_audit_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.pdf"
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unknown PDF report type '{report_type}'. Available: network, incidents."
+        )
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={fname}"}
+    )

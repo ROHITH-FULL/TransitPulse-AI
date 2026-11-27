@@ -31,14 +31,16 @@ class TransitPulsePredictor:
         self.anomaly_detector = None
         self.feature_names = FEATURE_COLUMNS
         self.metrics = {}
+        self.conformal_residuals = {}
         self.load_artifacts()
 
     def load_artifacts(self):
-        """Loads trained model weights and evaluation metadata."""
+        """Loads trained model weights, evaluation metadata, and conformal quantiles."""
         xgb_path = os.path.join(self.artifacts_dir, "forecaster_xgb_horizons.joblib")
         rf_path = os.path.join(self.artifacts_dir, "forecaster_rf.joblib")
         feat_path = os.path.join(self.artifacts_dir, "feature_names.json")
         met_path = os.path.join(self.artifacts_dir, "evaluation_metrics.json")
+        conf_path = os.path.join(self.artifacts_dir, "conformal_residuals.json")
         anom_path = os.path.join(self.artifacts_dir, "anomaly_isolation_forest.joblib")
 
         if os.path.exists(xgb_path):
@@ -60,6 +62,13 @@ class TransitPulsePredictor:
         if os.path.exists(met_path):
             with open(met_path, "r") as f:
                 self.metrics = json.load(f)
+
+        if os.path.exists(conf_path):
+            try:
+                with open(conf_path, "r") as f:
+                    self.conformal_residuals = json.load(f)
+            except Exception as e:
+                print(f"Warning: Failed loading conformal residuals: {e}")
 
         if os.path.exists(anom_path):
             try:
@@ -145,11 +154,12 @@ class TransitPulsePredictor:
             rmse_val = 35.0  # default uncertainty estimate
 
             # Use ML model if features and weights available
+            is_rf = model_type.lower() in ("rf", "random_forest")
             if features_ready and feature_row is not None:
                 model_key = f"xgb_{h}m"
                 if model_type.lower() == "xgboost" and model_key in self.models_xgb:
                     pred_count = float(self.models_xgb[model_key].predict(feature_row)[0])
-                elif model_type.lower() == "random_forest" and self.model_rf is not None and h == 30:
+                elif is_rf and self.model_rf is not None and h == 30:
                     pred_count = float(self.model_rf.predict(feature_row)[0])
                 elif model_key in self.models_xgb:
                     pred_count = float(self.models_xgb[model_key].predict(feature_row)[0])
@@ -168,9 +178,27 @@ class TransitPulsePredictor:
             pred_count = max(5, int(round(pred_count)))
             pred_occ = round((pred_count / capacity) * 100.0, 1)
 
-            # 95% Confidence Interval (±1.96 * RMSE)
-            lower_bound = max(0, int(round(pred_count - 1.96 * rmse_val)))
-            upper_bound = min(int(capacity * 1.3), int(round(pred_count + 1.96 * rmse_val)))
+            # Split-Conformal Empirical Residual Quantiles (fallback to 1.96 * RMSE)
+            conf_horizons = self.conformal_residuals.get("horizons", {})
+            h_conf = conf_horizons.get(f"{h}m", {})
+            if is_rf and h == 30 and "random_forest_30m" in self.conformal_residuals:
+                h_conf = self.conformal_residuals["random_forest_30m"]
+
+            if h_conf and "q95" in h_conf:
+                margin_95 = float(h_conf["q95"])
+                margin_80 = float(h_conf.get("q80", margin_95 * 0.55))
+                uncertainty_method = "Split-Conformal Empirical Quantiles"
+                emp_cov_95 = float(h_conf.get("empirical_coverage_95_pct", 95.0))
+            else:
+                margin_95 = 1.96 * rmse_val
+                margin_80 = 1.28 * rmse_val
+                uncertainty_method = "Gaussian RMSE Proxy"
+                emp_cov_95 = 95.0
+
+            lower_bound = max(0, int(round(pred_count - margin_95)))
+            upper_bound = min(int(capacity * 1.3), int(round(pred_count + margin_95)))
+            lower_80 = max(0, int(round(pred_count - margin_80)))
+            upper_80 = min(int(capacity * 1.3), int(round(pred_count + margin_80)))
 
             # Risk Classification
             if pred_occ < self.DEFAULT_THRESHOLDS["normal"]:
@@ -195,6 +223,12 @@ class TransitPulsePredictor:
                     "lower": lower_bound,
                     "upper": upper_bound
                 },
+                "confidence_interval_80": {
+                    "lower": lower_80,
+                    "upper": upper_80
+                },
+                "uncertainty_method": uncertainty_method,
+                "empirical_coverage_95_pct": emp_cov_95,
                 "crowd_risk_level": risk,
                 "recommended_action": action,
                 "delta_from_current": pred_count - current_count

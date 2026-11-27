@@ -34,13 +34,15 @@ class VideoProcessor:
         self,
         confidence_threshold: float = 0.40,
         design_capacity: int = 50,
-        counting_line_ratio: float = 0.55
+        counting_line_ratio: float = 0.55,
+        roi_box_ratios: Tuple[float, float, float, float] = (0.15, 0.25, 0.85, 0.80),
     ):
         self.detector = PassengerDetector(confidence_threshold=confidence_threshold)
         self.tracker = PassengerTracker()
-        self.counter = CrowdCounter()
+        self.counter = CrowdCounter(roi_box_ratios=roi_box_ratios)
         self.design_capacity = design_capacity
         self.counting_line_ratio = counting_line_ratio
+        self.roi_box_ratios = roi_box_ratios
 
     def process_image(self, image: np.ndarray) -> Tuple[np.ndarray, Dict[str, Any]]:
         """
@@ -57,14 +59,27 @@ class VideoProcessor:
         tracks = self.tracker.update(detections)
         self.counter.evaluate_line_crossing(tracks)
         density_info = self.counter.calculate_density(tracks, (h, w), self.design_capacity)
+        roi_info = self.counter.evaluate_roi_queue(tracks, (h, w))
         latency_ms = round((time.time() - t0) * 1000.0, 1)
 
         annotated = self._draw_overlay(
             frame=image.copy(),
             tracks=tracks,
             density_info=density_info,
-            fps=round(1000.0 / max(1.0, latency_ms), 1)
+            fps=round(1000.0 / max(1.0, latency_ms), 1),
+            roi_info=roi_info,
         )
+
+        trajectory_vectors = [
+            {
+                "track_id": tid,
+                "centroid_x": tr.centroid[0],
+                "centroid_y": tr.centroid[1],
+                "dx": tr.direction_vector[0],
+                "dy": tr.direction_vector[1],
+            }
+            for tid, tr in tracks.items()
+        ]
 
         stats = {
             "visible_count": len(tracks),
@@ -73,6 +88,10 @@ class VideoProcessor:
             "out_count": self.counter.out_count,
             "density_percentage": density_info["density_percentage"],
             "risk_status": density_info["status"],
+            "roi_occupancy_count": roi_info["roi_occupancy_count"],
+            "queue_dwell_count": roi_info["queue_dwell_count"],
+            "mean_displacement_px": roi_info["mean_displacement_px"],
+            "trajectory_vectors": trajectory_vectors,
             "latency_ms": latency_ms,
             "detections": len(detections),
             "backend": self.detector.backend
@@ -128,10 +147,11 @@ class VideoProcessor:
             tracks = self.tracker.update(detections)
             self.counter.evaluate_line_crossing(tracks)
             density_info = self.counter.calculate_density(tracks, (h, w), self.design_capacity)
+            roi_info = self.counter.evaluate_roi_queue(tracks, (h, w))
             peak_passengers = max(peak_passengers, len(tracks))
 
             current_fps = round(1.0 / max(0.001, time.time() - t_frame), 1)
-            annotated = self._draw_overlay(frame, tracks, density_info, current_fps)
+            annotated = self._draw_overlay(frame, tracks, density_info, current_fps, roi_info=roi_info)
 
             if writer:
                 writer.write(annotated)
@@ -155,6 +175,8 @@ class VideoProcessor:
             "entry_count": self.counter.in_count,
             "exit_count": self.counter.out_count,
             "net_flow": self.counter.in_count - self.counter.out_count,
+            "roi_occupancy_count": roi_info["roi_occupancy_count"] if processed_count > 0 else 0,
+            "queue_dwell_count": roi_info["queue_dwell_count"] if processed_count > 0 else 0,
             "detection_backend": self.detector.backend,
             "output_video_path": output_path
         }
@@ -164,11 +186,23 @@ class VideoProcessor:
         frame: np.ndarray,
         tracks: Dict[int, Any],
         density_info: Dict[str, Any],
-        fps: float
+        fps: float,
+        roi_info: Optional[Dict[str, Any]] = None,
     ) -> np.ndarray:
-        """Renders bounding boxes, tracking paths, virtual line, and HUD metrics."""
+        """Renders bounding boxes, ROI queue zone, tracking paths, virtual line, and HUD metrics."""
         h, w = frame.shape[:2]
         line_y = self.counter.line_y
+
+        # 0. Draw ROI Queue Tracking Zone
+        if roi_info and "roi_pixel_box" in roi_info:
+            rx1, ry1, rx2, ry2 = roi_info["roi_pixel_box"]
+            cv2.rectangle(frame, (rx1, ry1), (rx2, ry2), self.COLOR_AMBER, 1, cv2.LINE_AA)
+            cv2.putText(
+                frame,
+                f"ROI QUEUE ZONE ({roi_info['roi_occupancy_count']} pax | {roi_info['queue_dwell_count']} queued)",
+                (rx1 + 6, max(16, ry1 - 6)),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.42, self.COLOR_AMBER, 1, cv2.LINE_AA
+            )
 
         # 1. Draw Virtual Counting Line
         if line_y is not None:

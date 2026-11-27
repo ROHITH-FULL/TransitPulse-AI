@@ -84,3 +84,25 @@ def test_video_processor_single_image():
     assert "visible_count" in stats
     assert "density_percentage" in stats
     assert "latency_ms" in stats
+    assert "roi_occupancy_count" in stats
+    assert "queue_dwell_count" in stats
+    assert "trajectory_vectors" in stats
+
+
+def test_roi_queue_evaluation_and_frame_skip():
+    """Verifies CV 2.0 ROI queue zone filtering and CPU-friendly frame skip processing."""
+    counter = CrowdCounter(line_y=200, roi_box_ratios=(0.2, 0.2, 0.8, 0.8))
+
+    class MockTrack:
+        def __init__(self, centroid, dx_dy):
+            self.centroid = centroid
+            self.direction_vector = dx_dy
+
+    tracks = {
+        1: MockTrack((250, 200), (2, 1)),   # Inside ROI, slow -> queued
+        2: MockTrack((260, 220), (15, 10)), # Inside ROI, fast -> moving
+        3: MockTrack((10, 10), (0, 0)),     # Outside ROI
+    }
+    roi_info = counter.evaluate_roi_queue(tracks, (400, 500))
+    assert roi_info["roi_occupancy_count"] == 2
+    assert roi_info["queue_dwell_count"] == 1

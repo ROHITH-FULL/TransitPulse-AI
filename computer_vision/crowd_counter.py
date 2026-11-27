@@ -18,16 +18,48 @@ class CrowdCounter:
         self,
         line_y: Optional[int] = None,
         roi_polygon: Optional[List[Tuple[int, int]]] = None,
+        roi_box_ratios: Tuple[float, float, float, float] = (0.15, 0.25, 0.85, 0.80),
         direction_mode: str = "vertical"  # "vertical" (top-down / down-top) or "horizontal"
     ):
         self.line_y = line_y
         self.roi_polygon = roi_polygon
+        self.roi_box_ratios = roi_box_ratios
         self.direction_mode = direction_mode
 
         self.in_count = 0
         self.out_count = 0
         self.counted_in_ids = set()
         self.counted_out_ids = set()
+
+    def evaluate_roi_queue(
+        self,
+        tracks: Dict[int, Any],
+        frame_shape: Tuple[int, int],
+    ) -> Dict[str, Any]:
+        """Evaluates passengers inside the selected ROI queue zone and slow-moving queue tracks."""
+        h, w = frame_shape[:2]
+        x1_r, y1_r, x2_r, y2_r = self.roi_box_ratios
+        rx1, ry1, rx2, ry2 = int(w * x1_r), int(h * y1_r), int(w * x2_r), int(h * y2_r)
+
+        roi_ids = []
+        slow_queue_ids = []
+        displacements = []
+        for tid, track in tracks.items():
+            cx, cy = track.centroid
+            dx, dy = getattr(track, "direction_vector", (0, 0))
+            disp = float(np.hypot(dx, dy))
+            displacements.append(disp)
+            if rx1 <= cx <= rx2 and ry1 <= cy <= ry2:
+                roi_ids.append(tid)
+                if disp < 8.0:
+                    slow_queue_ids.append(tid)
+
+        return {
+            "roi_pixel_box": (rx1, ry1, rx2, ry2),
+            "roi_occupancy_count": len(roi_ids),
+            "queue_dwell_count": len(slow_queue_ids),
+            "mean_displacement_px": round(float(np.mean(displacements)) if displacements else 0.0, 2),
+        }
 
     def set_line_position(self, frame_height: int, ratio: float = 0.5):
         """Sets horizontal counting line at specified height percentage."""

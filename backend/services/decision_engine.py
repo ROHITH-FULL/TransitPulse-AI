@@ -27,7 +27,11 @@ class OperationalAdvisory:
         expected_impact: str,
         advisory_id: Optional[str] = None,
         status: str = "PENDING_APPROVAL",
-        requires_human_approval: bool = True
+        requires_human_approval: bool = True,
+        wait_reduction_min: float = 0.0,
+        resource_cost_units: float = 1.0,
+        objective_score: float = 0.0,
+        pareto_optimal: bool = True,
     ):
         self.advisory_id = advisory_id or f"ADV-{datetime.now(timezone.utc).year}-{uuid.uuid4().hex[:6].upper()}"
         self.station_id = station_id
@@ -39,6 +43,10 @@ class OperationalAdvisory:
         self.expected_impact = expected_impact
         self.status = status  # PENDING_APPROVAL, APPROVED, REJECTED, EXECUTED
         self.requires_human_approval = requires_human_approval
+        self.wait_reduction_min = round(float(wait_reduction_min), 2)
+        self.resource_cost_units = round(float(resource_cost_units), 2)
+        self.objective_score = round(float(objective_score), 3)
+        self.pareto_optimal = bool(pareto_optimal)
         self.created_at = datetime.now(timezone.utc).isoformat()
         self.reviewed_by = None
         self.reviewed_at = None
@@ -55,6 +63,10 @@ class OperationalAdvisory:
             "expected_impact": self.expected_impact,
             "status": self.status,
             "requires_human_approval": self.requires_human_approval,
+            "wait_reduction_min": self.wait_reduction_min,
+            "resource_cost_units": self.resource_cost_units,
+            "objective_score": self.objective_score,
+            "pareto_optimal": self.pareto_optimal,
             "created_at": self.created_at,
             "reviewed_by": self.reviewed_by,
             "reviewed_at": self.reviewed_at
@@ -190,6 +202,31 @@ class IntelligentDecisionEngine:
                 expected_impact="Normal scheduled timetable maintained with zero intervention overhead.",
                 requires_human_approval=False
             ))
+
+        # Constrained Intervention Optimizer:
+        # Objective J = 0.55 * (wait_reduction_norm) + 0.35 * (risk_severity_weight) - 0.10 * (resource_cost_norm)
+        priority_weights = {"CRITICAL": 1.0, "HIGH": 0.78, "MEDIUM": 0.52, "INFO": 0.15}
+        impact_profiles = {
+            "INGRESS_RESTRICTION": (4.8, 2.0),
+            "HEADWAY_ADJUSTMENT": (6.2, 4.5),
+            "STAFF_DISPATCH": (2.4, 2.5),
+            "GATE_CONTROL": (3.1, 1.0),
+            "PASSENGER_DIVERSION": (4.0, 1.5),
+            "MONITORING": (0.0, 0.2),
+        }
+        occ_factor = min(1.4, max(0.5, occ / 75.0))
+        for adv in advisories:
+            base_wait_red, cost_u = impact_profiles.get(adv.category, (2.0, 2.0))
+            adv.wait_reduction_min = round(base_wait_red * occ_factor, 2)
+            adv.resource_cost_units = round(cost_u, 2)
+            p_w = priority_weights.get(adv.priority, 0.5)
+            adv.objective_score = round(
+                0.55 * min(1.0, adv.wait_reduction_min / 8.0) + 0.35 * p_w - 0.10 * (cost_u / 5.0),
+                3
+            )
+            adv.pareto_optimal = (adv.wait_reduction_min / max(0.5, cost_u)) >= 1.0
+
+        advisories.sort(key=lambda a: a.objective_score, reverse=True)
 
         # Register in memory store
         for adv in advisories:

@@ -160,6 +160,9 @@ class ForecastHorizonOutput(BaseModel):
     predicted_passenger_count: int
     predicted_occupancy_pct: float
     confidence_interval_95: Dict[str, int]
+    confidence_interval_80: Optional[Dict[str, int]] = None
+    uncertainty_method: Optional[str] = "Split-Conformal Empirical Quantiles"
+    empirical_coverage_95_pct: Optional[float] = 95.0
     crowd_risk_level: str
     recommended_action: str
     delta_from_current: int

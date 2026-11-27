@@ -1,0 +1,68 @@
+{
+  "method": "Split-Conformal Absolute Residual Quantiles (Chronological Validation Holdout)",
+  "calibration_samples": 23316,
+  "test_samples": 23316,
+  "calibrated_at": "2026-11-27T15:59:04.464288+00:00",
+  "horizons": {
+    "15m": {
+      "horizon_minutes": 15,
+      "q80": 42.12,
+      "q90": 80.83,
+      "q95": 170.18,
+      "median_abs_error": 16.32,
+      "empirical_coverage_80_pct": 86.26,
+      "empirical_coverage_90_pct": 94.3,
+      "empirical_coverage_95_pct": 97.04,
+      "residual_p99": 368.73
+    },
+    "30m": {
+      "horizon_minutes": 30,
+      "q80": 45.07,
+      "q90": 86.69,
+      "q95": 178.33,
+      "median_abs_error": 17.56,
+      "empirical_coverage_80_pct": 86.34,
+      "empirical_coverage_90_pct": 94.24,
+      "empirical_coverage_95_pct": 97.08,
+      "residual_p99": 369.62
+    },
+    "45m": {
+      "horizon_minutes": 45,
+      "q80": 47.56,
+      "q90": 92.37,
+      "q95": 188.14,
+      "median_abs_error": 18.54,
+      "empirical_coverage_80_pct": 86.26,
+      "empirical_coverage_90_pct": 94.27,
+      "empirical_coverage_95_pct": 97.14,
+      "residual_p99": 374.48
+    },
+    "60m": {
+      "horizon_minutes": 60,
+      "q80": 50.69,
+      "q90": 99.55,
+      "q95": 191.21,
+      "median_abs_error": 19.43,
+      "empirical_coverage_80_pct": 86.14,
+      "empirical_coverage_90_pct": 94.3,
+      "empirical_coverage_95_pct": 97.17,
+      "residual_p99": 379.24
+    },
+    "90m": {
+      "horizon_minutes": 90,
+      "q80": 55.78,
+      "q90": 106.82,
+      "q95": 199.05,
+      "median_abs_error": 20.85,
+      "empirical_coverage_80_pct": 86.18,
+      "empirical_coverage_90_pct": 94.08,
+      "empirical_coverage_95_pct": 97.18,
+      "residual_p99": 391.5
+    }
+  },
+  "random_forest_30m": {
+    "q80": 48.9,
+    "q95": 177.48,
+    "empirical_coverage_95_pct": 97.08
+  }
+}

@@ -312,6 +312,54 @@ class TransitPulseAPIClient:
         """Loads XGBoost feature importance rankings."""
         return load_feature_importances()
 
+    def get_conformal_residuals(self) -> Dict[str, Any]:
+        """Loads split-conformal calibration quantiles and empirical coverage."""
+        import json
+        conf_path = os.path.join("artifacts", "conformal_residuals.json")
+        if os.path.exists(conf_path):
+            with open(conf_path, "r") as f:
+                return json.load(f)
+        return {}
+
+    def get_shap_explanation(self, station_id: str, horizon_minutes: int = 30, model_name: str = "xgboost") -> Dict[str, Any]:
+        """Computes genuine TreeSHAP feature contributions for the selected station & horizon."""
+        if self._check_backend():
+            try:
+                r = requests.get(
+                    f"{self.base_url}/forecast/explain/{station_id}",
+                    params={"horizon_minutes": horizon_minutes, "model_name": model_name},
+                    timeout=3.0
+                )
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+
+        from ml.explainability import TransitExplainabilityEngine
+        cleaned_file = "data/processed/historical_passenger_data_cleaned.csv"
+        sample_file = "data/samples/sample_passenger_data.csv"
+        recent_df = pd.DataFrame()
+        if os.path.exists(cleaned_file):
+            df_all = pd.read_csv(cleaned_file)
+            df_all["timestamp"] = pd.to_datetime(df_all["timestamp"])
+            recent_df = df_all[df_all["station_id"] == station_id].tail(30)
+        elif os.path.exists(sample_file):
+            df_all = pd.read_csv(sample_file)
+            df_all["timestamp"] = pd.to_datetime(df_all["timestamp"])
+            recent_df = df_all[df_all["station_id"] == station_id].tail(30)
+
+        if recent_df.empty:
+            return {"error": f"No telemetry history available for SHAP explanation of {station_id}"}
+
+        if not hasattr(self, "_shap_engine"):
+            self._shap_engine = TransitExplainabilityEngine()
+        return self._shap_engine.explain_prediction(
+            recent_history_df=recent_df,
+            station_id=station_id,
+            horizon_minutes=horizon_minutes,
+            model_type=model_name,
+        )
+
     # --- 6. Tactical Advisories & Decision Engine ---
     def get_advisories(self, station_id: Optional[str] = None) -> List[Dict[str, Any]]:
         """Fetches active tactical advisories."""
@@ -362,7 +410,8 @@ class TransitPulseAPIClient:
         station_id: str,
         scenario_key: str,
         intensity: float = 1.0,
-        duration_min: int = 60
+        duration_min: int = 60,
+        secondary_scenario_key: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Runs what-if scenario stress test."""
         if self._check_backend():
@@ -370,6 +419,7 @@ class TransitPulseAPIClient:
                 payload = {
                     "station_id": station_id,
                     "scenario_key": scenario_key,
+                    "secondary_scenario_key": secondary_scenario_key,
                     "intensity": intensity,
                     "duration_min": duration_min
                 }
@@ -385,5 +435,57 @@ class TransitPulseAPIClient:
             scenario_key=scenario_key,
             intensity=intensity,
             duration_min=duration_min,
-            all_stations=all_stns
+            all_stations=all_stns,
+            secondary_scenario_key=secondary_scenario_key,
         )
+
+    # --- 8. Operations Copilot ---
+    def query_copilot(self, query: str, user_role: str = "operator") -> Dict[str, Any]:
+        """Executes grounded analytical query via REST API or local copilot engine."""
+        if self._check_backend():
+            try:
+                r = requests.post(
+                    f"{self.base_url}/copilot/query",
+                    json={"query": query, "role_override": user_role},
+                    timeout=4.0,
+                )
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.services.copilot_engine import copilot_engine
+        return copilot_engine.execute_query(query=query, user_role=user_role)
+
+    # --- 8. Operations Copilot ---
+    def query_copilot(
+        self,
+        query: str,
+        context: Optional[Dict[str, Any]] = None,
+        user_role: str = "operator"
+    ) -> Dict[str, Any]:
+        """Queries the Operations Copilot grounded analytical intelligence engine."""
+        if self._check_backend():
+            try:
+                payload = {"query": query, "context": context or {}}
+                r = requests.post(f"{self.base_url}/copilot/query", json=payload, timeout=5.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.services.copilot_engine import TransitPulseCopilotEngine
+        engine = TransitPulseCopilotEngine()
+        return engine.execute_query(query=query, user_role=user_role)
+
+    # --- 9. Commuter Route Planning ---
+    def plan_commuter_route(
+        self,
+        origin: str,
+        destination: str,
+        preference: str = "fastest"
+    ) -> Dict[str, Any]:
+        """Calculates multi-objective transit route using NetworkX graph optimizer."""
+        from ml.routing.route_optimizer import get_route_optimizer
+        optimizer = get_route_optimizer()
+        stations = self.get_stations() or []
+        occ_map = {s["station_id"]: float(s.get("current_occupancy_pct", 50.0) or 50.0) for s in stations}
+        return optimizer.find_route(origin, destination, routing_preference=preference, occupancies=occ_map)

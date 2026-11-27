@@ -19,6 +19,7 @@ router = APIRouter(prefix="/simulation", tags=["Simulation & Digital Twin"])
 class ScenarioRunRequest(BaseModel):
     station_id: str
     scenario_key: str = "heavy_rainfall"
+    secondary_scenario_key: Optional[str] = None
     intensity: float = Field(1.0, ge=0.2, le=3.0)
     duration_min: int = Field(60, ge=15, le=180)
 
@@ -57,7 +58,8 @@ def run_what_if_scenario(
         scenario_key=req.scenario_key,
         intensity=req.intensity,
         duration_min=req.duration_min,
-        all_stations=all_stations
+        all_stations=all_stations,
+        secondary_scenario_key=req.secondary_scenario_key,
     )
     return result
 
