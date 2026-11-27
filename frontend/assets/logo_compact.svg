@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="tpc-pulse-grad" x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="50%" stop-color="#0088FF"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Network Track Geometry -->
+  <path d="M 32 8 L 56 22 L 56 46 L 32 58 L 8 46 L 8 22 Z" stroke="#162E48" stroke-width="1.5" stroke-dasharray="3 3" fill="none" opacity="0.6"/>
+  <path d="M 12 42 L 32 18 L 52 42" stroke="#1E3A5F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 10 32 L 54 32" stroke="#1E3A5F" stroke-width="3" stroke-linecap="round"/>
+  
+  <!-- Pulse Waveform -->
+  <path d="M 8 32 Q 20 32, 24 22 T 32 18 T 40 42 T 48 32 L 56 32" stroke="url(#tpc-pulse-grad)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Station Nodes -->
+  <circle cx="12" cy="42" r="4.5" fill="#0B131E" stroke="#00E5FF" stroke-width="2"/>
+  <circle cx="12" cy="42" r="1.8" fill="#00E5FF"/>
+  <circle cx="32" cy="18" r="6" fill="#0B131E" stroke="#0088FF" stroke-width="2.5"/>
+  <circle cx="32" cy="18" r="2.5" fill="#FFFFFF"/>
+  <circle cx="52" cy="42" r="4.5" fill="#0B131E" stroke="#10B981" stroke-width="2"/>
+  <circle cx="52" cy="42" r="1.8" fill="#10B981"/>
+</svg>

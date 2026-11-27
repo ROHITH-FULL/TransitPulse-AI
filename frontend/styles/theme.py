@@ -1,165 +1,230 @@
 """
-TransitPulse AI - Frontend Theme & CSS Styling
-Provides dark operations-center theme, responsive metric cards,
-risk level badges, and custom styled containers.
+TransitPulse - Design System & UI Styling
+Enterprise Operations Center Visual System:
+- Deep navy/charcoal surfaces with high contrast readability
+- Single primary brand accent: TransitPulse Cobalt (#00A3FF)
+- Multi-channel semantic severity: Emerald, Amber, Orange, Crimson
+- Monospace precision for telemetry metrics
+- Responsive breakpoints for mobile/tablet devices
 """
 
-# Color Palette Constants
-THEME_BG = "#08111f"
-THEME_CARD_BG = "linear-gradient(135deg, #0e1b2c, #13243a)"
-THEME_BORDER = "#22364e"
-THEME_CYAN = "#00d2ff"
-THEME_BLUE = "#1e88e5"
-THEME_GREEN = "#38c99a"
-THEME_AMBER = "#f1bd62"
-THEME_RED = "#ef647b"
-THEME_TEXT_MAIN = "#f4f7fc"
-THEME_TEXT_MUTED = "#91a6bf"
+# Brand Color Palette Tokens
+THEME_BG = "#08101A"             # Dark canvas background
+THEME_SURFACE = "#0F1724"        # Primary container surface
+THEME_CARD_BG = "#131E2D"        # Card background surface
+THEME_BORDER = "#1E2C3D"         # Neutral subtle border
+THEME_BORDER_HOVER = "#2D4258"   # Border hover state
+THEME_ACCENT = "#00A3FF"         # Primary brand accent (Cobalt)
+THEME_CYAN = "#00A3FF"           # Backwards compatibility alias
+THEME_BLUE = "#0077EE"
+THEME_GREEN = "#10B981"          # Nominal operational status
+THEME_AMBER = "#F59E0B"          # Moderate / Advisory status
+THEME_ORANGE = "#F97316"         # High congestion status
+THEME_RED = "#EF4444"            # Critical / Alarm status
+THEME_TEXT_MAIN = "#F8FAFC"      # High contrast foreground text
+THEME_TEXT_MUTED = "#8DA5C0"     # Secondary labels and descriptions
+THEME_TEXT_FAINT = "#52677E"     # Footers, captions, minor metadata
 
 
 def get_custom_css() -> str:
     """Returns CSS markdown string for Streamlit injection."""
     return f"""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
+    /* Global Typography & Canvas */
     html, body, [class*="css"] {{
-        font-family: 'DM Sans', sans-serif;
+        font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }}
 
     .stApp {{
-        background: {THEME_BG};
+        background-color: {THEME_BG};
         color: {THEME_TEXT_MAIN};
     }}
 
+    /* Sidebar Restyling */
     [data-testid="stSidebar"] {{
-        background: #0d1929;
-        border-right: 1px solid #1c2e44;
+        background-color: #0B131E;
+        border-right: 1px solid {THEME_BORDER};
     }}
 
     [data-testid="stSidebar"] * {{
-        color: #dce7f5 !important;
+        color: #DDE7F3 !important;
     }}
 
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {{
+        font-size: 13px;
+    }}
+
+    /* Layout Spacing */
     .block-container {{
         padding-top: 1.2rem;
-        padding-bottom: 2.5rem;
-        max-width: 1550px;
+        padding-bottom: 2.2rem;
+        max-width: 1580px;
     }}
 
+    /* Headings */
     h1, h2, h3, h4 {{
-        font-family: 'Space Grotesk', sans-serif !important;
+        font-family: 'DM Sans', sans-serif !important;
+        font-weight: 700 !important;
         color: {THEME_TEXT_MAIN} !important;
         letter-spacing: -0.3px;
     }}
 
-    /* Metric Cards */
+    /* Industrial Metric Cards */
     .metric-card {{
         background: {THEME_CARD_BG};
         border: 1px solid {THEME_BORDER};
-        border-radius: 14px;
-        padding: 16px 20px;
-        min-height: 110px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-        transition: transform 0.2s ease, border-color 0.2s ease;
+        border-radius: 8px;
+        padding: 14px 18px;
+        min-height: 98px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.20);
+        transition: border-color 0.15s ease;
     }}
     .metric-card:hover {{
-        border-color: #3b577d;
-        transform: translateY(-2px);
+        border-color: {THEME_BORDER_HOVER};
     }}
     .metric-label {{
         color: {THEME_TEXT_MUTED};
-        font-size: 11.5px;
+        font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 1.2px;
-        font-weight: 700;
+        letter-spacing: 1.1px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }}
     .metric-value {{
-        color: #ffffff;
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: 28px;
+        color: #FFFFFF;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 24px;
         font-weight: 700;
-        margin-top: 6px;
+        margin-top: 4px;
+        line-height: 1.2;
     }}
     .metric-note {{
-        color: #7d96b3;
-        font-size: 11.5px;
+        color: #728AA3;
+        font-size: 11px;
         margin-top: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }}
 
-    /* Section Containers */
+    /* Operations Section Containers */
     .tp-section {{
-        background: #0d1a2b;
+        background: {THEME_SURFACE};
         border: 1px solid {THEME_BORDER};
-        border-radius: 14px;
-        padding: 20px 22px;
-        margin-bottom: 18px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
     }}
 
-    /* Risk Badges / Status Pills */
+    /* Status Pills & Multi-Channel Badges */
     .risk-badge {{
         display: inline-block;
-        padding: 4px 12px;
-        border-radius: 20px;
-        font-size: 11px;
+        padding: 3px 9px;
+        border-radius: 4px;
+        font-size: 10.5px;
         font-weight: 700;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.6px;
+        font-family: monospace;
         text-transform: uppercase;
     }}
     .risk-normal {{
-        background: rgba(56, 201, 154, 0.15);
+        background: rgba(16, 185, 129, 0.12);
         color: {THEME_GREEN};
-        border: 1px solid rgba(56, 201, 154, 0.4);
+        border: 1px solid rgba(16, 185, 129, 0.35);
     }}
     .risk-moderate {{
-        background: rgba(241, 189, 98, 0.15);
+        background: rgba(245, 158, 11, 0.12);
         color: {THEME_AMBER};
-        border: 1px solid rgba(241, 189, 98, 0.4);
+        border: 1px solid rgba(245, 158, 11, 0.35);
     }}
     .risk-high {{
-        background: rgba(239, 100, 123, 0.15);
-        color: {THEME_RED};
-        border: 1px solid rgba(239, 100, 123, 0.4);
+        background: rgba(249, 115, 22, 0.12);
+        color: {THEME_ORANGE};
+        border: 1px solid rgba(249, 115, 22, 0.35);
     }}
     .risk-critical {{
-        background: rgba(255, 60, 90, 0.25);
-        color: #ff4766;
-        border: 1px solid #ff4766;
-        font-weight: 800;
+        background: rgba(239, 68, 68, 0.18);
+        color: {THEME_RED};
+        border: 1px solid rgba(239, 68, 68, 0.60);
     }}
 
-    /* Alert Banner */
-    .alert-banner {{
-        border-left: 4px solid #ef647b;
-        background: #1e131d;
-        padding: 12px 16px;
-        border-radius: 4px 10px 10px 4px;
-        margin-bottom: 14px;
+    /* Navigation Radio Items Styling */
+    div[data-testid="stRadio"] > div {{
+        gap: 3px;
     }}
 
-    /* Header Accent */
-    .header-badge {{
-        background: rgba(0, 210, 255, 0.12);
-        color: {THEME_CYAN};
-        border: 1px solid rgba(0, 210, 255, 0.3);
-        padding: 4px 10px;
+    div[data-testid="stRadio"] label {{
+        padding: 7px 12px !important;
+        border-radius: 6px !important;
+        transition: background 0.15s ease !important;
+        font-size: 13px !important;
+        cursor: pointer !important;
+    }}
+
+    div[data-testid="stRadio"] label:hover {{
+        background: rgba(0, 163, 255, 0.10) !important;
+    }}
+
+    /* Streamlit Buttons */
+    .stButton > button {{
         border-radius: 6px;
-        font-size: 11px;
-        font-weight: 700;
-        margin-left: 10px;
+        font-weight: 600;
+        font-size: 13px;
+        border: 1px solid {THEME_BORDER};
+        transition: all 0.15s ease;
+    }}
+    .stButton > button:hover {{
+        border-color: {THEME_ACCENT};
+    }}
+
+    /* Dataframe tables */
+    .stDataFrame {{
+        border: 1px solid {THEME_BORDER};
+        border-radius: 6px;
+    }}
+
+    /* Clean Dividers */
+    hr {{
+        border-color: {THEME_BORDER} !important;
+        margin: 14px 0 !important;
+    }}
+
+    /* Responsive Breakpoints for Tablet & Mobile (max-width: 900px) */
+    @media (max-width: 900px) {{
+        .metric-value {{
+            font-size: 20px !important;
+        }}
+        .metric-card {{
+            padding: 10px 12px !important;
+            min-height: auto !important;
+        }}
+        .tp-section {{
+            padding: 12px 14px !important;
+        }}
     }}
     </style>
     """
 
 
 def get_plotly_layout_defaults() -> dict:
-    """Returns dark themed styling dictionary for Plotly figures."""
+    """Returns dark operations-center styling dictionary for Plotly figures."""
     return dict(
-        paper_bgcolor="#0d1a2b",
-        plot_bgcolor="#0d1a2b",
-        font=dict(color="#dbe8f7", family="DM Sans"),
-        margin=dict(l=10, r=10, t=35, b=10),
-        xaxis=dict(gridcolor="#1e324a", zerolinecolor="#1e324a"),
-        yaxis=dict(gridcolor="#1e324a", zerolinecolor="#1e324a")
+        paper_bgcolor=THEME_SURFACE,
+        plot_bgcolor=THEME_SURFACE,
+        font=dict(color="#C9D6E5", family="DM Sans, sans-serif"),
+        margin=dict(l=10, r=10, t=32, b=10),
+        xaxis=dict(
+            gridcolor="#182535",
+            zerolinecolor="#182535",
+            linecolor="#1E2C3D"
+        ),
+        yaxis=dict(
+            gridcolor="#182535",
+            zerolinecolor="#182535",
+            linecolor="#1E2C3D"
+        )
     )

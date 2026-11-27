@@ -1,7 +1,7 @@
 """
-TransitPulse AI - Page 3: Station Explorer
-Detailed platform-level analytics, inbound/outbound flow rates, historical trajectory,
-and tailored control-room crowd mitigation protocols.
+TransitPulse - Station Explorer
+Platform-level analytics, inbound/outbound flow rates,
+platform load distributions, and tactical operational protocols.
 """
 
 import streamlit as st
@@ -10,12 +10,17 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 
-from frontend.styles.theme import get_plotly_layout_defaults, THEME_GREEN, THEME_AMBER, THEME_RED
+from frontend.styles.theme import (
+    get_plotly_layout_defaults, THEME_GREEN, THEME_AMBER, THEME_ORANGE, THEME_RED,
+    THEME_ACCENT, THEME_BORDER, THEME_SURFACE
+)
+from frontend.components.brand import render_page_header
+from frontend.components.metrics import render_kpi_card, render_data_provenance_badge, render_status_pill
 
 
 def render_station_explorer_page(api_client, selected_station_id: str = None, threshold: float = 75.0):
-    """Renders Station & Platform Explorer page."""
-    stations = api_client.get_stations()
+    """Renders Station Explorer page."""
+    stations = api_client.get_stations() or []
     if not stations:
         st.warning("No station telemetry records available.")
         return
@@ -26,30 +31,39 @@ def render_station_explorer_page(api_client, selected_station_id: str = None, th
         for i, s in enumerate(stations)
     }
 
-    st.markdown("""
-        <div style="margin-bottom: 18px;">
-            <h2 style="margin: 0;">Station & Platform Explorer</h2>
-            <p style="color: #91a6bf; font-size: 14px; margin-top: 4px;">
-                Granular station telemetry, platform load distributions, and tactical operational advisories
-            </p>
-        </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        render_page_header(
+            title="Station Explorer",
+            subtitle="Platform load distributions, turnstile flow velocities, and tactical dispatch protocols",
+            category="OPERATIONS",
+            status_pill="TELEMETRY ACTIVE"
+        ),
+        unsafe_allow_html=True
+    )
 
-    # Station Selection Box
+    # Station Selection Bar
     name_list = list(station_names.keys())
     default_name = name_list[0]
     if selected_station_id and selected_station_id in station_map:
         default_name = station_map[selected_station_id].get("name") or station_map[selected_station_id].get("station_name", "Station")
 
-    chosen_name = st.selectbox(
-        "Select Station for Deep-Dive Analysis:",
-        name_list,
-        index=name_list.index(default_name) if default_name in name_list else 0
-    )
+    st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
+    c_sel, c_badge = st.columns([2, 1])
+    with c_sel:
+        chosen_name = st.selectbox(
+            "Select Station for Granular Inspection:",
+            name_list,
+            index=name_list.index(default_name) if default_name in name_list else 0
+        )
+    with c_badge:
+        st.write("")
+        st.markdown(f"<div style='margin-top: 10px;'>{render_data_provenance_badge('telemetry')}</div>", unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
+
     sid = station_names[chosen_name]
     stn = station_map[sid]
 
-    # Metrics Row
+    # Metrics
     current_pax = int(stn.get("current_passengers", 0) or 0)
     occ = float(stn.get("current_occupancy_pct", 0.0) or 0.0)
     capacity = int(stn.get("capacity", 1000) or 1000)
@@ -57,55 +71,64 @@ def render_station_explorer_page(api_client, selected_station_id: str = None, th
     exits_rate = int(stn.get("exits_per_min", 0) or 0)
     zone_str = str(stn.get("zone", "Central"))
 
+    # KPI Row
     c1, c2, c3, c4 = st.columns(4)
+
     with c1:
-        st.markdown(f"""
-            <div class="metric-card">
-                <div class="metric-label">Current Passengers</div>
-                <div class="metric-value">{current_pax:,}</div>
-                <div class="metric-note">Zone: {zone_str}</div>
-            </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            render_kpi_card(
+                label="Observed Commuters",
+                value=f"{current_pax:,}",
+                note=f"Sector: {zone_str}",
+                status="accent"
+            ),
+            unsafe_allow_html=True
+        )
 
     with c2:
-        color = THEME_RED if occ >= 85 else (THEME_AMBER if occ >= 70 else THEME_GREEN)
-        st.markdown(f"""
-            <div class="metric-card">
-                <div class="metric-label">Station Occupancy</div>
-                <div class="metric-value" style="color: {color};">{occ:.1f}%</div>
-                <div class="metric-note">Design Cap: {capacity:,} pax</div>
-            </div>
-        """, unsafe_allow_html=True)
+        occ_status = "alert" if occ >= 85 else ("warning" if occ >= threshold else "nominal")
+        st.markdown(
+            render_kpi_card(
+                label="Station Occupancy",
+                value=f"{occ:.1f}%",
+                note=f"Design Cap: {capacity:,} pax",
+                status=occ_status
+            ),
+            unsafe_allow_html=True
+        )
 
     with c3:
-        st.markdown(f"""
-            <div class="metric-card">
-                <div class="metric-label">Inbound Entry Rate</div>
-                <div class="metric-value" style="color: #00d2ff;">{entries_rate} / min</div>
-                <div class="metric-note">Turnstile sensor velocity</div>
-            </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            render_kpi_card(
+                label="Inbound Inflow",
+                value=f"{entries_rate} / min",
+                note="Turnstile entry sensors",
+                status="nominal"
+            ),
+            unsafe_allow_html=True
+        )
 
     with c4:
-        st.markdown(f"""
-            <div class="metric-card">
-                <div class="metric-label">Outbound Exit Rate</div>
-                <div class="metric-value" style="color: #a855f7;">{exits_rate} / min</div>
-                <div class="metric-note">Exit gate throughput</div>
-            </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            render_kpi_card(
+                label="Outbound Outflow",
+                value=f"{exits_rate} / min",
+                note="Exit gate sensors",
+                status="neutral"
+            ),
+            unsafe_allow_html=True
+        )
 
     st.write("")
 
-    # Visualizations: Platform Distribution & Operator Recommendation
+    # Visualizations: Platform Distribution & Tactical Dispatch
     col_plat, col_recom = st.columns([1.3, 1.0])
     defaults = get_plotly_layout_defaults()
 
     with col_plat:
         st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
-        st.markdown("### Monitored Platform Load Profile")
+        st.markdown("### Platform Capacity Utilization")
 
-        # Simulate platform distribution around station occupancy
         num_platforms = stn.get("platform_count", 4)
         rng = np.random.default_rng(sum(map(ord, sid)))
         plat_names = [f"Platform {i+1}" for i in range(num_platforms)]
@@ -119,18 +142,18 @@ def render_station_explorer_page(api_client, selected_station_id: str = None, th
             y="Occupancy (%)",
             color="Occupancy (%)",
             range_color=[0, 100],
-            color_continuous_scale=[[0, THEME_GREEN], [0.7, THEME_AMBER], [1.0, THEME_RED]],
+            color_continuous_scale=[[0, THEME_GREEN], [0.65, THEME_AMBER], [0.85, THEME_ORANGE], [1.0, THEME_RED]],
             text="Occupancy (%)"
         )
-        fig_plat.add_hline(y=threshold, line_dash="dash", line_color="#ff8195", annotation_text=f"Threshold ({threshold}%)")
-        fig_plat.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+        fig_plat.add_hline(y=threshold, line_dash="dash", line_color="#F59E0B", annotation_text=f"Alert Level ({threshold:.0f}%)", annotation_font_size=10)
+        fig_plat.add_hline(y=85.0, line_dash="dash", line_color="#EF4444", annotation_text="Critical Level (85%)", annotation_font_size=10)
+        fig_plat.update_traces(texttemplate="%{text:.1f}%", textposition="outside", marker_line_color="#1E2C3D", marker_line_width=1)
+
         layout_dict = defaults.copy()
-        layout_dict["yaxis"] = dict(range=[0, 120], gridcolor="#1e324a")
-        fig_plat.update_layout(
-            **layout_dict,
-            height=300,
-            coloraxis_showscale=False
-        )
+        layout_dict["yaxis"] = dict(range=[0, 120], gridcolor="#182535", title="Occupancy %")
+        layout_dict["height"] = 300
+        layout_dict["coloraxis_showscale"] = False
+        fig_plat.update_layout(**layout_dict)
         st.plotly_chart(fig_plat, use_container_width=True)
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -139,33 +162,48 @@ def render_station_explorer_page(api_client, selected_station_id: str = None, th
         st.markdown("### Operational Dispatch Playbook")
 
         if occ >= 85.0:
-            st.error("🚨 **CRITICAL OVERCROWDING PROTOCOL ACTIVATED**")
-            st.markdown("""
-                - **Turnstiles:** Meter entry escalators and enforce pulse gating.
-                - **Staff:** Dispatch station crowd marshals to Platforms 1 & 2 immediately.
-                - **Trains:** Request 3-minute headway adjustment from central dispatch.
-                - **Public Address:** Announce concourse bypass routes and avoid platform dwell.
-            """)
+            st.markdown(f"""
+                <div style="background: rgba(239, 68, 68, 0.12); border-left: 4px solid {THEME_RED}; padding: 12px; border-radius: 4px; margin-bottom: 10px;">
+                    <strong style="color: {THEME_RED}; font-size: 13px;">CRITICAL OVERCROWDING MITIGATION ACTIVATED</strong>
+                    <ul style="color: #DDE7F3; font-size: 12.5px; margin: 8px 0 0 0; padding-left: 18px; line-height: 1.6;">
+                        <li><strong>Gate Metering:</strong> Restrict entry turnstiles to throttle inflow.</li>
+                        <li><strong>Staff:</strong> Deploy station marshals to escalators and track edges.</li>
+                        <li><strong>Headway:</strong> Request central dispatch to compress service intervals.</li>
+                        <li><strong>Signage:</strong> Direct non-boarding passengers away from concourse.</li>
+                    </ul>
+                </div>
+            """, unsafe_allow_html=True)
         elif occ >= threshold:
-            st.warning("⚠️ **ELEVATED CROWD PRESSURE PROTOCOL**")
-            st.markdown("""
-                - **Monitoring:** Increase CCTV review cycle on platform stairs.
-                - **Staff:** Alert standby platform marshals.
-                - **Flow:** Maintain open egress passages and verify escalator sensors.
-            """)
+            st.markdown(f"""
+                <div style="background: rgba(245, 158, 11, 0.12); border-left: 4px solid {THEME_AMBER}; padding: 12px; border-radius: 4px; margin-bottom: 10px;">
+                    <strong style="color: {THEME_AMBER}; font-size: 13px;">ELEVATED CROWD DENSITY NOTICE</strong>
+                    <ul style="color: #DDE7F3; font-size: 12.5px; margin: 8px 0 0 0; padding-left: 18px; line-height: 1.6;">
+                        <li><strong>Monitoring:</strong> Increase CCTV review cycle on platform stairs.</li>
+                        <li><strong>Staff:</strong> Alert standby platform marshals.</li>
+                        <li><strong>Flow:</strong> Ensure clear corridors between fare gates and stairs.</li>
+                    </ul>
+                </div>
+            """, unsafe_allow_html=True)
         else:
-            st.success("✅ **STANDARD OPERATING CONDITION**")
-            st.markdown("""
-                - Station passenger density is operating safely below alert limits.
-                - Routine train schedule adherence and sensor heartbeat nominal.
-                - Scheduled platform patrols maintained.
-            """)
+            st.markdown(f"""
+                <div style="background: rgba(16, 185, 129, 0.08); border-left: 4px solid {THEME_GREEN}; padding: 12px; border-radius: 4px; margin-bottom: 10px;">
+                    <strong style="color: {THEME_GREEN}; font-size: 13px;">STANDARD OPERATIONS NOMINAL</strong>
+                    <ul style="color: #DDE7F3; font-size: 12.5px; margin: 8px 0 0 0; padding-left: 18px; line-height: 1.6;">
+                        <li>Passenger density within safe operational parameters.</li>
+                        <li>Standard headway adherence and sensor health nominal.</li>
+                        <li>Scheduled platform patrols active.</li>
+                    </ul>
+                </div>
+            """, unsafe_allow_html=True)
 
-        st.markdown("---")
-        st.markdown(f"**Station Details:** {stn.get('name', stn.get('station_name', 'Station'))} ({sid}) | **Zone:** {stn.get('zone', 'Central')} | **Platforms:** {num_platforms}")
+        st.markdown(f"""
+            <div style="font-size: 11px; color: #647B96; margin-top: 10px; font-family: monospace;">
+                STATION ID: {sid} // SECTOR: {stn.get('zone', 'Central').upper()} // PLATFORMS: {num_platforms}
+            </div>
+        """, unsafe_allow_html=True)
         st.markdown("</div>", unsafe_allow_html=True)
 
-    # All Stations Directory Table
+    # Station Telemetry Directory Table
     st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
     st.markdown("### Network Station Directory")
     df_all = pd.DataFrame(stations)
