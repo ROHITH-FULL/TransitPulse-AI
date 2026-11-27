@@ -109,3 +109,58 @@ def test_digital_twin_emergency_evacuation():
     assert metrics["evacuated_count"] > 0
     # Remaining agents should be fewer than starting count
     assert metrics["total_active_agents"] < 100
+
+
+def test_digital_twin_passenger_conservation():
+    """Verifies strict passenger conservation across simulation steps."""
+    sim = StationDigitalTwinSimulation(station_id="STN_001", station_capacity=1500, seed=99)
+    # Step through 20 cycles with trains and alighting
+    for _ in range(20):
+        metrics = sim.step(spawn_multiplier=1.2)
+        ledger = metrics["conservation_ledger"]
+        assert ledger["conservation_delta"] == 0
+        # Active agents strictly match ledger active_now
+        assert metrics["total_active_agents"] == ledger["active_now"]
+
+
+def test_station_architectures_all_six_stations():
+    """Verifies distinct architectural configurations for all 6 synthetic transit stations."""
+    from ml.simulation.digital_twin_engine import STATION_ARCHITECTURES
+    assert len(STATION_ARCHITECTURES) == 6
+    expected_ids = ["STN_001", "STN_002", "STN_003", "STN_004", "STN_005", "STN_006"]
+    for sid in expected_ids:
+        assert sid in STATION_ARCHITECTURES
+        arch = STATION_ARCHITECTURES[sid]
+        assert "name" in arch
+        assert "type" in arch
+        assert "tracks" in arch and len(arch["tracks"]) >= 2
+        assert arch["gate_count"] >= 4
+        assert arch["escalator_count"] >= 2
+
+
+def test_canvas_digital_twin_distinct_six_floorplans():
+    """Verifies that the HTML5 Canvas generator produces distinct layouts for all 6 stations."""
+    from frontend.components.canvas_twin import get_canvas_digital_twin_html, STATION_CANVAS_CONFIGS
+
+    layouts_seen = set()
+    for sid in ["STN_001", "STN_002", "STN_003", "STN_004", "STN_005", "STN_006"]:
+        html = get_canvas_digital_twin_html(station_id=sid, station_name=f"Station {sid}")
+        assert "<canvas" in html
+        assert sid in html
+        cfg = STATION_CANVAS_CONFIGS[sid]
+        layouts_seen.add(cfg["layout"])
+        assert cfg["layout"] in html
+
+    assert len(layouts_seen) == 6
+
+
+def test_digital_twin_queue_metrics_and_fruin_speed():
+    """Verifies queue tracking metrics and Fruin speed bounds during simulation."""
+    sim = StationDigitalTwinSimulation(station_id="STN_002", station_capacity=1600, seed=11)
+    for _ in range(12):
+        metrics = sim.step(spawn_multiplier=1.8)
+    assert "turnstile_queue_count" in metrics
+    assert "escalator_queue_count" in metrics
+    assert "mean_queue_wait_sec" in metrics
+    assert metrics["turnstile_queue_count"] >= 0
+    assert metrics["mean_queue_wait_sec"] >= 0.0

@@ -26,6 +26,7 @@ def mock_streamlit():
     mock = MagicMock()
     mock.session_state = {}
     mock.columns.side_effect = lambda n: [MockStreamlitColumn() for _ in range(n if isinstance(n, int) else len(n))]
+    mock.tabs.side_effect = lambda tabs: [MockStreamlitColumn() for _ in range(len(tabs))]
     mock.container.side_effect = lambda: MockStreamlitColumn()
     mock.spinner.side_effect = lambda *args, **kwargs: MockStreamlitColumn()
     mock.selectbox.side_effect = lambda label, options, *args, **kwargs: (
