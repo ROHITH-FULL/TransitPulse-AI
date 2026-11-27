@@ -1,0 +1,19 @@
+{
+  "initial_record_count": 155603,
+  "initial_column_count": 22,
+  "duplicates_removed": 77,
+  "invalid_timestamps_removed": 0,
+  "sensor_outliers_corrected": 8,
+  "missing_values_imputed": {
+    "passenger_count": 229,
+    "temperature": 153
+  },
+  "final_record_count": 155526,
+  "data_retention_rate_pct": 99.95,
+  "actions_taken": [
+    "Removed 77 exact duplicate rows.",
+    "Identified 8 physically impossible passenger counts (negative or >250% capacity); sanitized for interpolation.",
+    "Imputed 229 missing values in 'passenger_count' using station-wise causal forward-fill with median fallback.",
+    "Imputed 153 missing values in 'temperature' using station-wise causal forward-fill with median fallback."
+  ]
+}

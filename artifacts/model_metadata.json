@@ -1,0 +1,15 @@
+{
+  "model_version": "v2.4-Production",
+  "primary_model": "XGBoost Regressor",
+  "supported_horizons_min": [
+    15,
+    30,
+    45,
+    60,
+    90
+  ],
+  "feature_count": 30,
+  "trained_date": "2026-11-24 14:03:56",
+  "best_test_r2_30m": 0.9557,
+  "best_test_mae_30m": 29.68
+}

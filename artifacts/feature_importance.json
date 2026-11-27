@@ -1,0 +1,124 @@
+{
+  "XGBoost": [
+    {
+      "feature": "rolling_mean_15m",
+      "importance": 0.6443
+    },
+    {
+      "feature": "rolling_mean_30m",
+      "importance": 0.1748
+    },
+    {
+      "feature": "lag_10m",
+      "importance": 0.0631
+    },
+    {
+      "feature": "lag_5m",
+      "importance": 0.0433
+    },
+    {
+      "feature": "cos_hour",
+      "importance": 0.01
+    },
+    {
+      "feature": "lag_15m",
+      "importance": 0.0068
+    },
+    {
+      "feature": "sin_hour",
+      "importance": 0.0065
+    },
+    {
+      "feature": "weekend_indicator",
+      "importance": 0.0055
+    },
+    {
+      "feature": "hour_of_day",
+      "importance": 0.0055
+    },
+    {
+      "feature": "weather_code",
+      "importance": 0.0047
+    },
+    {
+      "feature": "station_capacity",
+      "importance": 0.0043
+    },
+    {
+      "feature": "day_of_week",
+      "importance": 0.0035
+    },
+    {
+      "feature": "rolling_std_15m",
+      "importance": 0.0033
+    },
+    {
+      "feature": "lag_60m",
+      "importance": 0.0029
+    },
+    {
+      "feature": "peak_hour_indicator",
+      "importance": 0.0028
+    },
+    {
+      "feature": "rolling_mean_60m",
+      "importance": 0.0024
+    },
+    {
+      "feature": "special_event_indicator",
+      "importance": 0.0022
+    },
+    {
+      "feature": "rainfall",
+      "importance": 0.0022
+    },
+    {
+      "feature": "cos_dow",
+      "importance": 0.0017
+    },
+    {
+      "feature": "holiday_indicator",
+      "importance": 0.0015
+    },
+    {
+      "feature": "occupancy_ratio",
+      "importance": 0.0014
+    },
+    {
+      "feature": "sin_dow",
+      "importance": 0.0011
+    },
+    {
+      "feature": "rolling_std_60m",
+      "importance": 0.001
+    },
+    {
+      "feature": "train_arrival_frequency",
+      "importance": 0.0009
+    },
+    {
+      "feature": "lag_30m",
+      "importance": 0.0009
+    },
+    {
+      "feature": "passenger_flow",
+      "importance": 0.0008
+    },
+    {
+      "feature": "rolling_std_30m",
+      "importance": 0.0008
+    },
+    {
+      "feature": "service_delay",
+      "importance": 0.0007
+    },
+    {
+      "feature": "flow_trend_short",
+      "importance": 0.0007
+    },
+    {
+      "feature": "temperature",
+      "importance": 0.0004
+    }
+  ]
+}

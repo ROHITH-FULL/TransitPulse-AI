@@ -1,0 +1,9 @@
+# TransitPulse AI - Optional Computer Vision & Edge AI Add-ons
+# Install alongside requirements.txt for full CCTV video analytics and YOLO inference
+
+-r requirements.txt
+
+opencv-python-headless>=4.9.0.80
+ultralytics>=8.1.0
+torch>=2.2.0
+torchvision>=0.17.0

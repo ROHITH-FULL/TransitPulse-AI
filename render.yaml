@@ -1,0 +1,33 @@
+services:
+  # 1. FastAPI REST Backend Service
+  - type: web
+    name: transitpulse-backend
+    runtime: python
+    region: oregon
+    plan: free
+    buildCommand: "pip install -r requirements.txt && python -m scripts.seed_db"
+    startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+
+  # 2. Streamlit Operations Dashboard
+  - type: web
+    name: transitpulse-frontend
+    runtime: python
+    region: oregon
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "streamlit run app.py --server.port $PORT --server.address 0.0.0.0"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: BACKEND_API_URL
+        fromService:
+          type: web
+          name: transitpulse-backend
+          property: host

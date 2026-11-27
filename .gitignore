@@ -1,0 +1,51 @@
+# Python Bytecode & Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Database files
+*.db
+*.sqlite3
+transitpulse.db
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# Large Datasets & Model Weights
+data/raw/*.csv
+data/raw/*.parquet
+data/processed/*.csv
+data/processed/*.parquet
+*.pt
+*.pth
+*.onnx
+
+# Uploads & Temporary Media
+data/samples/uploads/
+*.mp4
+*.avi
+*.mov
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Streamlit Local Cache
+.streamlit/secrets.toml
+
+# IDE & OS Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

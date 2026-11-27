@@ -1,0 +1,389 @@
+"""
+TransitPulse AI - Frontend API Client & Fallback Service
+Connects the Streamlit UI to FastAPI endpoints with automatic direct-service fallback
+when running in single-process or lightweight demonstration mode.
+"""
+
+import os
+from datetime import datetime, timedelta, timezone
+from typing import Dict, Any, List, Optional
+import requests
+import pandas as pd
+
+from backend.database import SessionLocal
+from backend.models.models import (
+    Station, Platform, PassengerReading, CrowdAlert, Incident, ApplicationSetting
+)
+from ml.predict import TransitPulsePredictor
+from ml.evaluate_model import load_evaluation_metrics, load_feature_importances
+
+
+class TransitPulseAPIClient:
+    """
+    Unified client providing data to Streamlit.
+    Queries FastAPI backend if online; otherwise executes direct DB/ML queries.
+    """
+
+    def __init__(self, base_url: str = "http://127.0.0.1:8000/api"):
+        self.base_url = base_url.rstrip("/")
+        self.backend_online = False
+        self.predictor = TransitPulsePredictor()
+        self._check_backend()
+
+    def _check_backend(self) -> bool:
+        """Pings FastAPI health endpoint."""
+        try:
+            r = requests.get(f"{self.base_url}/health", timeout=1.0)
+            self.backend_online = (r.status_code == 200)
+        except Exception:
+            self.backend_online = False
+        return self.backend_online
+
+    # --- 1. Dashboard Summary ---
+    def get_dashboard_summary(self) -> Dict[str, Any]:
+        """Fetches network overview KPIs."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/dashboard/summary", timeout=2.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+
+        # Direct Service Fallback
+        db = SessionLocal()
+        try:
+            stations = db.query(Station).filter(Station.is_active == True).all()
+            total_capacity = sum(s.capacity for s in stations)
+
+            reporting_stations = []
+            latest_readings = []
+            for s in stations:
+                r = (
+                    db.query(PassengerReading)
+                    .filter(PassengerReading.station_id == s.station_id)
+                    .order_by(PassengerReading.timestamp.desc())
+                    .first()
+                )
+                if r:
+                    reporting_stations.append(s)
+                    latest_readings.append(r)
+
+            total_pax = sum(r.passenger_count for r in latest_readings) if latest_readings else 0
+            reporting_capacity = sum(s.capacity for s in reporting_stations) if reporting_stations else 0
+            net_occ = round((total_pax / max(1, reporting_capacity)) * 100.0, 1) if reporting_capacity > 0 else 0.0
+
+            crit_count = sum(1 for r in latest_readings if r.occupancy_percentage >= 85.0)
+            high_count = sum(1 for r in latest_readings if 75.0 <= r.occupancy_percentage < 85.0)
+            net_flow = sum((r.passenger_entries - r.passenger_exits) for r in latest_readings) if latest_readings else 0
+
+            status = "CRITICAL" if (crit_count > 0 or net_occ >= 85) else ("ELEVATED" if (high_count > 0 or net_occ >= 70) else "NORMAL")
+            alerts_count = db.query(CrowdAlert).filter(CrowdAlert.is_acknowledged == False).count()
+            incidents_count = db.query(Incident).filter(Incident.status.in_(["OPEN", "INVESTIGATING"])).count()
+
+            return {
+                "total_passengers": total_pax,
+                "total_capacity": total_capacity,
+                "network_occupancy_pct": net_occ,
+                "active_stations_count": len(stations),
+                "critical_stations_count": crit_count,
+                "high_density_stations_count": high_count,
+                "net_network_flow_per_min": net_flow,
+                "operating_status": status,
+                "last_updated": latest_readings[0].timestamp.isoformat() if latest_readings else datetime.now(timezone.utc).isoformat(),
+                "active_alerts_count": alerts_count,
+                "open_incidents_count": incidents_count,
+                "reporting_stations_count": len(reporting_stations),
+                "offline_stations_count": len(stations) - len(reporting_stations)
+            }
+        finally:
+            db.close()
+
+    # --- 2. Station List & Snapshots ---
+    def get_stations(self) -> List[Dict[str, Any]]:
+        """Returns station metadata with current passenger occupancy and flow."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/stations", timeout=2.5)
+                if r.status_code == 200:
+                    raw_data = r.json()
+                    if isinstance(raw_data, list) and len(raw_data) > 0:
+                        processed = []
+                        for s in raw_data:
+                            cap = int(s.get("capacity") or 1000)
+                            pax = s.get("current_passengers")
+                            occ = s.get("current_occupancy_pct")
+                            if occ is None:
+                                occ = s.get("occupancy_percentage")
+
+                            tel_status = s.get("telemetry_status", "ONLINE")
+                            if pax is None and occ is None:
+                                tel_status = "UNAVAILABLE"
+                                risk = "Unavailable"
+                            else:
+                                pax = int(pax if pax is not None else (cap * (occ / 100.0) if occ is not None else 0))
+                                if occ is None:
+                                    occ = round((pax / max(1, cap)) * 100.0, 1)
+                                occ = float(occ)
+                                risk = s.get("current_risk_level") or s.get("risk_level")
+                                if not risk or risk == "Unavailable":
+                                    risk = "Critical" if occ >= 85.0 else ("High" if occ >= 75.0 else ("Moderate" if occ >= 60.0 else "Normal"))
+
+                            processed.append({
+                                "station_id": str(s.get("station_id", "")),
+                                "name": str(s.get("name", s.get("station_name", ""))),
+                                "zone": str(s.get("zone", "Central")),
+                                "capacity": cap,
+                                "current_passengers": pax,
+                                "current_occupancy_pct": occ,
+                                "current_risk_level": str(risk),
+                                "entries_per_min": int(s.get("entries_per_min", 0) or 0) if pax is not None else None,
+                                "exits_per_min": int(s.get("exits_per_min", 0) or 0) if pax is not None else None,
+                                "platform_count": int(s.get("platform_count", 2) or 2),
+                                "is_active": bool(s.get("is_active", True)),
+                                "telemetry_status": tel_status
+                            })
+                        return processed
+            except Exception:
+                pass
+
+        # Direct Service Fallback
+        db = SessionLocal()
+        try:
+            stations = db.query(Station).filter(Station.is_active == True).all()
+            results = []
+            for s in stations:
+                r = (
+                    db.query(PassengerReading)
+                    .filter(PassengerReading.station_id == s.station_id)
+                    .order_by(PassengerReading.timestamp.desc())
+                    .first()
+                )
+                if r:
+                    pax = int(r.passenger_count)
+                    occ = float(r.occupancy_percentage)
+                    entries = int(r.passenger_entries)
+                    exits = int(r.passenger_exits)
+                    risk = r.crowd_risk_level
+                    tel_status = "ONLINE"
+                else:
+                    pax = None
+                    occ = None
+                    entries = None
+                    exits = None
+                    risk = "Unavailable"
+                    tel_status = "UNAVAILABLE"
+
+                results.append({
+                    "station_id": s.station_id,
+                    "name": s.name,
+                    "zone": s.zone,
+                    "capacity": s.capacity,
+                    "current_passengers": pax,
+                    "current_occupancy_pct": occ,
+                    "current_risk_level": risk,
+                    "entries_per_min": entries,
+                    "exits_per_min": exits,
+                    "platform_count": s.platform_count,
+                    "is_active": s.is_active,
+                    "telemetry_status": tel_status
+                })
+            return results
+        finally:
+            db.close()
+
+    # --- 3. Forecast Generation ---
+    def get_forecast(self, station_id: str, horizons: List[int] = None, model_name: str = "xgboost", alert_threshold: float = 75.0) -> Dict[str, Any]:
+        """Generates multi-horizon passenger forecast."""
+        horizons = horizons or [15, 30, 45, 60, 90]
+        db = SessionLocal()
+        try:
+            station = db.query(Station).filter(Station.station_id == station_id).first()
+            if not station:
+                return {"error": f"Station {station_id} not found"}
+
+            cleaned_file = "data/processed/historical_passenger_data_cleaned.csv"
+            sample_file = "data/samples/sample_passenger_data.csv"
+            recent_df = pd.DataFrame()
+
+            if os.path.exists(cleaned_file):
+                df_all = pd.read_csv(cleaned_file)
+                df_all["timestamp"] = pd.to_datetime(df_all["timestamp"])
+                recent_df = df_all[df_all["station_id"] == station_id].tail(30)
+            
+            if recent_df.empty and os.path.exists(sample_file):
+                df_all = pd.read_csv(sample_file)
+                df_all["timestamp"] = pd.to_datetime(df_all["timestamp"])
+                recent_df = df_all.tail(30)
+
+            if recent_df.empty:
+                return {"error": f"No recent telemetry history available for station {station_id}"}
+
+            return self.predictor.predict_station_multihorizon(
+                station_id=station_id,
+                recent_history_df=recent_df,
+                horizons=horizons,
+                model_type=model_name,
+                alert_threshold=alert_threshold
+            )
+        finally:
+            db.close()
+
+    # --- 4. Incidents & Alerts ---
+    def get_incidents(self) -> List[Dict[str, Any]]:
+        """Returns registered incidents."""
+        db = SessionLocal()
+        try:
+            incs = db.query(Incident).order_by(Incident.reported_at.desc()).all()
+            return [{
+                "incident_id": i.incident_id,
+                "station_id": i.station_id,
+                "severity": i.severity,
+                "title": i.title,
+                "description": i.description,
+                "status": i.status,
+                "recommended_action": i.recommended_action,
+                "assigned_operator": i.assigned_operator,
+                "reported_at": i.reported_at.isoformat() if i.reported_at else None,
+                "resolved_at": i.resolved_at.isoformat() if i.resolved_at else None
+            } for i in incs]
+        finally:
+            db.close()
+
+    def update_incident_status(self, incident_id: str, new_status: str, operator: str = "operator") -> bool:
+        """Updates incident status (OPEN -> INVESTIGATING -> RESOLVED)."""
+        db = SessionLocal()
+        try:
+            inc = db.query(Incident).filter(Incident.incident_id == incident_id).first()
+            if inc:
+                inc.status = new_status.upper()
+                inc.assigned_operator = operator
+                if new_status.upper() == "RESOLVED":
+                    inc.resolved_at = datetime.now(timezone.utc)
+                db.commit()
+                return True
+            return False
+        finally:
+            db.close()
+
+    def get_alerts(self, unack_only: bool = False) -> List[Dict[str, Any]]:
+        """Returns operational crowd alerts."""
+        db = SessionLocal()
+        try:
+            q = db.query(CrowdAlert)
+            if unack_only:
+                q = q.filter(CrowdAlert.is_acknowledged == False)
+            alerts = q.order_by(CrowdAlert.timestamp.desc()).all()
+            return [{
+                "id": a.id,
+                "alert_id": a.alert_id,
+                "station_id": a.station_id,
+                "severity": a.severity,
+                "trigger_reason": a.trigger_reason,
+                "recommended_action": a.recommended_action,
+                "is_acknowledged": a.is_acknowledged,
+                "acknowledged_by": a.acknowledged_by,
+                "timestamp": a.timestamp.isoformat() if a.timestamp else None
+            } for a in alerts]
+        finally:
+            db.close()
+
+    def acknowledge_alert(self, alert_id: str, operator: str = "operator") -> bool:
+        """Marks alert as acknowledged."""
+        db = SessionLocal()
+        try:
+            alt = db.query(CrowdAlert).filter(CrowdAlert.alert_id == alert_id).first()
+            if alt:
+                alt.is_acknowledged = True
+                alt.acknowledged_by = operator
+                alt.acknowledged_at = datetime.now(timezone.utc)
+                db.commit()
+                return True
+            return False
+        finally:
+            db.close()
+
+    # --- 5. Model Metrics & Features ---
+    def get_model_metrics(self) -> Dict[str, Any]:
+        """Loads evaluation metrics."""
+        return load_evaluation_metrics()
+
+    def get_feature_importances(self) -> List[Dict[str, Any]]:
+        """Loads XGBoost feature importance rankings."""
+        return load_feature_importances()
+
+    # --- 6. Tactical Advisories & Decision Engine ---
+    def get_advisories(self, station_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Fetches active tactical advisories."""
+        if self._check_backend():
+            try:
+                params = {"station_id": station_id} if station_id else {}
+                r = requests.get(f"{self.base_url}/advisories", params=params, timeout=2.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.services.decision_engine import decision_engine
+        return decision_engine.get_advisories(station_id=station_id)
+
+    def generate_advisories(
+        self,
+        station_data: Dict[str, Any],
+        forecast_data: Optional[Dict[str, Any]] = None,
+        scenario_context: Optional[Dict[str, Any]] = None
+    ) -> List[Dict[str, Any]]:
+        """Evaluates tactical decision rules."""
+        from backend.services.decision_engine import decision_engine
+        return decision_engine.generate_advisories(
+            station_data=station_data,
+            forecast_data=forecast_data,
+            scenario_context=scenario_context
+        )
+
+    def action_advisory(self, advisory_id: str, action: str = "approve", operator: str = "operator") -> Optional[Dict[str, Any]]:
+        """Approves or rejects tactical advisory."""
+        if self._check_backend():
+            try:
+                payload = {"action": action, "reason": "Operator action via dashboard"}
+                r = requests.post(f"{self.base_url}/advisories/{advisory_id}/action", json=payload, timeout=2.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.services.decision_engine import decision_engine
+        if action.lower() == "approve":
+            return decision_engine.approve_advisory(advisory_id, operator_username=operator)
+        else:
+            return decision_engine.reject_advisory(advisory_id, operator_username=operator)
+
+    # --- 7. What-If Scenario Simulator ---
+    def run_scenario_simulation(
+        self,
+        station_id: str,
+        scenario_key: str,
+        intensity: float = 1.0,
+        duration_min: int = 60
+    ) -> Dict[str, Any]:
+        """Runs what-if scenario stress test."""
+        if self._check_backend():
+            try:
+                payload = {
+                    "station_id": station_id,
+                    "scenario_key": scenario_key,
+                    "intensity": intensity,
+                    "duration_min": duration_min
+                }
+                r = requests.post(f"{self.base_url}/simulation/scenario/run", json=payload, timeout=3.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from ml.simulation.scenario_engine import scenario_simulator
+        all_stns = self.get_stations()
+        return scenario_simulator.simulate_scenario(
+            station_id=station_id,
+            scenario_key=scenario_key,
+            intensity=intensity,
+            duration_min=duration_min,
+            all_stations=all_stns
+        )

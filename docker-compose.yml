@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL Database Service
+  postgres:
+    image: postgres:15-alpine
+    container_name: transitpulse-db
+    environment:
+      POSTGRES_USER: transit_admin
+      POSTGRES_PASSWORD: secure_transit_password_2026
+      POSTGRES_DB: transitpulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transit_admin -d transitpulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. FastAPI REST Backend
+  backend:
+    build: .
+    container_name: transitpulse-backend
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    environment:
+      DATABASE_URL: postgresql://transit_admin:secure_transit_password_2026@postgres:5432/transitpulse
+      SECRET_KEY: production-jwt-secret-key-transitpulse-2026
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 3. Streamlit Operations Dashboard
+  frontend:
+    build: .
+    container_name: transitpulse-frontend
+    command: streamlit run app.py --server.port=8501 --server.address=0.0.0.0
+    environment:
+      DATABASE_URL: postgresql://transit_admin:secure_transit_password_2026@postgres:5432/transitpulse
+      BACKEND_API_URL: http://backend:8000/api
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

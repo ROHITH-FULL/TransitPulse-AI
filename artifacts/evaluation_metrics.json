@@ -1,0 +1,84 @@
+{
+  "dataset_info": {
+    "total_rows": 155454,
+    "train_rows": 108822,
+    "val_rows": 23316,
+    "test_rows": 23316,
+    "stations_evaluated": [
+      "Airport Terminal",
+      "Central Interchange",
+      "City Market",
+      "Riverfront",
+      "Tech Park",
+      "University Road"
+    ],
+    "evaluation_type": "Synthetic reproducible benchmark dataset",
+    "evaluated_at": "2026-11-24T14:03:34.809735"
+  },
+  "horizons": {
+    "15m": {
+      "MAE": 28.53,
+      "RMSE": 58.84,
+      "R2": 0.9577,
+      "MAPE": 10.11
+    },
+    "30m": {
+      "MAE": 30.02,
+      "RMSE": 60.54,
+      "R2": 0.9552,
+      "MAPE": 10.94
+    },
+    "45m": {
+      "MAE": 31.07,
+      "RMSE": 61.82,
+      "R2": 0.9533,
+      "MAPE": 11.15
+    },
+    "60m": {
+      "MAE": 32.51,
+      "RMSE": 63.05,
+      "R2": 0.9514,
+      "MAPE": 12.03
+    },
+    "90m": {
+      "MAE": 34.67,
+      "RMSE": 65.66,
+      "R2": 0.9474,
+      "MAPE": 12.51
+    }
+  },
+  "comparison_30m": {
+    "Persistence": {
+      "MAE": 56.94,
+      "RMSE": 101.22,
+      "R2": 0.8748,
+      "MAPE": 19.12,
+      "train_time_sec": 0.0,
+      "latency_ms_per_sample": 0.0
+    },
+    "Historical_Average": {
+      "MAE": 54.11,
+      "RMSE": 100.58,
+      "R2": 0.8764,
+      "MAPE": 21.13,
+      "train_time_sec": 0.04,
+      "latency_ms_per_sample": 0.0483
+    },
+    "Random_Forest": {
+      "MAE": 29.16,
+      "RMSE": 59.82,
+      "R2": 0.9563,
+      "MAPE": 10.21,
+      "train_time_sec": 11.08,
+      "latency_ms_per_sample": 0.0028
+    },
+    "XGBoost": {
+      "MAE": 29.68,
+      "RMSE": 60.23,
+      "R2": 0.9557,
+      "MAPE": 10.59,
+      "train_time_sec": 2.47,
+      "latency_ms_per_sample": 0.0008
+    }
+  }
+}
