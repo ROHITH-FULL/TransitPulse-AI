@@ -1,11 +1,13 @@
 """
 TransitPulse - Reinforcement Learning Train Scheduling Simulation Environment
 Gymnasium-compatible simulation interface for autonomous transit dispatch optimization.
-Decoupled from 3D/2D visual rendering engines to support headless high-throughput training.
-Enforces strict passenger conservation, operational constraints, and multi-objective rewards.
+Enforces strict physical passenger conservation, operational safety constraints,
+discrete passenger FIFO cohort waiting time calculation, action masking,
+and multi-objective platform balancing rewards.
 """
 
-from typing import Dict, Any, Tuple, Optional
+from typing import Dict, Any, Tuple, Optional, List
+from collections import deque
 import numpy as np
 
 # Gymnasium Integration with Graceful Duck-Typing Fallback
@@ -61,7 +63,7 @@ STATION_METADATA_REGISTRY = {
     "STN_006": {"name": "Riverfront", "capacity": 700, "base_headway": 60, "platforms": 2},
 }
 
-# Operating Scenarios and Demand Multipliers
+# Operating Scenarios and Demand Multipliers (Expanded for robust generalization)
 SCENARIO_CONFIGS = {
     "normal": {
         "label": "Normal Weekday Baseline",
@@ -75,7 +77,7 @@ SCENARIO_CONFIGS = {
         "arrival_multiplier": 2.2,
         "p1_ratio": 0.65,
         "capacity_multiplier": 1.0,
-        "description": "Heavy inbound passenger surge directed toward commercial center (P1 bias)."
+        "description": "Heavy inbound passenger surge directed toward commercial center (Platform 1 bias)."
     },
     "evening_peak": {
         "label": "Evening Outbound Peak",
@@ -94,9 +96,23 @@ SCENARIO_CONFIGS = {
     "festival_surge": {
         "label": "Festival Crowd Surge",
         "arrival_multiplier": 3.2,
-        "p1_ratio": 0.70,
+        "p1_ratio": 0.72,
         "capacity_multiplier": 1.0,
-        "description": "Extreme influx exceeding normal station throughput; tests queue dissipation."
+        "description": "Extreme asymmetric influx with severe Platform 1 surge; tests platform balancing."
+    },
+    "p2_surge": {
+        "label": "Outbound Stadium Surge (Platform 2)",
+        "arrival_multiplier": 2.6,
+        "p1_ratio": 0.25,
+        "capacity_multiplier": 1.0,
+        "description": "Asymmetric surge directed heavily toward Platform 2 (75% share)."
+    },
+    "balanced_peak": {
+        "label": "Balanced High-Volume Surge",
+        "arrival_multiplier": 2.8,
+        "p1_ratio": 0.50,
+        "capacity_multiplier": 1.0,
+        "description": "Extreme symmetric crowd pressure stressing overall station throughput."
     },
     "rain_disruption": {
         "label": "Heavy Rain Weather Disruption",
@@ -136,7 +152,8 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
     """
     Gymnasium-compatible Transit Operations & Train Scheduling Environment.
     Models platform queues, passenger ingress/egress, train arrival/departure dynamics,
-    Fruin Level-of-Service congestion penalties, and strict passenger conservation.
+    Fruin Level-of-Service congestion penalties, strict passenger conservation,
+    and FIFO cohort waiting time tracking.
     """
 
     # Operational Action Mappings
@@ -156,22 +173,23 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
         5: "Dispatch Express Reserve Train",
     }
 
-    # Operational Bounds
+    # Synthetic simulation operational bounds
+    # Notice: 20s minimum headway is an idealized simulation safety parameter, not a certified signaling standard.
     MIN_HEADWAY_SEC = 20
     MAX_HEADWAY_SEC = 120
     DEFAULT_MAX_RESERVE_TRAINS = 3
     RESERVE_COOLDOWN_STEPS = 4  # 4 steps * 15s = 60s turnaround cooldown
 
-    # Multi-Objective Reward Weights & Units
-    # Documented transparently for auditing:
+    # Multi-Objective Reward Weights & Units (Balanced Convex Formulation)
     REWARD_WEIGHTS = {
-        "w_wait": 0.30,          # Weight for mean waiting time penalty (normalized by 180s)
-        "w_queue": 0.25,         # Weight for total platform queue penalty (normalized by 60% capacity)
-        "w_crowd": 0.20,         # Weight for Fruin LoS E/F crush density penalty (> 1.08 pax/m2)
-        "w_throughput": 0.15,    # Bonus for boarded passengers (normalized by train capacity)
-        "w_dispatch_cost": 0.15, # Operational energy/crew cost per reserve dispatch
-        "w_stability": 0.05,     # Penalty for unnecessary headway modifications during low load
-        "w_invalid": 0.10,       # Penalty for attempting an operationally disallowed action
+        "w_wait": 0.25,          # Penalty for true passenger waiting time (normalized by 240s)
+        "w_queue": 0.25,         # Quadratic convex penalty for platform queues (Q1^2 + Q2^2)
+        "w_imbalance": 0.15,     # Penalty for severe platform crowd disparity |Q1 - Q2| / (Q1 + Q2)
+        "w_crowd": 0.15,         # Penalty for Fruin LoS E/F crush density (> 1.08 pax/m2)
+        "w_throughput": 0.30,    # Strong reward for boarding passengers (offsets dispatch/jitter costs)
+        "w_dispatch_cost": 0.10, # Operational energy/crew cost per reserve dispatch
+        "w_stability": 0.05,     # Penalty for headway modifications when platform queues are low (<20%)
+        "w_invalid": 0.15,       # Penalty for attempting an operationally disallowed action
     }
 
     def __init__(
@@ -226,27 +244,70 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
         self.reserve_cooldown = 0
         self.total_reserve_dispatches = 0
 
+        # Discrete FIFO Passenger Cohort Waiting Time Queues: deque of (arrival_sim_sec, count)
+        self.p1_cohorts: deque = deque()
+        self.p2_cohorts: deque = deque()
+        self.total_boarded_wait_sec: float = 0.0
+        self.total_boarded_passengers: int = 0
+
         self.mean_wait_sec_p1 = 0.0
         self.mean_wait_sec_p2 = 0.0
+        self.mean_wait_sec = 0.0
+        self.mean_wait_sec_unserved = 0.0
         self.max_density = 0.0
+
+        # Action audit counters
         self.last_action = self.ACTION_MAINTAIN
         self.last_action_status = "INITIALIZED"
         self.last_action_reason = "System initialized"
+        self.attempted_actions = 0
+        self.accepted_actions = 0
+        self.rejected_actions = 0
 
         # Passenger conservation ledger
-        self.total_spawned = 0
-        self.total_boarded = 0
-        self.total_alighted = 0
-        self.total_exited = 0
+        self.initial_population = 0
+        self.total_street_ingress = 0
+        self.total_train_alighting = 0
+        self.total_train_boarding = 0
+        self.total_turnstile_exits = 0
 
         # Performance accumulation across episode
-        self.cumulative_boarded = 0
-        self.cumulative_wait_sec = 0.0
         self.peak_queue = 0
         self.los_violation_steps = 0
         self.invalid_action_count = 0
 
         self.reset(seed=seed)
+
+    def action_masks(self) -> np.ndarray:
+        """
+        Returns a boolean mask of valid actions for the current state.
+        Compatible with ActionMasker / MaskablePPO.
+        """
+        mask = np.ones(6, dtype=bool)
+        # Action 0: Maintain is always valid
+        mask[self.ACTION_MAINTAIN] = True
+
+        # Action 1: Compress P1
+        if self.headway_p1 <= self.MIN_HEADWAY_SEC:
+            mask[self.ACTION_COMPRESS_P1] = False
+
+        # Action 2: Extend P1
+        if self.headway_p1 >= self.MAX_HEADWAY_SEC:
+            mask[self.ACTION_EXTEND_P1] = False
+
+        # Action 3: Compress P2
+        if self.headway_p2 <= self.MIN_HEADWAY_SEC:
+            mask[self.ACTION_COMPRESS_P2] = False
+
+        # Action 4: Extend P2
+        if self.headway_p2 >= self.MAX_HEADWAY_SEC:
+            mask[self.ACTION_EXTEND_P2] = False
+
+        # Action 5: Dispatch Reserve
+        if self.reserve_trains_available <= 0 or self.reserve_cooldown > 0:
+            mask[self.ACTION_DISPATCH_RESERVE] = False
+
+        return mask
 
     def reset(
         self,
@@ -280,8 +341,8 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
 
         # Initial realistic commuter queues based on station capacity and scenario
         base_occupancy = self.rng.uniform(0.30, 0.42)
-        if self.scenario in ("morning_peak", "festival_surge"):
-            base_occupancy = self.rng.uniform(0.45, 0.60)
+        if self.scenario in ("morning_peak", "festival_surge", "p2_surge", "balanced_peak"):
+            base_occupancy = self.rng.uniform(0.45, 0.58)
         elif self.scenario == "weekend":
             base_occupancy = self.rng.uniform(0.20, 0.30)
 
@@ -293,6 +354,17 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
         self.queue_p2 = platform_pax - self.queue_p1
         self.concourse_pax = initial_pax - platform_pax
 
+        # Reset FIFO cohort queues: initial passengers have arrival timestamp 0
+        self.p1_cohorts = deque()
+        self.p2_cohorts = deque()
+        if self.queue_p1 > 0:
+            self.p1_cohorts.append((0.0, self.queue_p1))
+        if self.queue_p2 > 0:
+            self.p2_cohorts.append((0.0, self.queue_p2))
+
+        self.total_boarded_wait_sec = 0.0
+        self.total_boarded_passengers = 0
+
         self.train_p1_pax = 0
         self.train_p2_pax = 0
         self.train_p1_dwelling = False
@@ -302,21 +374,26 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
         self.reserve_cooldown = 0
         self.total_reserve_dispatches = 0
 
-        self.mean_wait_sec_p1 = 45.0
-        self.mean_wait_sec_p2 = 45.0
-        self.max_density = 0.45
+        self.mean_wait_sec_p1 = 30.0
+        self.mean_wait_sec_p2 = 30.0
+        self.mean_wait_sec = 30.0
+        self.mean_wait_sec_unserved = 0.0
+        self.max_density = round(max(self.queue_p1 / 1100.0, self.queue_p2 / 1100.0, self.concourse_pax / 1872.0), 3)
+
         self.last_action = self.ACTION_MAINTAIN
         self.last_action_status = "RESET"
         self.last_action_reason = "Episode initialized"
+        self.attempted_actions = 0
+        self.accepted_actions = 0
+        self.rejected_actions = 0
 
         # Initialize conservation ledger
-        self.total_spawned = initial_pax
-        self.total_boarded = 0
-        self.total_alighted = 0
-        self.total_exited = 0
+        self.initial_population = initial_pax
+        self.total_street_ingress = 0
+        self.total_train_alighting = 0
+        self.total_train_boarding = 0
+        self.total_turnstile_exits = 0
 
-        self.cumulative_boarded = 0
-        self.cumulative_wait_sec = 0.0
         self.peak_queue = self.queue_p1 + self.queue_p2
         self.los_violation_steps = 0
         self.invalid_action_count = 0
@@ -328,8 +405,8 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
     def step(self, action: int) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
         """
         Executes one discrete operational time step (~15 seconds real-world interval).
-        Enforces operational safety constraints, updates arrivals and train dynamics,
-        calculates multi-objective rewards, and verifies passenger conservation.
+        Enforces operational safety constraints, tracks discrete FIFO passenger cohorts,
+        calculates balanced multi-objective rewards, and verifies strict physical conservation.
         Returns: (observation, reward, terminated, truncated, info).
         """
         action = int(action)
@@ -337,6 +414,9 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
             action = self.ACTION_MAINTAIN
 
         self.current_step += 1
+        current_sim_sec = self.current_step * 15.0
+        self.attempted_actions += 1
+
         dispatch_reserve = False
         action_status = "APPLIED"
         rejection_reason = "Executed successfully"
@@ -348,7 +428,7 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
 
         # 1. Operational Constraint Checking & Action Execution
         if action == self.ACTION_MAINTAIN:
-            pass  # No change to headways
+            self.accepted_actions += 1
 
         elif action == self.ACTION_COMPRESS_P1:
             if self.headway_p1 <= self.MIN_HEADWAY_SEC:
@@ -356,9 +436,11 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
                 rejection_reason = f"Platform 1 already at minimum safety headway ({self.MIN_HEADWAY_SEC}s)"
                 action_penalty = self.REWARD_WEIGHTS["w_invalid"]
                 self.invalid_action_count += 1
+                self.rejected_actions += 1
             else:
                 self.headway_p1 = max(self.MIN_HEADWAY_SEC, self.headway_p1 - 10)
                 rejection_reason = f"Platform 1 headway compressed to {self.headway_p1}s"
+                self.accepted_actions += 1
 
         elif action == self.ACTION_EXTEND_P1:
             if self.headway_p1 >= self.MAX_HEADWAY_SEC:
@@ -366,9 +448,11 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
                 rejection_reason = f"Platform 1 already at maximum SLA headway ({self.MAX_HEADWAY_SEC}s)"
                 action_penalty = self.REWARD_WEIGHTS["w_invalid"]
                 self.invalid_action_count += 1
+                self.rejected_actions += 1
             else:
                 self.headway_p1 = min(self.MAX_HEADWAY_SEC, self.headway_p1 + 10)
                 rejection_reason = f"Platform 1 headway extended to {self.headway_p1}s"
+                self.accepted_actions += 1
 
         elif action == self.ACTION_COMPRESS_P2:
             if self.headway_p2 <= self.MIN_HEADWAY_SEC:
@@ -376,9 +460,11 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
                 rejection_reason = f"Platform 2 already at minimum safety headway ({self.MIN_HEADWAY_SEC}s)"
                 action_penalty = self.REWARD_WEIGHTS["w_invalid"]
                 self.invalid_action_count += 1
+                self.rejected_actions += 1
             else:
                 self.headway_p2 = max(self.MIN_HEADWAY_SEC, self.headway_p2 - 10)
                 rejection_reason = f"Platform 2 headway compressed to {self.headway_p2}s"
+                self.accepted_actions += 1
 
         elif action == self.ACTION_EXTEND_P2:
             if self.headway_p2 >= self.MAX_HEADWAY_SEC:
@@ -386,9 +472,11 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
                 rejection_reason = f"Platform 2 already at maximum SLA headway ({self.MAX_HEADWAY_SEC}s)"
                 action_penalty = self.REWARD_WEIGHTS["w_invalid"]
                 self.invalid_action_count += 1
+                self.rejected_actions += 1
             else:
                 self.headway_p2 = min(self.MAX_HEADWAY_SEC, self.headway_p2 + 10)
                 rejection_reason = f"Platform 2 headway extended to {self.headway_p2}s"
+                self.accepted_actions += 1
 
         elif action == self.ACTION_DISPATCH_RESERVE:
             if self.reserve_trains_available <= 0:
@@ -396,17 +484,19 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
                 rejection_reason = "No reserve trains available in depot (fleet exhausted)"
                 action_penalty = self.REWARD_WEIGHTS["w_invalid"]
                 self.invalid_action_count += 1
+                self.rejected_actions += 1
             elif self.reserve_cooldown > 0:
                 action_status = "REJECTED_COOLDOWN"
                 rejection_reason = f"Reserve siding in turnaround cooldown ({self.reserve_cooldown} steps remaining)"
                 action_penalty = self.REWARD_WEIGHTS["w_invalid"]
                 self.invalid_action_count += 1
+                self.rejected_actions += 1
             else:
-                # Valid reserve dispatch
                 dispatch_reserve = True
                 self.reserve_trains_available -= 1
                 self.reserve_cooldown = self.RESERVE_COOLDOWN_STEPS
                 self.total_reserve_dispatches += 1
+                self.accepted_actions += 1
 
                 # Route reserve train to platform with highest waiting queue
                 if self.queue_p1 >= self.queue_p2:
@@ -420,7 +510,7 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
         self.last_action_status = action_status
         self.last_action_reason = rejection_reason
 
-        # 2. Ingress & Concourse Transfer Dynamics (Poisson arrivals based on scenario)
+        # 2. Ingress & Concourse Transfer Dynamics (Poisson street arrivals)
         base_arrival_rate = (self.station_capacity / 120.0) * 0.25
         arr_mult = self.scenario_cfg.get("arrival_multiplier", 1.0)
 
@@ -429,16 +519,22 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
             arr_mult = self.scenario_cfg.get("shock_multiplier", 3.0)
 
         nominal_arrival_rate = base_arrival_rate * arr_mult
-        actual_arrivals = int(self.rng.poisson(lam=max(0.5, nominal_arrival_rate)))
-        self.total_spawned += actual_arrivals
+        actual_street_arrivals = int(self.rng.poisson(lam=max(0.5, nominal_arrival_rate)))
+        self.total_street_ingress += actual_street_arrivals
 
         # Commuters allocate to platforms based on scenario routing
         p1_share = self.scenario_cfg.get("p1_ratio", 0.52)
-        p1_incoming = int(actual_arrivals * p1_share)
-        p2_incoming = actual_arrivals - p1_incoming
+        p1_incoming = int(actual_street_arrivals * p1_share)
+        p2_incoming = actual_street_arrivals - p1_incoming
 
         self.queue_p1 += p1_incoming
         self.queue_p2 += p2_incoming
+
+        # Push to FIFO cohort queues
+        if p1_incoming > 0:
+            self.p1_cohorts.append((current_sim_sec, p1_incoming))
+        if p2_incoming > 0:
+            self.p2_cohorts.append((current_sim_sec, p2_incoming))
 
         # 3. Platform 1 Train Cycle
         self.countdown_p1 -= 1
@@ -448,18 +544,33 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
             self.train_p1_dwelling = True
             self.countdown_p1 = self.headway_p1
 
-            # Train alighting (passengers exiting train into concourse)
+            # Train alighting
             p1_alighted = int(self.rng.integers(15, 45))
-            self.total_alighted += p1_alighted
-            self.total_spawned += p1_alighted  # Alighting commuters become active station pedestrians
+            self.total_train_alighting += p1_alighted
             self.concourse_pax += p1_alighted
 
             # Train boarding
             avail_capacity = max(0, self.train_capacity - int(self.rng.integers(80, 140)))
             p1_boarded = min(self.queue_p1, avail_capacity)
             self.queue_p1 -= p1_boarded
-            self.total_boarded += p1_boarded
+            self.total_train_boarding += p1_boarded
             self.train_p1_pax = p1_boarded
+
+            # Process FIFO boarding wait time
+            remaining_to_board = p1_boarded
+            while remaining_to_board > 0 and self.p1_cohorts:
+                arr_time, count = self.p1_cohorts.popleft()
+                if count <= remaining_to_board:
+                    wait_dur = current_sim_sec - arr_time
+                    self.total_boarded_wait_sec += wait_dur * count
+                    self.total_boarded_passengers += count
+                    remaining_to_board -= count
+                else:
+                    wait_dur = current_sim_sec - arr_time
+                    self.total_boarded_wait_sec += wait_dur * remaining_to_board
+                    self.total_boarded_passengers += remaining_to_board
+                    self.p1_cohorts.appendleft((arr_time, count - remaining_to_board))
+                    remaining_to_board = 0
         else:
             self.train_p1_dwelling = False
 
@@ -473,66 +584,121 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
 
             # Train alighting
             p2_alighted = int(self.rng.integers(15, 45))
-            self.total_alighted += p2_alighted
-            self.total_spawned += p2_alighted
+            self.total_train_alighting += p2_alighted
             self.concourse_pax += p2_alighted
 
             # Train boarding
             avail_capacity = max(0, self.train_capacity - int(self.rng.integers(80, 140)))
             p2_boarded = min(self.queue_p2, avail_capacity)
             self.queue_p2 -= p2_boarded
-            self.total_boarded += p2_boarded
+            self.total_train_boarding += p2_boarded
             self.train_p2_pax = p2_boarded
+
+            # Process FIFO boarding wait time
+            remaining_to_board = p2_boarded
+            while remaining_to_board > 0 and self.p2_cohorts:
+                arr_time, count = self.p2_cohorts.popleft()
+                if count <= remaining_to_board:
+                    wait_dur = current_sim_sec - arr_time
+                    self.total_boarded_wait_sec += wait_dur * count
+                    self.total_boarded_passengers += count
+                    remaining_to_board -= count
+                else:
+                    wait_dur = current_sim_sec - arr_time
+                    self.total_boarded_wait_sec += wait_dur * remaining_to_board
+                    self.total_boarded_passengers += remaining_to_board
+                    self.p2_cohorts.appendleft((arr_time, count - remaining_to_board))
+                    remaining_to_board = 0
         else:
             self.train_p2_dwelling = False
 
-        # Cumulative boarding tracking
         step_boarded = p1_boarded + p2_boarded
-        self.cumulative_boarded += step_boarded
 
         # 5. Concourse Egress Flow (commuters exiting through turnstiles to street)
         exiting_pax = int(min(self.concourse_pax, self.rng.poisson(lam=max(1.0, nominal_arrival_rate * 0.95))))
         self.concourse_pax -= exiting_pax
-        self.total_exited += exiting_pax
+        self.total_turnstile_exits += exiting_pax
 
-        # 6. Waiting Time Estimation (Little's Law W = L / lambda)
-        effective_lambda_p1 = max(0.1, (nominal_arrival_rate * p1_share) / 15.0)
-        effective_lambda_p2 = max(0.1, (nominal_arrival_rate * (1 - p1_share)) / 15.0)
-        self.mean_wait_sec_p1 = round(min(600.0, self.queue_p1 / effective_lambda_p1), 1)
-        self.mean_wait_sec_p2 = round(min(600.0, self.queue_p2 / effective_lambda_p2), 1)
-        mean_wait_combined = (self.mean_wait_sec_p1 + self.mean_wait_sec_p2) / 2.0
-        self.cumulative_wait_sec += mean_wait_combined
+        # 6. Discrete Passenger Waiting Time Calculations (True Cohort Tracking)
+        # Boarded commuters' mean wait
+        mean_boarded_wait = (
+            self.total_boarded_wait_sec / max(1, self.total_boarded_passengers)
+            if self.total_boarded_passengers > 0 else 0.0
+        )
+
+        # Unserved commuters standing in queues: elapsed wait time
+        unserved_wait_sum = 0.0
+        unserved_pax_count = 0
+        for arr_time, count in self.p1_cohorts:
+            unserved_wait_sum += (current_sim_sec - arr_time) * count
+            unserved_pax_count += count
+        for arr_time, count in self.p2_cohorts:
+            unserved_wait_sum += (current_sim_sec - arr_time) * count
+            unserved_pax_count += count
+
+        self.mean_wait_sec_unserved = round(
+            unserved_wait_sum / max(1, unserved_pax_count) if unserved_pax_count > 0 else 0.0, 1
+        )
+
+        total_tracked_pax = self.total_boarded_passengers + unserved_pax_count
+        self.mean_wait_sec = round(
+            (self.total_boarded_wait_sec + unserved_wait_sum) / max(1, total_tracked_pax), 1
+        )
+
+        # Platform specific estimated current wait
+        p1_wait_sum = sum((current_sim_sec - arr) * c for arr, c in self.p1_cohorts)
+        p2_wait_sum = sum((current_sim_sec - arr) * c for arr, c in self.p2_cohorts)
+        self.mean_wait_sec_p1 = round(p1_wait_sum / max(1, self.queue_p1), 1) if self.queue_p1 > 0 else 0.0
+        self.mean_wait_sec_p2 = round(p2_wait_sum / max(1, self.queue_p2), 1) if self.queue_p2 > 0 else 0.0
 
         # 7. Spatial Density (Fruin LoS pax/m2)
         p1_density = self.queue_p1 / 1100.0
         p2_density = self.queue_p2 / 1100.0
         concourse_density = self.concourse_pax / 1872.0
         self.max_density = round(max(p1_density, p2_density, concourse_density), 3)
-        if self.max_density >= 1.08:  # Fruin LoS D threshold
+        if self.max_density >= 1.08:
             self.los_violation_steps += 1
 
         total_queue = self.queue_p1 + self.queue_p2
         if total_queue > self.peak_queue:
             self.peak_queue = total_queue
 
-        # 8. Multi-Objective Reward Function
-        # Components:
-        r_wait = -self.REWARD_WEIGHTS["w_wait"] * min(1.0, mean_wait_combined / 180.0)
-        r_queue = -self.REWARD_WEIGHTS["w_queue"] * min(1.0, total_queue / max(100.0, self.station_capacity * 0.6))
+        # 8. Balanced Multi-Objective Reward Function
+        # Component 1: True Passenger Waiting Time Penalty
+        r_wait = -self.REWARD_WEIGHTS["w_wait"] * min(1.0, self.mean_wait_sec / 240.0)
+
+        # Component 2: Convex Quadratic Queue Penalty (Penalizes concentration)
+        norm_capacity_half = max(50.0, self.station_capacity * 0.5)
+        q1_ratio = self.queue_p1 / norm_capacity_half
+        q2_ratio = self.queue_p2 / norm_capacity_half
+        r_queue = -self.REWARD_WEIGHTS["w_queue"] * min(1.5, 0.5 * (q1_ratio**2 + q2_ratio**2))
+
+        # Component 3: Platform Service Imbalance Penalty
+        # Heavily penalizes situations where one platform is overflowing while the other is neglected
+        imbalance_metric = abs(self.queue_p1 - self.queue_p2) / max(10.0, float(total_queue))
+        r_imbalance = -self.REWARD_WEIGHTS["w_imbalance"] * imbalance_metric
+
+        # Component 4: Fruin LoS E/F Crush Density Penalty
         r_crowd = -self.REWARD_WEIGHTS["w_crowd"] * max(0.0, (self.max_density - 1.08) * 2.0)
+
+        # Component 5: High Passenger Throughput Reward (Boarding incentive)
         r_throughput = self.REWARD_WEIGHTS["w_throughput"] * min(1.0, step_boarded / float(self.train_capacity))
+
+        # Component 6: Reserve Dispatch Operational Cost
         r_dispatch_cost = -self.REWARD_WEIGHTS["w_dispatch_cost"] if dispatch_reserve else 0.0
 
-        # Schedule stability penalty (penalize changing headway back-and-forth during low load)
+        # Component 7: Schedule Stability (Penalize unnecessary jitter during low load)
         r_stability = 0.0
         if action in (self.ACTION_COMPRESS_P1, self.ACTION_EXTEND_P1, self.ACTION_COMPRESS_P2, self.ACTION_EXTEND_P2):
             if total_queue < (self.station_capacity * 0.20):
                 r_stability = -self.REWARD_WEIGHTS["w_stability"]
 
-        reward = float(r_wait + r_queue + r_crowd + r_throughput + r_dispatch_cost + r_stability - action_penalty)
+        reward = float(
+            r_wait + r_queue + r_imbalance + r_crowd + r_throughput + r_dispatch_cost + r_stability - action_penalty
+        )
 
-        # 9. Termination Conditions
-        terminated = False  # Fixed-horizon episodic formulation
+        # 9. Termination Conditions (Fixed 120-step / 30-minute operational horizon)
+        terminated = False
         truncated = self.current_step >= self.max_steps
 
         obs = self.get_observation()
@@ -541,6 +707,7 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
         info["reward_breakdown"] = {
             "r_wait": round(r_wait, 4),
             "r_queue": round(r_queue, 4),
+            "r_imbalance": round(r_imbalance, 4),
             "r_crowd": round(r_crowd, 4),
             "r_throughput": round(r_throughput, 4),
             "r_dispatch_cost": round(r_dispatch_cost, 4),
@@ -557,11 +724,12 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
     def get_observation(self) -> np.ndarray:
         """
         Constructs a normalized (10,) float32 state vector for RL agents.
-        All features normalized to [0.0, 1.0] without future demand lookahead.
+        Queue features normalized by 80% station capacity to prevent saturation during surges.
         """
-        p1_q_norm = np.clip(self.queue_p1 / 600.0, 0.0, 1.0)
-        p2_q_norm = np.clip(self.queue_p2 / 600.0, 0.0, 1.0)
-        conc_norm = np.clip(self.concourse_pax / 1200.0, 0.0, 1.0)
+        norm_cap = float(self.station_capacity * 0.8)
+        p1_q_norm = np.clip(self.queue_p1 / norm_cap, 0.0, 1.0)
+        p2_q_norm = np.clip(self.queue_p2 / norm_cap, 0.0, 1.0)
+        conc_norm = np.clip(self.concourse_pax / norm_cap, 0.0, 1.0)
 
         cd1_norm = np.clip(self.countdown_p1 / float(self.MAX_HEADWAY_SEC), 0.0, 1.0)
         cd2_norm = np.clip(self.countdown_p2 / float(self.MAX_HEADWAY_SEC), 0.0, 1.0)
@@ -569,7 +737,7 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
         hw1_norm = np.clip(self.headway_p1 / float(self.MAX_HEADWAY_SEC), 0.0, 1.0)
         hw2_norm = np.clip(self.headway_p2 / float(self.MAX_HEADWAY_SEC), 0.0, 1.0)
 
-        wait_norm = np.clip(((self.mean_wait_sec_p1 + self.mean_wait_sec_p2) / 2.0) / 300.0, 0.0, 1.0)
+        wait_norm = np.clip(self.mean_wait_sec / 300.0, 0.0, 1.0)
         density_norm = np.clip(self.max_density / 2.5, 0.0, 1.0)
         reserve_norm = np.clip(self.reserve_trains_available / float(self.DEFAULT_MAX_RESERVE_TRAINS), 0.0, 1.0)
 
@@ -581,9 +749,18 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
         ], dtype=np.float32)
 
     def get_state_dict(self) -> Dict[str, Any]:
-        """Provides full operational metrics, queue lengths, and conservation diagnostics."""
+        """Provides full operational metrics, queue lengths, and physical conservation diagnostics."""
         active_now = self.queue_p1 + self.queue_p2 + self.concourse_pax
-        expected_active = self.total_spawned - self.total_boarded - self.total_exited
+
+        # Physical Passenger Conservation:
+        # Initial Population + Street Ingress + Train Alighting - Train Boarding - Turnstile Exits == Active Population
+        expected_active = (
+            self.initial_population
+            + self.total_street_ingress
+            + self.total_train_alighting
+            - self.total_train_boarding
+            - self.total_turnstile_exits
+        )
         conservation_delta = active_now - expected_active
 
         # Fruin Level of Service Classification
@@ -602,6 +779,8 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
 
         return {
             "step": self.current_step,
+            "simulated_time_sec": self.current_step * 15.0,
+            "simulated_duration_str": f"{int((self.current_step * 15.0) // 60)}m {int((self.current_step * 15.0) % 60)}s",
             "station_id": self.station_id,
             "station_name": self.meta["name"],
             "station_capacity": self.station_capacity,
@@ -618,8 +797,12 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
             "train_p2_countdown": self.countdown_p2,
             "train_p1_dwelling": self.train_p1_dwelling,
             "train_p2_dwelling": self.train_p2_dwelling,
+            "train_p1_pax": self.train_p1_pax,
+            "train_p2_pax": self.train_p2_pax,
             "mean_wait_sec_p1": self.mean_wait_sec_p1,
             "mean_wait_sec_p2": self.mean_wait_sec_p2,
+            "mean_wait_sec_overall": self.mean_wait_sec,
+            "mean_wait_sec_unserved": self.mean_wait_sec_unserved,
             "max_density_pax_m2": self.max_density,
             "fruin_los": los,
             "reserve_trains_available": self.reserve_trains_available,
@@ -629,17 +812,30 @@ class TransitSchedulingEnv(ENV_BASE_CLASS):
             "last_action_label": self.ACTION_LABELS.get(self.last_action, "Unknown"),
             "last_action_status": self.last_action_status,
             "last_action_reason": self.last_action_reason,
+            "action_mask": self.action_masks().tolist(),
+            "action_statistics": {
+                "attempted": self.attempted_actions,
+                "accepted": self.accepted_actions,
+                "rejected": self.rejected_actions,
+                "rejection_rate_pct": round((self.rejected_actions / max(1, self.attempted_actions)) * 100.0, 1)
+            },
             "conservation_ledger": {
-                "total_spawned": self.total_spawned,
-                "total_alighted": self.total_alighted,
-                "total_boarded": self.total_boarded,
-                "total_exited": self.total_exited,
+                "initial_population": self.initial_population,
+                "total_street_ingress": self.total_street_ingress,
+                "total_train_alighting": self.total_train_alighting,
+                "total_train_boarding": self.total_train_boarding,
+                "total_turnstile_exits": self.total_turnstile_exits,
+                "total_spawned": self.initial_population + self.total_street_ingress + self.total_train_alighting,
+                "total_boarded": self.total_train_boarding,
+                "total_alighted": self.total_train_alighting,
+                "total_exited": self.total_turnstile_exits,
                 "active_now": active_now,
                 "conservation_delta": conservation_delta,
             },
             "episode_summary": {
-                "cumulative_boarded": self.cumulative_boarded,
-                "mean_waiting_time_sec": round(self.cumulative_wait_sec / max(1, self.current_step), 1),
+                "cumulative_boarded": self.total_train_boarding,
+                "mean_waiting_time_sec": self.mean_wait_sec,
+                "mean_waiting_time_unserved_sec": self.mean_wait_sec_unserved,
                 "peak_queue": self.peak_queue,
                 "los_violation_steps": self.los_violation_steps,
                 "invalid_action_count": self.invalid_action_count,

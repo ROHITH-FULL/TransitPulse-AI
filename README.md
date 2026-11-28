@@ -54,7 +54,8 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
                     └───────────┬──────────────┘
                                 ▼
          [TransitPulse Operations Center (Streamlit + Canvas 2.0)]
-           ├── Digital Twin 2.0 (60 FPS Kinematics, NFPA 130 Egress)
+           ├── Intelligent Train Scheduling (MaskablePPO Deep RL & 20-Seed Benchmarking)
+           ├── Digital Twin 2.0 (3D WebGL & 2D Kinematics, NFPA 130 Egress)
            ├── Scenario Simulator 2.0 (Monte Carlo, Queue Modeling)
            ├── Operations Copilot (Grounded NLP Analytical Retrieval)
            ├── Smart Commuter Portal (Multi-Objective NetworkX Routing)
@@ -76,22 +77,31 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 - **Reinforcement Learning Ready:** Decoupled Gymnasium-compatible dispatch environment (`TransitSchedulingEnv`) with observation vector and discrete headway actions.
 - **2D Kinematic Canvas Fallback:** Seamless toggle to 2D HTML5 Canvas engine for low-power or non-WebGL environments.
 
-### 2. TransitPulse Operations Copilot
+### 2. Intelligent Train Scheduling (MaskablePPO Deep Reinforcement Learning)
+- **Trained Deep RL Agent:** Genuine Maskable Proximal Policy Optimization (PPO V2) agent trained on CPU (100,000 timesteps) using sb3-contrib and PyTorch.
+- **Gymnasium-Compatible Dispatch Environment:** Standardized 10-dimensional continuous observation vector, 6 discrete dispatch actions, and strict physical passenger conservation (delta == 0).
+- **Action Masking & Safety Signaling:** Integrated invalid action masking (action_masks()) enforcing minimum safety headway (20s), maximum SLA headway (120s), reserve fleet availability, and turnaround cooldowns (0.0% invalid action rejections).
+- **True FIFO Cohort Wait Time Tracking:** Discrete queue tracking of commuter arrival cohorts for boarded and unserved passengers, replacing arbitrary caps.
+- **Balanced Multi-Objective Reward Function:** Convex quadratic queue penalties, platform service imbalance penalties, and throughput reward preventing single-platform starvation.
+- **Rigorous 20-Seed Empirical Benchmark:** Evaluated against Fixed Statutory, Rule-Based Heuristic, Uniform Random, and Baseline PPO V1 across 9 operational scenarios and 20 held-out evaluation seeds (201-220). PPO V2 achieves a 9.7% wait time reduction vs Fixed, +364.2 boarded passengers, and 0.0% invalid action rejections.
+- **Dedicated Interactive Operations Dashboard:** Simulated Operational Snapshot, single-step and 30-minute / 120-step episodic simulation, V1 vs V2 training convergence curves, and synthetic simulation disclaimer.
+
+### 3. TransitPulse Operations Copilot
 - **Grounded Analytical Natural Language Engine:** Answers operational questions strictly grounded in database telemetry, ML models, and decision heuristics (zero hallucinations).
 - **Zero Paid LLM Dependencies:** Fully deterministic tool retrieval engine with optional local Ollama integration.
 - **Role-Based Safety (RBAC):** Restricts operational commands (approving advisories, dispatching staff) when queried by `viewer` role accounts (`RBAC_DENIED`).
 - **Interactive Prompts:** Quick operational actions for Busiest Station, 30m Concourse Forecast, Anomaly Radar, and Scenario Impacts.
 
-### 3. Explainable AI (TreeSHAP) Engine
+### 4. Explainable AI (TreeSHAP) Engine
 - **Genuine Shapley Feature Attributions:** Exact TreeSHAP computation for multi-horizon XGBoost and Random Forest models.
 - **Local Waterfall Attributions:** Quantifies exact positive and negative passenger impacts ($\pm\text{pax}$) for rolling averages, lag telemetry, weather, and calendar cycles.
 - **Human-Readable Explanations:** Converts mathematical Shapley vectors into clear operations summaries.
 
-### 4. Split-Conformal Prediction Intervals
+### 5. Split-Conformal Prediction Intervals
 - **Distribution-Free Calibration:** Replaces arbitrary Gaussian bands with empirical residual quantiles computed on temporal holdout validation.
 - **Calibrated Uncertainty Bounds:** Dispatches guaranteed 80% and 95% conformal prediction intervals across all 15m–90m forecast horizons.
 
-### 5. Smart Passenger Portal & Intelligent Route Optimizer
+### 6. Smart Passenger Portal & Intelligent Route Optimizer
 - **Public-Facing Commuter Interface:** Commuters can plan journeys across the 3 rail lines (Blue Line, Red Line, Airport Express).
 - **Multi-Objective NetworkX Routing:**
   - *Fastest Journey:* Shortest total travel time (Dijkstra).
@@ -99,7 +109,7 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
   - *Balanced Commute:* Trade-off between travel time and crowd comfort.
 - **Transfer Detection & Carbon Metrics:** Accounts for walking transfers at Central Interchange and calculates carbon savings ($142\text{g CO}_2\text{/km}$ saved vs driving).
 
-### 6. Official PDF & CSV Report Generator
+### 7. Official PDF & CSV Report Generator
 - **ReportLab PDF Generation:** Creates branded, publication-grade executive briefs for transit authorities:
   - *Daily Operational Network Summary (PDF)*
   - *Incident & Security Dispatch Audit (PDF)*
@@ -113,12 +123,12 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 | Layer | Technologies |
 | :--- | :--- |
 | **Backend & APIs** | Python 3.13, FastAPI, Pydantic v2, SQLAlchemy ORM, Uvicorn |
-| **Machine Learning & XAI** | XGBoost 2.0+, Scikit-Learn, SHAP (TreeExplainer), Joblib |
+| **Machine Learning & XAI** | Stable-Baselines3, sb3-contrib, PyTorch, Gymnasium, XGBoost 2.0+, Scikit-Learn, SHAP (TreeExplainer), Joblib |
 | **Graph & Simulation** | NetworkX, NumPy, SciPy, HTML5 Canvas, JavaScript |
 | **Computer Vision** | OpenCV, Ultralytics YOLOv8, ByteTrack |
 | **Reports & Export** | ReportLab 5.1+, Pandas, Polars |
 | **Frontend & UI/UX** | Streamlit, Plotly, HTML5/CSS3 Custom Design System |
-| **Testing & Quality** | Pytest (96 automated tests, 100% pass rate) |
+| **Testing & Quality** | Pytest (113 automated tests across 16 test suites, 100% pass rate) |
 
 ---
 

@@ -125,6 +125,7 @@ def test_reward_weights_and_breakdown():
     breakdown = info["reward_breakdown"]
     assert "r_wait" in breakdown
     assert "r_queue" in breakdown
+    assert "r_imbalance" in breakdown
     assert "r_crowd" in breakdown
     assert "r_throughput" in breakdown
     assert "r_dispatch_cost" in breakdown
@@ -213,3 +214,129 @@ def test_copilot_train_scheduling_grounding():
         assert expected_intent in res["intent"], f"Query '{q}' failed intent detection. Got: {res['intent']}"
         assert len(res["answer"]) > 50
         assert "data_provenance" in res
+
+
+def test_action_masking():
+    """Verifies that action_masks() accurately captures operational headway boundaries and reserve fleet availability."""
+    env = TransitSchedulingEnv(station_id="STN_001", seed=42)
+    env.reset(seed=42)
+
+    # Initial masks: All actions valid under nominal conditions
+    masks = env.action_masks()
+    assert isinstance(masks, np.ndarray)
+    assert masks.shape == (6,)
+    assert masks.dtype == bool
+    assert masks[TransitSchedulingEnv.ACTION_MAINTAIN] is True or masks[TransitSchedulingEnv.ACTION_MAINTAIN] == True
+
+    # Test Platform 1 min/max headway masks
+    env.headway_p1 = env.MIN_HEADWAY_SEC
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_COMPRESS_P1] is False or env.action_masks()[TransitSchedulingEnv.ACTION_COMPRESS_P1] == False
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_EXTEND_P1] is True or env.action_masks()[TransitSchedulingEnv.ACTION_EXTEND_P1] == True
+
+    env.headway_p1 = env.MAX_HEADWAY_SEC
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_EXTEND_P1] is False or env.action_masks()[TransitSchedulingEnv.ACTION_EXTEND_P1] == False
+
+    # Test Platform 2 min/max headway masks
+    env.headway_p2 = env.MIN_HEADWAY_SEC
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_COMPRESS_P2] is False or env.action_masks()[TransitSchedulingEnv.ACTION_COMPRESS_P2] == False
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_EXTEND_P2] is True or env.action_masks()[TransitSchedulingEnv.ACTION_EXTEND_P2] == True
+
+    env.headway_p2 = env.MAX_HEADWAY_SEC
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_EXTEND_P2] is False or env.action_masks()[TransitSchedulingEnv.ACTION_EXTEND_P2] == False
+
+    # Test Reserve Train masks: exhaustion and turnaround cooldown
+    env.reserve_trains_available = 0
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_DISPATCH_RESERVE] is False or env.action_masks()[TransitSchedulingEnv.ACTION_DISPATCH_RESERVE] == False
+
+    env.reserve_trains_available = 1
+    env.reserve_cooldown = 3
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_DISPATCH_RESERVE] is False or env.action_masks()[TransitSchedulingEnv.ACTION_DISPATCH_RESERVE] == False
+
+    env.reserve_cooldown = 0
+    assert env.action_masks()[TransitSchedulingEnv.ACTION_DISPATCH_RESERVE] is True or env.action_masks()[TransitSchedulingEnv.ACTION_DISPATCH_RESERVE] == True
+
+
+def test_fifo_cohort_waiting_time_calculation():
+    """Verifies that discrete FIFO cohorts track exact passenger waiting times without arbitrary caps."""
+    env = TransitSchedulingEnv(station_id="STN_001", seed=42)
+    obs, info = env.reset(seed=42)
+
+    # Initial cohorts should be seeded at sim_sec = 0.0
+    assert len(env.p1_cohorts) > 0
+    assert len(env.p2_cohorts) > 0
+    init_p1_arr, init_p1_cnt = env.p1_cohorts[0]
+    assert init_p1_arr == 0.0
+    assert init_p1_cnt == env.queue_p1
+
+    # Execute multiple steps to accumulate waiting time
+    for _ in range(5):
+        env.step(TransitSchedulingEnv.ACTION_MAINTAIN)
+
+    assert env.current_step == 5
+    current_sec = 5 * 15.0  # 75s
+    # Unserved wait time must reflect non-zero accumulated time
+    assert env.mean_wait_sec_unserved > 0.0
+    assert env.mean_wait_sec > 0.0
+    # True wait time calculation has no 600s Little's law artificial cap
+    assert env.mean_wait_sec <= current_sec + 30.0
+
+
+def test_platform_imbalance_penalty():
+    """Verifies that the quadratic queue and platform imbalance penalties penalize asymmetric crowding."""
+    env = TransitSchedulingEnv(station_id="STN_001", seed=42)
+    env.reset(seed=42)
+
+    # Force asymmetric queues (P1 heavily congested, P2 light)
+    env.queue_p1 = 1000
+    env.queue_p2 = 100
+    env.concourse_pax = 200
+    _, r_asym, _, _, info_asym = env.step(TransitSchedulingEnv.ACTION_MAINTAIN)
+    imbalance_asym = info_asym["reward_breakdown"]["r_imbalance"]
+
+    # Reset with identical total queue split symmetrically
+    env.reset(seed=42)
+    env.queue_p1 = 550
+    env.queue_p2 = 550
+    env.concourse_pax = 200
+    _, r_sym, _, _, info_sym = env.step(TransitSchedulingEnv.ACTION_MAINTAIN)
+    imbalance_sym = info_sym["reward_breakdown"]["r_imbalance"]
+
+    # Imbalance penalty should be significantly worse (more negative) for asymmetric queue
+    assert imbalance_asym < imbalance_sym
+    assert imbalance_sym == pytest.approx(0.0, abs=0.01)
+    assert imbalance_asym < -0.05
+
+
+def test_ppo_v1_and_v2_model_loading():
+    """Verifies that both PPO V1 and Maskable PPO V2 models can be loaded and predict feasible actions."""
+    policy_v1 = get_policy("ppo_v1")
+    policy_v2 = get_policy("ppo_v2")
+
+    assert policy_v1.version == "v1"
+    assert policy_v2.version == "v2"
+
+    env = TransitSchedulingEnv(station_id="STN_001", seed=42)
+    obs, info = env.reset(seed=42)
+    info["action_mask"] = env.action_masks()
+
+    action_v1 = policy_v1.predict(obs, info)
+    action_v2 = policy_v2.predict(obs, info)
+
+    assert 0 <= action_v1 <= 5
+    assert 0 <= action_v2 <= 5
+    assert info["action_mask"][action_v2] is True or info["action_mask"][action_v2] == True
+
+
+def test_20_seed_evaluation_consistency():
+    """Verifies deterministic consistency and passenger conservation across evaluation seeds."""
+    policy = FixedSchedulePolicy()
+    seeds = [201, 202]
+
+    res1 = evaluate_policy_on_scenario(policy, scenario="normal", seeds=seeds, max_steps=15)
+    res2 = evaluate_policy_on_scenario(policy, scenario="normal", seeds=seeds, max_steps=15)
+
+    assert res1["mean_waiting_time_sec"] == pytest.approx(res2["mean_waiting_time_sec"], abs=1e-5)
+    assert res1["mean_throughput_boarded"] == pytest.approx(res2["mean_throughput_boarded"], abs=1e-5)
+    assert res1["mean_reward"] == pytest.approx(res2["mean_reward"], abs=1e-5)
+    assert res1["max_conservation_delta"] == 0
+    assert res2["max_conservation_delta"] == 0

@@ -1,9 +1,9 @@
 # TransitPulse — Development & Upgrade Status Tracker
 
 **Project:** TransitPulse — Urban Mobility Intelligence  
-**Current Milestone:** Phase 5 — Feature 9: Reinforcement Learning Intelligent Train Scheduling (Completed)  
+**Current Milestone:** Phase 5 — Feature 9: Reinforcement Learning Intelligent Train Scheduling & MaskablePPO V2 Optimization (Completed)  
 **Status Date:** 2026-11-28  
-**Test Baseline:** 108/108 Tests Passing (100% Pass Rate across 16 test suites)  
+**Test Baseline:** 113/113 Tests Passing (100% Pass Rate across 16 test suites in ~50s)  
 
 ---
 
@@ -11,8 +11,8 @@
 
 | Component | Target Description | Status |
 | :--- | :--- | :---: |
-| **Project Baseline & Checkpoint** | Full inspection, dependency verification (`gymnasium`, `stable-baselines3`, `torch`, `shap`, `networkx`), local git checkpoints | ✅ Completed |
-| **Feature 9: RL Intelligent Train Scheduling** | Genuine PPO reinforcement learning agent trained on CPU (30,000 steps), Gymnasium-compatible `TransitSchedulingEnv`, multi-objective reward balancing, operational safety bounds (min/max headway, reserve fleet availability, turnaround cooldown), 9 evaluation scenarios, empirical benchmarking across 5 seeds, dedicated Streamlit operations center, Digital Twin synchronization, and grounded Copilot decision answering | ✅ Completed |
+| **Project Baseline & Checkpoint** | Full inspection, dependency verification (`gymnasium`, `stable-baselines3`, `sb3-contrib`, `torch`, `shap`, `networkx`), local git checkpoints | ✅ Completed |
+| **Feature 9: RL Intelligent Train Scheduling (PPO V2)** | Genuine MaskablePPO deep reinforcement learning agent trained on CPU (100,000 steps) with `sb3-contrib`, Gymnasium-compatible `TransitSchedulingEnv`, action masking (`action_masks()`), true FIFO cohort queue wait time tracking without arbitrary caps, convex quadratic queue penalties ($Q_1^2 + Q_2^2$), platform imbalance penalties ($-0.15 \cdot \|Q_1 - Q_2\| / (Q_1 + Q_2)$), and $+0.30$ throughput reward. 20-seed empirical benchmarking across 9 scenarios, PPO V1 model archival in `artifacts/models/ppo_scheduling/v1/`, interactive Streamlit scheduling center with "Simulated Operational Snapshot", V1 vs V2 training curves, and grounded Copilot decision answering | ✅ Completed |
 | **Feature 8: Advanced 3D Digital Twin** | Three.js & WebGL 3D architectural simulation, procedural infrastructure, 6 canonical station layouts (`STN_001` to `STN_006`), 60 FPS InstancedMesh humanoid commuters with walking gait animations, balanced lighting, rolling stock with bogies/headlights/pantographs, grounded foundation plinths and tunnel portals, Fruin LoS heatmaps, First-Person WASD navigation, and emergency egress drills | ✅ Completed |
 | **Digital Twin 2D (Fallback Engine)** | 6 distinct station floor plans (`STN_001` to `STN_006`), 60 FPS HTML5 Canvas automatic animation, train arrivals/dwell/departure, boarding/alighting particles, queue dynamics, strict passenger conservation ($\Delta = 0$), Fruin LoS A–F density calibration, NFPA 130 evacuation drill proxy | ✅ Completed |
 | **Operations Copilot 2.0** | Grounded analytics assistant, multi-intent composite query routing, comparative network-wide forecasts, contextual follow-up memory, stale telemetry detection (>30m), TreeSHAP explainability, RL scheduling decision explanations, RBAC safety guardrails | ✅ Completed |
@@ -30,9 +30,9 @@
 
 ---
 
-## 2. Test Suite Breakdown (108 Passing Tests)
+## 2. Test Suite Breakdown (113 Passing Tests)
 
-1. `tests/test_scheduling_rl.py` (12 tests) — Gymnasium environment interface, deterministic seeds, operational headway bounds (20s–120s), reserve train availability & turnaround cooldown, strict passenger conservation ($\Delta \equiv 0$), multi-objective reward breakdown, 9 scenario profiles, baseline policies (Fixed, Rule-Based, Random), PPO policy inference, multi-policy benchmark execution, backend REST routes, and Copilot grounded scheduling inquiries.
+1. `tests/test_scheduling_rl.py` (17 tests) — Gymnasium environment interface, deterministic seeds, operational headway bounds (20s–120s), reserve train availability & turnaround cooldown, strict passenger conservation ($\Delta \equiv 0$), multi-objective reward breakdown (wait, quadratic queue, platform imbalance, LoS density, throughput, dispatch cost, stability), 11 scenario profiles, baseline policies (Fixed, Rule-Based, Random), PPO policy inference, multi-policy benchmark execution, backend REST routes, Copilot grounded scheduling inquiries, action masking constraints, discrete FIFO cohort wait time calculations, asymmetric platform congestion penalties, dual PPO V1 & MaskablePPO V2 model loading, and 20-seed deterministic evaluation consistency.
 2. `tests/test_backend_api.py` (7 tests) — Station enrichment, single station, API contracts, advisories, digital twin routes.
 3. `tests/test_database.py` (3 tests) — Password hashing, JWT token lifecycle, database CRUD operations.
 4. `tests/test_data_pipeline.py` (4 tests) — Station metadata consistency, preprocessing, feature engineering causality.

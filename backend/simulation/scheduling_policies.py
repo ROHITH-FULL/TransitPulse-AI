@@ -2,21 +2,27 @@
 TransitPulse - Scheduling Policies Registry
 Provides comparison baselines:
 1. FixedSchedulePolicy: Rigid timetable adhering to base headway.
-2. RuleBasedAdaptivePolicy: Operational heuristic adjusting headways based on platform thresholds.
+2. RuleBasedAdaptivePolicy: Operational heuristic balancing platforms and respecting bounds.
 3. RandomPolicy: Uniform diagnostic baseline.
-4. PPOSchedulingPolicy: Neural policy trained via Proximal Policy Optimization.
+4. PPOSchedulingPolicy: Neural policy trained via Proximal Policy Optimization (supports V1 and V2).
 """
 
 import os
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 import numpy as np
 
-# Safe import for stable_baselines3
+# Safe import for stable_baselines3 and sb3_contrib
 try:
     from stable_baselines3 import PPO
     SB3_AVAILABLE = True
 except ImportError:
     SB3_AVAILABLE = False
+
+try:
+    from sb3_contrib import MaskablePPO
+    MASKABLE_AVAILABLE = True
+except ImportError:
+    MASKABLE_AVAILABLE = False
 
 
 class BaseSchedulingPolicy:
@@ -42,7 +48,6 @@ class FixedSchedulePolicy(BaseSchedulingPolicy):
         super().__init__("Fixed Timetable Baseline")
 
     def predict(self, observation: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
-        # Action 0: Maintain existing headway
         return 0
 
     def explain_action(self, action: int, info: Dict[str, Any]) -> str:
@@ -52,64 +57,46 @@ class FixedSchedulePolicy(BaseSchedulingPolicy):
 class RuleBasedAdaptivePolicy(BaseSchedulingPolicy):
     """
     Industry rule-based heuristic controller.
-    Monitors platform threshold levels and triggers headway adjustments or reserve dispatches.
+    Monitors platform threshold levels, enforces action validity, and balances asymmetrical surges.
     """
 
-    def __init__(self, high_queue_pct: float = 0.65, critical_queue_pct: float = 0.82):
+    def __init__(self, high_queue_pct: float = 0.60, critical_queue_pct: float = 0.80):
         super().__init__("Rule-Based Adaptive Heuristic")
         self.high_queue_pct = high_queue_pct
         self.critical_queue_pct = critical_queue_pct
 
     def predict(self, observation: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
-        if info is None:
-            # Fall back to reading normalized observation:
-            # obs[0] = p1_q, obs[1] = p2_q, obs[3] = cd1, obs[4] = cd2, obs[10] = reserve
-            p1_q = observation[0]
-            p2_q = observation[1]
-            reserve_avail = observation[10] > 0.1
+        # Default parameter reading
+        station_cap = float(info.get("station_capacity", 1800)) if info else 1800.0
+        platform_cap = station_cap * 0.35
+        q1 = float(info.get("platform_1_queue", observation[0] * platform_cap * 2.0)) if info else float(observation[0] * 600.0)
+        q2 = float(info.get("platform_2_queue", observation[1] * platform_cap * 2.0)) if info else float(observation[1] * 600.0)
+        hw1 = float(info.get("headway_p1_sec", 45)) if info else 45.0
+        hw2 = float(info.get("headway_p2_sec", 45)) if info else 45.0
+        reserve_avail = int(info.get("reserve_trains_available", 1)) > 0 if info else (observation[9] > 0.1)
+        cooldown = int(info.get("reserve_cooldown", 0)) == 0 if info else True
 
-            if max(p1_q, p2_q) > 0.80 and reserve_avail:
-                return 5  # Dispatch reserve
-            if p1_q > 0.55 and observation[5] > 0.20:
-                return 1  # Compress P1
-            if p2_q > 0.55 and observation[6] > 0.20:
-                return 3  # Compress P2
-            if p1_q < 0.15 and observation[5] < 0.60:
-                return 2  # Extend P1
-            if p2_q < 0.15 and observation[6] < 0.60:
-                return 4  # Extend P2
-            return 0
+        # Check action mask if provided
+        action_mask = info.get("action_mask", [True] * 6) if info else [True] * 6
 
-        # Rich info evaluation
-        station_cap = float(info.get("station_capacity", 1800))
-        platform_cap = station_cap * 0.35  # Approx safe platform threshold
-        q1 = float(info.get("platform_1_queue", 0))
-        q2 = float(info.get("platform_2_queue", 0))
-        hw1 = float(info.get("headway_p1_sec", 45))
-        hw2 = float(info.get("headway_p2_sec", 45))
-        cd1 = float(info.get("train_p1_countdown", 30))
-        cd2 = float(info.get("train_p2_countdown", 30))
-        reserve_avail = int(info.get("reserve_trains_available", 0)) > 0
-        cooldown = int(info.get("reserve_cooldown", 0)) == 0
-
-        # Critical surge -> Dispatch reserve train
-        if (q1 > platform_cap * self.critical_queue_pct or q2 > platform_cap * self.critical_queue_pct) and reserve_avail and cooldown:
+        # Critical surge on either platform -> Dispatch reserve train if valid
+        if (q1 > platform_cap * self.critical_queue_pct or q2 > platform_cap * self.critical_queue_pct) and reserve_avail and cooldown and action_mask[5]:
             return 5  # ACTION_DISPATCH_RESERVE
 
-        # Elevated queue on Platform 1 -> Compress P1 headway
-        if q1 > platform_cap * self.high_queue_pct and hw1 > 20 and cd1 > 15:
+        # Platform 1 has heavy surge -> Prioritize Platform 1 compression
+        if q1 > platform_cap * self.high_queue_pct and hw1 > 20 and action_mask[1]:
             return 1  # ACTION_COMPRESS_P1
 
-        # Elevated queue on Platform 2 -> Compress P2 headway
-        if q2 > platform_cap * self.high_queue_pct and hw2 > 20 and cd2 > 15:
+        # Platform 2 has heavy surge -> Prioritize Platform 2 compression
+        if q2 > platform_cap * self.high_queue_pct and hw2 > 20 and action_mask[3]:
             return 3  # ACTION_COMPRESS_P2
 
-        # Low queue on Platform 1 -> Extend P1 headway to conserve energy
-        if q1 < platform_cap * 0.20 and hw1 < 60:
+        # Low queue on Platform 1 -> Extend P1 headway to conserve fleet energy
+        if q1 < platform_cap * 0.20 and hw1 < 60 and action_mask[2]:
             return 2  # ACTION_EXTEND_P1
 
         # Low queue on Platform 2 -> Extend P2 headway
-        if q2 < platform_cap * 0.20 and hw2 < 60:
+        if q2 < platform_cap * 0.20 and hw2 < 60 and action_mask[4]:
             return 4  # ACTION_EXTEND_P2
 
         return 0  # ACTION_MAINTAIN
@@ -118,14 +105,15 @@ class RuleBasedAdaptivePolicy(BaseSchedulingPolicy):
         q1 = info.get("platform_1_queue", 0)
         q2 = info.get("platform_2_queue", 0)
         if action == 5:
-            return f"Rule-Based Policy: Platform queue critical (P1={q1}, P2={q2}) exceeding {int(self.critical_queue_pct*100)}% capacity; reserve train dispatched."
-        elif action in (1, 3):
-            target = "Platform 1" if action == 1 else "Platform 2"
-            return f"Rule-Based Policy: Elevated queue on {target}; compressed headway by 10s to increase clearance frequency."
+            return f"Rule-Based Policy: Platform congestion critical (P1={q1}, P2={q2}); dispatched reserve train."
+        elif action == 1:
+            return f"Rule-Based Policy: Elevated queue on Platform 1 ({q1} pax); compressed headway by 10s."
+        elif action == 3:
+            return f"Rule-Based Policy: Elevated queue on Platform 2 ({q2} pax); compressed headway by 10s."
         elif action in (2, 4):
-            target = "Platform 1" if action == 2 else "Platform 2"
-            return f"Rule-Based Policy: Low crowd density on {target}; extended headway by 10s for energy conservation."
-        return "Rule-Based Policy: Passenger loads within normal operational bounds; maintaining standard headway."
+            plat = "Platform 1" if action == 2 else "Platform 2"
+            return f"Rule-Based Policy: Low demand on {plat}; extended headway for energy conservation."
+        return "Rule-Based Policy: Operational queues within nominal safety envelope; maintaining schedule."
 
 
 class RandomPolicy(BaseSchedulingPolicy):
@@ -139,75 +127,105 @@ class RandomPolicy(BaseSchedulingPolicy):
         return int(self.rng.integers(0, 6))
 
     def explain_action(self, action: int, info: Dict[str, Any]) -> str:
-        return f"Random Diagnostic Policy: Uniform pseudo-random action {action} sampled."
+        return f"Random Diagnostic Policy: Uniform random action {action} sampled."
 
 
 class PPOSchedulingPolicy(BaseSchedulingPolicy):
     """
     Proximal Policy Optimization (PPO) Deep Reinforcement Learning Agent.
-    Evaluates normalized observation vectors via trained neural actor network.
+    Supports PPO V1 and PPO V2 with action-feasibility checking.
     """
 
-    def __init__(self, model_path: Optional[str] = None):
-        super().__init__("PPO Reinforcement Learning Policy")
+    def __init__(self, model_path: Optional[str] = None, version: str = "v2"):
+        name_str = f"PPO {version.upper()} Reinforcement Learning Policy"
+        super().__init__(name_str)
+        self.version = version.lower()
         self.model = None
-        self.model_path = model_path
+        self.model_path = None
+        self.is_maskable = False
         self._fallback_policy = RuleBasedAdaptivePolicy()
 
-        default_model_path = os.path.join(
+        base_artifacts = os.path.join(
             os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-            "artifacts", "models", "ppo_scheduling", "ppo_scheduling_agent.zip"
+            "artifacts", "models", "ppo_scheduling"
         )
-        target_path = model_path or default_model_path
 
-        if SB3_AVAILABLE and os.path.exists(target_path):
+        if model_path:
+            target_path = model_path
+        elif self.version == "v1":
+            target_path = os.path.join(base_artifacts, "v1", "ppo_scheduling_agent_v1.zip")
+            if not os.path.exists(target_path):
+                target_path = os.path.join(base_artifacts, "ppo_scheduling_agent.zip")
+        else:
+            # Default V2 path
+            target_path = os.path.join(base_artifacts, "ppo_scheduling_agent_v2.zip")
+            if not os.path.exists(target_path):
+                # Fall back to root agent if v2 not yet written
+                target_path = os.path.join(base_artifacts, "ppo_scheduling_agent.zip")
+
+        if os.path.exists(target_path):
             try:
-                self.model = PPO.load(target_path, device="cpu")
+                # Try loading with MaskablePPO first if available
+                if MASKABLE_AVAILABLE:
+                    try:
+                        self.model = MaskablePPO.load(target_path, device="cpu")
+                        self.is_maskable = True
+                    except Exception:
+                        pass
+                if self.model is None and SB3_AVAILABLE:
+                    self.model = PPO.load(target_path, device="cpu")
+                    self.is_maskable = False
                 self.model_path = target_path
             except Exception as e:
-                print(f"[WARN] Failed to load PPO model from {target_path}: {e}")
+                print(f"[WARN] Failed to load {self.version.upper()} model from {target_path}: {e}")
                 self.model = None
 
     def is_loaded(self) -> bool:
         return self.model is not None
 
     def predict(self, observation: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
+        action_mask = None
+        if info and "action_mask" in info:
+            action_mask = np.array(info["action_mask"], dtype=bool)
+
         if self.model is not None:
             try:
-                action, _states = self.model.predict(observation, deterministic=True)
-                return int(action)
+                if self.is_maskable and action_mask is not None:
+                    action, _ = self.model.predict(observation, action_masks=action_mask, deterministic=True)
+                    return int(action)
+                else:
+                    action, _ = self.model.predict(observation, deterministic=True)
+                    action = int(action)
+
+                    # Constrained action selection: if the predicted action is invalid, fallback safely
+                    if action_mask is not None and not action_mask[action]:
+                        # Fallback to rule-based policy to prevent repeating impossible action
+                        return self._fallback_policy.predict(observation, info)
+                    return action
             except Exception:
                 pass
-        # Fallback to rule-based policy if model is not loaded
         return self._fallback_policy.predict(observation, info)
 
     def explain_action(self, action: int, info: Dict[str, Any]) -> str:
-        status = "Trained Neural Policy" if self.model is not None else "Rule-Based Fallback (Model Not Loaded)"
-        mean_wait = info.get("episode_summary", {}).get("mean_waiting_time_sec", info.get("mean_wait_sec_p1", 0))
+        status = f"Trained Neural Policy ({self.version.upper()})" if self.model is not None else "Rule-Based Fallback"
+        wait = info.get("mean_wait_sec_overall", info.get("mean_wait_sec_p1", 0.0))
         density = info.get("max_density_pax_m2", 0.0)
-
-        action_names = {
-            0: "Maintain Headway",
-            1: "Compress Headway P1 (-10s)",
-            2: "Extend Headway P1 (+10s)",
-            3: "Compress Headway P2 (-10s)",
-            4: "Extend Headway P2 (+10s)",
-            5: "Dispatch Express Reserve Train",
-        }
-        action_name = action_names.get(action, f"Action {action}")
+        action_name = info.get("last_action_label", f"Action {action}")
 
         return (
-            f"PPO Policy ({status}): Selected '{action_name}'. "
-            f"Optimizing multi-objective reward across waiting time ({mean_wait}s), "
-            f"spatial density ({density} pax/m²), and fleet operational costs."
+            f"{self.name} ({status}): Selected '{action_name}'. "
+            f"Optimizing multi-objective reward across true cohort wait time ({wait}s), "
+            f"density ({density} pax/m²), and platform service balance."
         )
 
 
-def get_policy(policy_type: str = "ppo", model_path: Optional[str] = None) -> BaseSchedulingPolicy:
+def get_policy(policy_type: str = "ppo", model_path: Optional[str] = None, version: str = "v2") -> BaseSchedulingPolicy:
     """Factory helper to instantiate scheduling policies."""
     ptype = policy_type.lower().strip()
-    if ptype in ("ppo", "rl", "ai"):
-        return PPOSchedulingPolicy(model_path=model_path)
+    if ptype in ("ppo", "rl", "ai", "ppo_v2", "v2"):
+        return PPOSchedulingPolicy(model_path=model_path, version="v2")
+    elif ptype in ("ppo_v1", "v1"):
+        return PPOSchedulingPolicy(model_path=model_path, version="v1")
     elif ptype in ("rule", "rule_based", "adaptive", "heuristic"):
         return RuleBasedAdaptivePolicy()
     elif ptype in ("random",):
