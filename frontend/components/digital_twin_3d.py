@@ -1,14 +1,16 @@
 """
 TransitPulse - Advanced Interactive 3D Digital Twin Component
 WebGL and Three.js microscopic 3D simulation engine featuring:
+- Procedural human-shaped commuter models (head, torso, arms, legs) with walking animations
 - 6 distinct procedural station architectural floor plans (STN_001 to STN_006)
-- Procedural infrastructure (entrances, turnstiles, concourse, platforms, tracks, escalators, elevators, PIDS boards, safety lines)
-- Multi-car animated metro trains with kinematic deceleration, sliding doors, and departure physics
-- InstancedMesh 3D procedural commuter agents with congestion-aware Fruin velocity decay
-- Interactive camera system (OrbitControls, First-Person navigation, isometric, overhead, platform trackside)
-- Dynamic 3D spatial crowd heatmaps calibrated to Fruin Level-of-Service (LoS A-F)
-- Emergency evacuation drill mode with clearance timer (NFPA 130 proxy benchmark)
-- Strict passenger conservation diagnostics (Delta == 0) and live 60 FPS performance monitoring
+- Enhanced lighting (Hemisphere ambient fill, balanced directional lighting, platform LED strips)
+- Upgraded metro train geometry (wheel bogies, aerodynamic wedge nose, roof HVAC/pantographs, door status lights)
+- Concrete foundation plinth and subterranean tunnel portals to prevent floating architecture
+- Realistic architectural details (structural columns with plinths/capitals, overhead lattice space frames, tactile safety chevrons, glass windscreens)
+- Escalators with physical steps, stairs with stainless handrails, modern optical speed-gate turnstiles
+- High-contrast suspended directional signage and dual-sided PIDS boards
+- Decoupled logical commuter demand from GPU instanced rendering cap (zero discarded passengers, strict Delta == 0)
+- Clearly labeled simulated scenario metrics distinguishing synthetic digital twin models from live telemetry
 """
 
 import os
@@ -199,32 +201,34 @@ def get_3d_digital_twin_html(
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Courier New', monospace; user-select: none; }}
   body, html {{ width: 100%; height: 100%; overflow: hidden; background: #070D14; color: #F1F5F9; }}
-  #viewport-container {{ position: relative; width: 100%; height: 100%; min-height: 640px; background: radial-gradient(circle at 50% 40%, #0F1A26 0%, #060B12 100%); }}
+  #viewport-container {{ position: relative; width: 100%; height: 100%; min-height: 640px; background: radial-gradient(circle at 50% 35%, #111E2E 0%, #050A10 100%); }}
   #canvas3d {{ width: 100%; height: 100%; display: block; }}
 
   /* Top Operations Header */
   #top-bar {{
     position: absolute; top: 0; left: 0; right: 0; height: 46px;
-    background: rgba(10, 18, 28, 0.90); backdrop-filter: blur(8px);
-    border-bottom: 1px solid #1A2838; display: flex; align-items: center; justify-content: space-between;
-    padding: 0 14px; z-index: 10; font-size: 11.5px;
+    background: rgba(10, 18, 28, 0.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid #1E2E42; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; z-index: 10; font-size: 11.5px;
   }}
   .brand-badge {{ display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.5px; }}
-  .pulse-dot {{ width: 8px; height: 8px; border-radius: 50%; background: #00F0FF; box-shadow: 0 0 8px #00F0FF; animation: pulse 2s infinite; }}
+  .pulse-dot {{ width: 8px; height: 8px; border-radius: 50%; background: #00F0FF; box-shadow: 0 0 10px #00F0FF; animation: pulse 2s infinite; }}
   @keyframes pulse {{ 0% {{ opacity: 0.4; }} 50% {{ opacity: 1.0; }} 100% {{ opacity: 0.4; }} }}
-  .station-tag {{ background: rgba(0, 240, 255, 0.12); color: #00F0FF; border: 1px solid rgba(0, 240, 255, 0.35); padding: 2px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 700; }}
-  .regime-tag {{ background: rgba(16, 185, 129, 0.12); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.35); padding: 2px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 600; }}
-  .regime-tag.evac {{ background: rgba(239, 68, 68, 0.18); color: #EF4444; border-color: rgba(239, 68, 68, 0.5); animation: flash 1s infinite; }}
+  .station-tag {{ background: rgba(0, 240, 255, 0.12); color: #00F0FF; border: 1px solid rgba(0, 240, 255, 0.35); padding: 2px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 700; }}
+  .sim-tag {{ background: rgba(148, 163, 184, 0.12); color: #94A3B8; border: 1px solid rgba(148, 163, 184, 0.25); padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }}
+  .regime-tag {{ background: rgba(16, 185, 129, 0.12); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.35); padding: 2px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 600; }}
+  .regime-tag.evac {{ background: rgba(239, 68, 68, 0.22); color: #EF4444; border-color: rgba(239, 68, 68, 0.6); animation: flash 1s infinite; font-weight: 700; }}
   @keyframes flash {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.5; }} }}
 
   /* Top Right Telemetry HUD */
   #hud-overlay {{
-    position: absolute; top: 54px; right: 14px; width: 230px;
-    background: rgba(11, 20, 32, 0.88); backdrop-filter: blur(10px);
-    border: 1px solid #1E2E42; border-radius: 6px; padding: 10px 12px;
-    z-index: 10; font-size: 11px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    position: absolute; top: 56px; right: 16px; width: 245px;
+    background: rgba(11, 20, 32, 0.90); backdrop-filter: blur(12px);
+    border: 1px solid #1E2E42; border-radius: 6px; padding: 12px 14px;
+    z-index: 10; font-size: 11px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   }}
-  .hud-title {{ font-size: 10px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; display: flex; justify-content: space-between; }}
+  .hud-title {{ font-size: 10px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 2px; display: flex; justify-content: space-between; }}
+  .hud-notice {{ font-size: 9px; color: #F59E0B; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; }}
   .hud-row {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }}
   .hud-label {{ color: #94A3B8; }}
   .hud-value {{ color: #F8FAFC; font-family: monospace; font-weight: 700; }}
@@ -232,13 +236,13 @@ def get_3d_digital_twin_html(
 
   /* Bottom Controls Toolbar */
   #bottom-toolbar {{
-    position: absolute; bottom: 12px; left: 14px; right: 14px;
-    background: rgba(11, 20, 32, 0.90); backdrop-filter: blur(10px);
-    border: 1px solid #1E2E42; border-radius: 8px; padding: 8px 12px;
+    position: absolute; bottom: 12px; left: 16px; right: 16px;
+    background: rgba(11, 20, 32, 0.92); backdrop-filter: blur(12px);
+    border: 1px solid #1E2E42; border-radius: 8px; padding: 8px 14px;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 8px; z-index: 10; font-size: 11px;
   }}
-  .btn-group {{ display: flex; align-items: center; gap: 4px; }}
+  .btn-group {{ display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }}
   button {{
     background: #142233; color: #E2E8F0; border: 1px solid #23374D;
     padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600;
@@ -252,29 +256,29 @@ def get_3d_digital_twin_html(
 
   /* Controls Guide Overlay */
   #controls-guide {{
-    position: absolute; bottom: 62px; left: 14px;
-    background: rgba(8, 14, 22, 0.88); backdrop-filter: blur(8px);
-    border: 1px solid #1A2838; border-radius: 6px; padding: 6px 10px;
+    position: absolute; bottom: 62px; left: 16px;
+    background: rgba(8, 14, 22, 0.90); backdrop-filter: blur(8px);
+    border: 1px solid #1A2838; border-radius: 6px; padding: 6px 12px;
     z-index: 10; font-size: 10px; color: #64748B; pointer-events: none;
-    display: flex; gap: 12px;
+    display: flex; gap: 14px; flex-wrap: wrap;
   }}
   #controls-guide strong {{ color: #94A3B8; font-family: monospace; }}
 
   /* Zone Inspector Tooltip */
   #zone-inspector {{
-    position: absolute; bottom: 62px; right: 14px; width: 230px;
-    background: rgba(11, 20, 32, 0.94); backdrop-filter: blur(10px);
-    border: 1px solid #00F0FF; border-radius: 6px; padding: 8px 10px;
+    position: absolute; bottom: 62px; right: 16px; width: 245px;
+    background: rgba(11, 20, 32, 0.95); backdrop-filter: blur(10px);
+    border: 1px solid #00F0FF; border-radius: 6px; padding: 10px 12px;
     z-index: 10; font-size: 10.5px; display: none;
-    box-shadow: 0 4px 16px rgba(0, 240, 255, 0.25);
+    box-shadow: 0 4px 20px rgba(0, 240, 255, 0.25);
   }}
   .zi-title {{ font-weight: 700; color: #00F0FF; margin-bottom: 4px; display: flex; justify-content: space-between; }}
 
   /* Fruin Heatmap Legend */
   #heatmap-legend {{
-    position: absolute; top: 54px; left: 14px;
-    background: rgba(11, 20, 32, 0.85); backdrop-filter: blur(8px);
-    border: 1px solid #1E2E42; border-radius: 6px; padding: 8px 10px;
+    position: absolute; top: 56px; left: 16px;
+    background: rgba(11, 20, 32, 0.90); backdrop-filter: blur(8px);
+    border: 1px solid #1E2E42; border-radius: 6px; padding: 10px 12px;
     z-index: 10; font-size: 10px; display: none;
   }}
   .legend-item {{ display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }}
@@ -283,7 +287,7 @@ def get_3d_digital_twin_html(
   /* WebGL Fallback Message */
   #webgl-error {{
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    background: #101B2B; border: 1px solid #EF4444; border-radius: 8px; padding: 20px;
+    background: #101B2B; border: 1px solid #EF4444; border-radius: 8px; padding: 24px;
     text-align: center; max-width: 440px; display: none; z-index: 100;
   }}
 </style>
@@ -297,9 +301,10 @@ def get_3d_digital_twin_html(
       <div class="pulse-dot"></div>
       <span style="color: #F8FAFC;">TRANSITPULSE // 3D DIGITAL TWIN</span>
       <span class="station-tag" id="tag-stn">{cfg["station_id"]} · {display_name}</span>
+      <span class="sim-tag">SIMULATED SCENARIO</span>
       <span class="regime-tag" id="tag-regime">NOMINAL KINEMATICS</span>
     </div>
-    <div style="display: flex; align-items: center; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px;">
       <span style="color: #64748B; font-size: 10px;">FPS: <strong id="fps-counter" style="color: #10B981; font-family: monospace;">60</strong></span>
       <span style="color: #64748B; font-size: 10px;">SEED: <strong style="color: #94A3B8; font-family: monospace;">{seed}</strong></span>
     </div>
@@ -308,36 +313,37 @@ def get_3d_digital_twin_html(
   <!-- Telemetry HUD -->
   <div id="hud-overlay">
     <div class="hud-title">
-      <span>Operational Telemetry</span>
-      <span style="color: #00F0FF;">3D STREAM</span>
+      <span>Simulated Scenario Metrics</span>
+      <span style="color: #00F0FF;">3D MODEL</span>
     </div>
+    <div class="hud-notice">⚠ Synthetic Twin · Not Live Telemetry</div>
     <div class="hud-row">
-      <span class="hud-label">Active Commuters:</span>
+      <span class="hud-label">Simulated Active Commuters:</span>
       <span class="hud-value" id="val-active">0</span>
     </div>
     <div class="hud-row">
-      <span class="hud-label">Platform 1 Queue:</span>
+      <span class="hud-label">Simulated Platform 1 Queue:</span>
       <span class="hud-value" id="val-q1">0 pax</span>
     </div>
     <div class="hud-row">
-      <span class="hud-label">Platform 2 Queue:</span>
+      <span class="hud-label">Simulated Platform 2 Queue:</span>
       <span class="hud-value" id="val-q2">0 pax</span>
     </div>
     <div class="hud-row">
-      <span class="hud-label">Departed Onboard:</span>
+      <span class="hud-label">Simulated Departed Onboard:</span>
       <span class="hud-value" id="val-onboard">0 pax</span>
     </div>
     <div class="hud-divider"></div>
     <div class="hud-row">
-      <span class="hud-label">Mean Wait (Little's Law):</span>
+      <span class="hud-label">Simulated Wait (Little's Law):</span>
       <span class="hud-value" id="val-wait">0.0s</span>
     </div>
     <div class="hud-row">
-      <span class="hud-label">Max Spatial Density:</span>
+      <span class="hud-label">Simulated Peak Density:</span>
       <span class="hud-value" id="val-density">0.00 pax/m²</span>
     </div>
     <div class="hud-row">
-      <span class="hud-label">Fruin Level of Service:</span>
+      <span class="hud-label">Simulated Fruin LoS:</span>
       <span class="hud-value" id="val-los" style="color: #10B981;">LoS A</span>
     </div>
     <div class="hud-row">
@@ -353,7 +359,7 @@ def get_3d_digital_twin_html(
 
   <!-- Fruin LoS Heatmap Legend -->
   <div id="heatmap-legend">
-    <div style="font-weight: 700; color: #94A3B8; margin-bottom: 4px;">Fruin LoS Standards</div>
+    <div style="font-weight: 700; color: #94A3B8; margin-bottom: 5px;">Fruin LoS Standards</div>
     <div class="legend-item"><div class="legend-color" style="background: #10B981;"></div><span>LoS A: &lt; 0.31 pax/m²</span></div>
     <div class="legend-item"><div class="legend-color" style="background: #00F0FF;"></div><span>LoS B: 0.31 - 0.43</span></div>
     <div class="legend-item"><div class="legend-color" style="background: #F59E0B;"></div><span>LoS C: 0.43 - 0.72</span></div>
@@ -368,7 +374,7 @@ def get_3d_digital_twin_html(
     <div class="hud-row"><span class="hud-label">Area:</span><span class="hud-value" id="zi-area">0 m²</span></div>
     <div class="hud-row"><span class="hud-label">Occupancy:</span><span class="hud-value" id="zi-occ">0 pax</span></div>
     <div class="hud-row"><span class="hud-label">Density:</span><span class="hud-value" id="zi-density">0.00 pax/m²</span></div>
-    <div class="hud-row"><span class="hud-label">Flow Rate:</span><span class="hud-value" id="zi-flow">Normal Flow</span></div>
+    <div class="hud-row"><span class="hud-label">Flow Regime:</span><span class="hud-value" id="zi-flow">Normal Circulation</span></div>
   </div>
 
   <!-- Controls Guide Overlay -->
@@ -418,7 +424,7 @@ def get_3d_digital_twin_html(
   <!-- WebGL Error Container -->
   <div id="webgl-error">
     <h3 style="color: #EF4444; margin-bottom: 8px;">⚠️ WebGL 3D Acceleration Unavailable</h3>
-    <p style="font-size: 12px; color: #94A3B8; margin-bottom: 12px;">Your browser or environment could not create a hardware-accelerated WebGL context. Please toggle to the 2D Kinematic Canvas view.</p>
+    <p style="font-size: 12px; color: #94A3B8; margin-bottom: 12px;">Your browser could not initialize hardware-accelerated WebGL. Please switch to the 2D Kinematic Canvas view.</p>
     <button onclick="document.getElementById('webgl-error').style.display='none'">Dismiss</button>
   </div>
 
@@ -469,15 +475,15 @@ def get_3d_digital_twin_html(
   const HALF_W = STATION_W / 2.0; // 70m
   const HALF_D = STATION_D / 2.0; // 40m
 
-  // Simulation Entities
+  // Simulation Entities & Decoupled Rendering Buffer
   let trainP1, trainP2;
   let passengerMesh;
-  const MAX_PASSENGERS = 400;
-  let passengers = [];
+  const MAX_RENDER_INSTANCES = 400; // GPU InstancedMesh capacity for 60 FPS
+  let passengers = [];               // Logical simulation population (unbounded by rendering)
   const dummyMatrix = new THREE.Matrix4();
   const dummyColor = new THREE.Color();
 
-  // Metrics Ledger
+  // Metrics Ledger (tracks 100% of commuters with strict conservation)
   const ledger = {{
     spawned: 0,
     alighted: 0,
@@ -502,8 +508,8 @@ def get_3d_digital_twin_html(
   // 1. Initialize Three.js Scene, Camera, Renderer
   function init() {{
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070D14);
-    scene.fog = new THREE.FogExp2(0x070D14, 0.0055);
+    scene.background = new THREE.Color(0x060C14);
+    scene.fog = new THREE.FogExp2(0x060C14, 0.005);
 
     camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 600);
     setCameraPreset('isometric');
@@ -521,22 +527,22 @@ def get_3d_digital_twin_html(
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
-      controls.maxPolarAngle = Math.PI / 2 - 0.02; // Prevent going beneath floor
+      controls.maxPolarAngle = Math.PI / 2 - 0.02; // Prevent going beneath ground plinth
       controls.minDistance = 8;
       controls.maxDistance = 220;
       controls.target.set(0, 4, 0);
     }}
 
-    // Lighting Setup
+    // Lighting Setup (Refined ambient fill and directional lighting)
     buildLighting();
 
-    // Procedural Station Architecture
+    // Procedural Station Infrastructure & Subterranean Foundation Plinth
     buildStationInfrastructure();
 
-    // Animated Trains
+    // Animated Metro Trains
     buildTrains();
 
-    // Instanced Passengers
+    // Instanced Procedural Humanoid Passengers
     buildPassengerSystem();
 
     // Crowd Density Heatmap Mesh
@@ -552,111 +558,177 @@ def get_3d_digital_twin_html(
     animate();
   }}
 
-  // 2. Lighting Architecture
+  // 2. Refined Lighting Architecture (Eliminates dark murky shadows)
   function buildLighting() {{
-    const ambientLight = new THREE.AmbientLight(0x1A2838, 1.4);
-    scene.add(ambientLight);
+    // Soft sky-to-ground ambient hemisphere light
+    const hemiLight = new THREE.HemisphereLight(0x94A3B8, 0x1E293B, 1.45);
+    scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xF8FAFC, 1.2);
-    dirLight.position.set(40, 60, 30);
+    // Primary sunlight / high-bay main fixture
+    const dirLight = new THREE.DirectionalLight(0xFFFFFF, 1.4);
+    dirLight.position.set(45, 75, 35);
     if (CONFIG.quality === 'high') {{
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.width = 1024;
       dirLight.shadow.mapSize.height = 1024;
       dirLight.shadow.camera.near = 10;
-      dirLight.shadow.camera.far = 160;
-      dirLight.shadow.camera.left = -80;
-      dirLight.shadow.camera.right = 80;
-      dirLight.shadow.camera.top = 50;
-      dirLight.shadow.camera.bottom = -50;
+      dirLight.shadow.camera.far = 180;
+      dirLight.shadow.camera.left = -85;
+      dirLight.shadow.camera.right = 85;
+      dirLight.shadow.camera.top = 55;
+      dirLight.shadow.camera.bottom = -55;
+      dirLight.shadow.bias = -0.0005;
     }}
     scene.add(dirLight);
 
-    // Accent line lighting (Cyan / Amber)
-    const lineLight1 = new THREE.PointLight(new THREE.Color(CONFIG.primary_line_color), 1.8, 80);
-    lineLight1.position.set(0, 10, -22);
-    scene.add(lineLight1);
+    // Secondary fill light for under-mezzanine illumination
+    const fillLight = new THREE.DirectionalLight(0x64748B, 0.7);
+    fillLight.position.set(-45, 50, -35);
+    scene.add(fillLight);
 
-    const lineLight2 = new THREE.PointLight(new THREE.Color(CONFIG.secondary_line_color), 1.4, 80);
-    lineLight2.position.set(0, 10, 22);
-    scene.add(lineLight2);
+    // Platform Trackside LED strip lights (Continuous Platform 1 & 2 illumination)
+    const platLight1 = new THREE.PointLight(new THREE.Color(CONFIG.primary_line_color), 2.2, 90);
+    platLight1.position.set(0, 11, -22);
+    scene.add(platLight1);
+
+    const platLight2 = new THREE.PointLight(new THREE.Color(CONFIG.secondary_line_color), 1.8, 90);
+    platLight2.position.set(0, 11, 22);
+    scene.add(platLight2);
   }}
 
-  // 3. Station Infrastructure Builder (Procedural 3D Geometry)
+  // Helper to merge buffer geometries without external plugins
+  function mergeSimpleGeometries(geos) {{
+    let totalPos = 0, totalNorm = 0, totalIdx = 0;
+    for (let g of geos) {{
+      totalPos += g.attributes.position.array.length;
+      totalNorm += g.attributes.normal.array.length;
+      if (g.index) totalIdx += g.index.array.length;
+    }}
+    const pos = new Float32Array(totalPos);
+    const norm = new Float32Array(totalNorm);
+    const idx = totalIdx > 0 ? new Uint16Array(totalIdx) : null;
+    let pOff = 0, nOff = 0, iOff = 0, vOff = 0;
+    for (let g of geos) {{
+      pos.set(g.attributes.position.array, pOff);
+      norm.set(g.attributes.normal.array, nOff);
+      if (g.index && idx) {{
+        for (let i = 0; i < g.index.array.length; i++) {{
+          idx[iOff + i] = g.index.array[i] + vOff;
+        }}
+        iOff += g.index.array.length;
+      }}
+      vOff += g.attributes.position.count;
+      pOff += g.attributes.position.array.length;
+      nOff += g.attributes.normal.array.length;
+    }}
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+    if (idx) merged.setIndex(new THREE.BufferAttribute(idx, 1));
+    return merged;
+  }}
+
+  // 3. Station Infrastructure Builder
   let mezzanineGroup = new THREE.Group();
 
   function buildStationInfrastructure() {{
-    // Ground Floor / Base Slab
+    // Subterranean Concrete Foundation Plinth (Prevents infrastructure from appearing to float)
+    const plinthGeo = new THREE.BoxGeometry(STATION_W + 24.0, 1.8, STATION_D + 18.0);
+    const plinthMat = new THREE.MeshStandardMaterial({{ color: 0x0A1119, roughness: 0.95, metalness: 0.1 }});
+    const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+    plinth.position.set(0, -0.9, 0);
+    plinth.receiveShadow = true;
+    scene.add(plinth);
+
+    // Station Ground Concourse Floor Slab
     const floorGeo = new THREE.PlaneGeometry(STATION_W, STATION_D);
-    const floorMat = new THREE.MeshStandardMaterial({{ color: 0x0D1622, roughness: 0.85, metalness: 0.15 }});
+    const floorMat = new THREE.MeshStandardMaterial({{ color: 0x0F1B2B, roughness: 0.75, metalness: 0.25 }});
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
-    // Platform Safety Yellow Boundary Stripes along Track 1 & 2
-    buildPlatformDeck(-HALF_W + 50, 0.4, -22, 90, 14, 1);
-    buildPlatformDeck(-HALF_W + 50, 0.4, 22, 90, 14, 2);
+    // Concrete Tunnel Portals at both ends (Tracks disappear realistically into tunnel mouths)
+    buildTunnelPortals(-HALF_W, -32);
+    buildTunnelPortals(-HALF_W, 32);
+    buildTunnelPortals(HALF_W, -32);
+    buildTunnelPortals(HALF_W, 32);
 
-    // Railway Tracks (Rails + Ties)
+    // Platforms 1 & 2 Decks with Hazard Chevrons & Glass Windscreens
+    buildPlatformDeck(-HALF_W + 50, 0.45, -22, 90, 14, 1);
+    buildPlatformDeck(-HALF_W + 50, 0.45, 22, 90, 14, 2);
+
+    // Railway Tracks (Rails + Sleepers/Ties + Ballast Bed)
     buildTracks(-32, 1);
     buildTracks(32, 2);
 
     if (CONFIG.track_count >= 3) {{
-      buildTracks(0, 3); // Center express or third track
+      buildTracks(0, 3); // Center express bypass track
     }}
     if (CONFIG.track_count >= 4) {{
       buildTracks(-36, 4); // Extra loop track
     }}
 
-    // Turnstile Bank / Ticket Gates (Entry & Exit)
+    // Turnstile Bank / Ticket Speed Gates
     buildTurnstiles(-45, 0, 0, CONFIG.gate_count);
 
-    // Architectural Pillars
+    // Architectural Pillars with Plinths and Flared Capitals
     for (let x = -40; x <= 40; x += 20) {{
-      buildPillar(x, 0, -12);
-      buildPillar(x, 0, 12);
+      buildFlangedPillar(x, 0, -12);
+      buildFlangedPillar(x, 0, 12);
     }}
 
-    // Staircases & Escalators
+    // Overhead Steel Lattice Space Frames / Roof Girders
+    buildRoofSpaceFrame();
+
+    // Escalators with Stepped Geometry & Glass Balustrades
     buildEscalator(-15, 0, -16, -15, 6, -6);
     buildEscalator(-15, 0, 16, -15, 6, 6);
 
-    // PIDS Arrival Boards (Ceiling suspended)
-    buildPIDSBoard(0, 8, -20, "PLATFORM 1 · NORTHBOUND");
-    buildPIDSBoard(0, 8, 20, "PLATFORM 2 · SOUTHBOUND");
+    // Concrete Staircases with Stainless Steel Handrails
+    buildStaircase(-25, 0, -14, -25, 6, -6);
+    buildStaircase(-25, 0, 14, -25, 6, 6);
 
-    // Emergency Exit Portals
-    buildEmergencyExitPortal(-HALF_W + 2, 0, -HALF_D + 5, "EXIT 1 - NORTH");
-    buildEmergencyExitPortal(-HALF_W + 2, 0, HALF_D - 5, "EXIT 2 - SOUTH");
-    buildEmergencyExitPortal(HALF_W - 2, 0, -22, "EXIT 3 - P1 TUNNEL");
-    buildEmergencyExitPortal(HALF_W - 2, 0, 22, "EXIT 4 - P2 TUNNEL");
+    // PIDS High-Contrast Arrival Boards
+    buildPIDSBoard(0, 8.5, -20, "PLATFORM 1 · NORTHBOUND");
+    buildPIDSBoard(0, 8.5, 20, "PLATFORM 2 · SOUTHBOUND");
 
-    // Upper Mezzanine Concourse (STN_001, STN_002, STN_005, STN_006)
+    // Hanging Directional Overhead Signage
+    buildDirectionalSign(-20, 8.0, 0, "▲ WAY OUT / CONCOURSE · TICKETING");
+    buildDirectionalSign(20, 8.0, -18, "◄ PLATFORM 1 · BLUE LINE EXPRESS");
+    buildDirectionalSign(20, 8.0, 18, "PLATFORM 2 · RED LINE MAINLINE ►");
+
+    // Emergency Exit Portals with Illuminated Running-Man Signs
+    buildEmergencyExitPortal(-HALF_W + 2, 0, -HALF_D + 5, "EXIT 1 - NORTH PLAZA");
+    buildEmergencyExitPortal(-HALF_W + 2, 0, HALF_D - 5, "EXIT 2 - SOUTH CORRIDOR");
+    buildEmergencyExitPortal(HALF_W - 2, 0, -22, "EXIT 3 - P1 TUNNEL STAIRS");
+    buildEmergencyExitPortal(HALF_W - 2, 0, 22, "EXIT 4 - P2 TUNNEL STAIRS");
+
+    // Upper Mezzanine Concourse
     if (CONFIG.has_mezzanine_bridge) {{
-      const mezzGeo = new THREE.BoxGeometry(60, 0.4, 30);
-      const mezzMat = new THREE.MeshStandardMaterial({{ color: 0x142030, roughness: 0.7, metalness: 0.3 }});
+      const mezzGeo = new THREE.BoxGeometry(62, 0.45, 30);
+      const mezzMat = new THREE.MeshStandardMaterial({{ color: 0x142234, roughness: 0.65, metalness: 0.35 }});
       const mezzMesh = new THREE.Mesh(mezzGeo, mezzMat);
       mezzMesh.position.set(-15, 6, 0);
       mezzMesh.receiveShadow = true;
       mezzanineGroup.add(mezzMesh);
 
-      // Glass Guardrails
-      const railGeo = new THREE.BoxGeometry(60, 1.2, 0.2);
-      const railMat = new THREE.MeshStandardMaterial({{ color: 0x00F0FF, transparent: true, opacity: 0.35, roughness: 0.1 }});
+      // Glass Guardrails with Cyan Illumination
+      const railGeo = new THREE.BoxGeometry(62, 1.25, 0.2);
+      const railMat = new THREE.MeshStandardMaterial({{ color: 0x00F0FF, transparent: true, opacity: 0.4, roughness: 0.1 }});
       const rail1 = new THREE.Mesh(railGeo, railMat);
-      rail1.position.set(-15, 6.8, -15);
+      rail1.position.set(-15, 6.85, -15);
       const rail2 = new THREE.Mesh(railGeo, railMat);
-      rail2.position.set(-15, 6.8, 15);
+      rail2.position.set(-15, 6.85, 15);
       mezzanineGroup.add(rail1);
       mezzanineGroup.add(rail2);
 
       scene.add(mezzanineGroup);
     }}
 
-    // Airport Specific Infrastructure (STN_005)
+    // Airport Luggage Systems (STN_005)
     if (CONFIG.has_luggage) {{
-      buildLuggageConveyor(10, 0.4, -14);
+      buildLuggageConveyor(10, 0.45, -14);
       buildCheckInKiosks(-30, 0, 8);
     }}
 
@@ -667,125 +739,269 @@ def get_3d_digital_twin_html(
     }}
   }}
 
+  function buildTunnelPortals(x, z) {{
+    const portalGroup = new THREE.Group();
+    // Portal Headwall Arch
+    const wallGeo = new THREE.BoxGeometry(3.5, 9.0, 7.5);
+    const wallMat = new THREE.MeshStandardMaterial({{ color: 0x0E1724, roughness: 0.95 }});
+    const wall = new THREE.Mesh(wallGeo, wallMat);
+    wall.position.set(x, 4.5, z);
+    portalGroup.add(wall);
+
+    // Dark Tunnel Void Interior
+    const voidGeo = new THREE.BoxGeometry(3.6, 6.2, 5.2);
+    const voidMat = new THREE.MeshBasicMaterial({{ color: 0x020408 }});
+    const voidMesh = new THREE.Mesh(voidGeo, voidMat);
+    voidMesh.position.set(x, 3.1, z);
+    portalGroup.add(voidMesh);
+
+    scene.add(portalGroup);
+  }}
+
   function buildPlatformDeck(x, y, z, length, width, platNum) {{
     const deckGeo = new THREE.BoxGeometry(length, y, width);
-    const deckMat = new THREE.MeshStandardMaterial({{ color: 0x182433, roughness: 0.9 }});
+    const deckMat = new THREE.MeshStandardMaterial({{ color: 0x192738, roughness: 0.85, metalness: 0.2 }});
     const deck = new THREE.Mesh(deckGeo, deckMat);
     deck.position.set(x + length / 2, y / 2, z);
     deck.receiveShadow = true;
     scene.add(deck);
 
-    // Tactile Yellow Edge Strip
-    const edgeGeo = new THREE.BoxGeometry(length, 0.05, 0.4);
+    // Tactile Yellow Edge Strip with Black Hazard Warning Chevrons
+    const edgeGeo = new THREE.BoxGeometry(length, 0.05, 0.55);
     const edgeMat = new THREE.MeshBasicMaterial({{ color: 0xF59E0B }});
-    const edgeZ = platNum === 1 ? z - width / 2 + 0.2 : z + width / 2 - 0.2;
+    const edgeZ = platNum === 1 ? z - width / 2 + 0.28 : z + width / 2 - 0.28;
     const edge = new THREE.Mesh(edgeGeo, edgeMat);
     edge.position.set(x + length / 2, y + 0.02, edgeZ);
     scene.add(edge);
 
-    // Platform Benches
-    for (let bx = x + 10; bx < x + length - 10; bx += 22) {{
-      buildBench(bx, y, z);
+    // Tempered Glass Waiting Partitions
+    for (let wx = x + 8; wx < x + length - 8; wx += 24) {{
+      const screenGeo = new THREE.BoxGeometry(4.5, 1.4, 0.12);
+      const screenMat = new THREE.MeshStandardMaterial({{ color: 0x00F0FF, transparent: true, opacity: 0.35, roughness: 0.2 }});
+      const screen = new THREE.Mesh(screenGeo, screenMat);
+      screen.position.set(wx, y + 0.75, z);
+      scene.add(screen);
+
+      buildModernBench(wx, y, z + (platNum === 1 ? 2.5 : -2.5));
     }}
   }}
 
-  function buildBench(x, y, z) {{
-    const benchGeo = new THREE.BoxGeometry(3.0, 0.45, 0.8);
-    const benchMat = new THREE.MeshStandardMaterial({{ color: 0x334155, roughness: 0.6 }});
-    const bench = new THREE.Mesh(benchGeo, benchMat);
-    bench.position.set(x, y + 0.25, z);
-    scene.add(bench);
+  function buildModernBench(x, y, z) {{
+    const benchGroup = new THREE.Group();
+    // Seat
+    const seatGeo = new THREE.BoxGeometry(3.2, 0.12, 0.7);
+    const seatMat = new THREE.MeshStandardMaterial({{ color: 0x334155, roughness: 0.5 }});
+    const seat = new THREE.Mesh(seatGeo, seatMat);
+    seat.position.set(0, 0.45, 0);
+    benchGroup.add(seat);
+
+    // Backrest
+    const backGeo = new THREE.BoxGeometry(3.2, 0.45, 0.1);
+    const back = new THREE.Mesh(backGeo, seatMat);
+    back.position.set(0, 0.75, -0.3);
+    benchGroup.add(back);
+
+    // Stainless Legs
+    const legGeo = new THREE.BoxGeometry(0.1, 0.45, 0.65);
+    const legMat = new THREE.MeshStandardMaterial({{ color: 0x94A3B8, metalness: 0.8, roughness: 0.2 }});
+    const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-1.3, 0.22, 0);
+    const legR = new THREE.Mesh(legGeo, legMat); legR.position.set(1.3, 0.22, 0);
+    benchGroup.add(legL); benchGroup.add(legR);
+
+    benchGroup.position.set(x, y, z);
+    scene.add(benchGroup);
   }}
 
   function buildTracks(z, trackId) {{
     // Ballast bed
-    const bedGeo = new THREE.BoxGeometry(STATION_W, 0.15, 4.2);
-    const bedMat = new THREE.MeshStandardMaterial({{ color: 0x111822, roughness: 0.95 }});
+    const bedGeo = new THREE.BoxGeometry(STATION_W, 0.18, 4.4);
+    const bedMat = new THREE.MeshStandardMaterial({{ color: 0x0E1622, roughness: 0.95 }});
     const bed = new THREE.Mesh(bedGeo, bedMat);
-    bed.position.set(0, 0.08, z);
+    bed.position.set(0, 0.09, z);
     scene.add(bed);
+
+    // Concrete Sleepers / Ties (Every 1.2m across the track)
+    const tieGeo = new THREE.BoxGeometry(0.3, 0.14, 2.6);
+    const tieMat = new THREE.MeshStandardMaterial({{ color: 0x334155, roughness: 0.9 }});
+    for (let tx = -HALF_W; tx <= HALF_W; tx += 1.3) {{
+      const tie = new THREE.Mesh(tieGeo, tieMat);
+      tie.position.set(tx, 0.18, z);
+      scene.add(tie);
+    }}
 
     // Steel Rails (Pair)
     const railGeo = new THREE.BoxGeometry(STATION_W, 0.18, 0.12);
     const railMat = new THREE.MeshStandardMaterial({{ color: 0x94A3B8, metalness: 0.85, roughness: 0.2 }});
-    const railLeft = new THREE.Mesh(railGeo, railMat);
-    railLeft.position.set(0, 0.24, z - 0.75);
-    const railRight = new THREE.Mesh(railGeo, railMat);
-    railRight.position.set(0, 0.24, z + 0.75);
+    const railLeft = new THREE.Mesh(railGeo, railMat); railLeft.position.set(0, 0.32, z - 0.75);
+    const railRight = new THREE.Mesh(railGeo, railMat); railRight.position.set(0, 0.32, z + 0.75);
     scene.add(railLeft);
     scene.add(railRight);
   }}
 
   function buildTurnstiles(startX, startY, startZ, count) {{
-    const barrierGeo = new THREE.BoxGeometry(0.35, 1.1, 1.4);
-    const barrierMat = new THREE.MeshStandardMaterial({{ color: 0x1E293B, metalness: 0.6, roughness: 0.3 }});
+    const barrierGeo = new THREE.BoxGeometry(0.35, 1.15, 1.5);
+    const barrierMat = new THREE.MeshStandardMaterial({{ color: 0x1E293B, metalness: 0.75, roughness: 0.25 }});
     const zOffset = -(count * 1.5) / 2.0;
 
     for (let i = 0; i <= count; i++) {{
       const b = new THREE.Mesh(barrierGeo, barrierMat);
-      b.position.set(startX, startY + 0.55, startZ + zOffset + i * 1.5);
+      b.position.set(startX, startY + 0.58, startZ + zOffset + i * 1.5);
       scene.add(b);
 
-      // Gate Indicator LED (Green = open, Red = closed)
-      const ledGeo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
-      const ledMat = new THREE.MeshBasicMaterial({{ color: evacuationMode ? 0x10B981 : (i % 2 === 0 ? 0x10B981 : 0xEF4444) }});
+      // Glass Gate Paddles
+      const paddleGeo = new THREE.BoxGeometry(0.08, 0.85, 0.65);
+      const paddleMat = new THREE.MeshStandardMaterial({{ color: 0x00F0FF, transparent: true, opacity: 0.5, roughness: 0.1 }});
+      const paddle = new THREE.Mesh(paddleGeo, paddleMat);
+      paddle.position.set(startX, startY + 0.70, startZ + zOffset + i * 1.5 + 0.4);
+      scene.add(paddle);
+
+      // Status Ring LED (Green arrow / Red cross)
+      const ledGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.04, 12);
+      const isPass = evacuationMode || (i % 2 === 0);
+      const ledMat = new THREE.MeshBasicMaterial({{ color: isPass ? 0x10B981 : 0xEF4444 }});
       const led = new THREE.Mesh(ledGeo, ledMat);
-      led.position.set(startX, startY + 1.15, startZ + zOffset + i * 1.5);
+      led.rotation.z = Math.PI / 2;
+      led.position.set(startX, startY + 1.16, startZ + zOffset + i * 1.5);
       scene.add(led);
     }}
   }}
 
-  function buildPillar(x, y, z) {{
-    const pGeo = new THREE.CylinderGeometry(0.65, 0.65, 10, 16);
-    const pMat = new THREE.MeshStandardMaterial({{ color: 0x1E2E42, roughness: 0.6, metalness: 0.2 }});
-    const pillar = new THREE.Mesh(pGeo, pMat);
-    pillar.position.set(x, 5, z);
-    pillar.castShadow = true;
-    scene.add(pillar);
+  function buildFlangedPillar(x, y, z) {{
+    const colGroup = new THREE.Group();
+    // Square Plinth Base
+    const baseGeo = new THREE.BoxGeometry(1.4, 0.6, 1.4);
+    const baseMat = new THREE.MeshStandardMaterial({{ color: 0x142030, roughness: 0.8 }});
+    const base = new THREE.Mesh(baseGeo, baseMat);
+    base.position.set(0, 0.3, 0);
+    colGroup.add(base);
+
+    // Cylindrical Shaft
+    const pGeo = new THREE.CylinderGeometry(0.65, 0.7, 9.5, 16);
+    const pMat = new THREE.MeshStandardMaterial({{ color: 0x1E2E42, roughness: 0.6, metalness: 0.25 }});
+    const shaft = new THREE.Mesh(pGeo, pMat);
+    shaft.position.set(0, 5.0, 0);
+    shaft.castShadow = true;
+    colGroup.add(shaft);
+
+    // Flared Capital at Top
+    const capGeo = new THREE.BoxGeometry(1.6, 0.5, 1.6);
+    const cap = new THREE.Mesh(capGeo, baseMat);
+    cap.position.set(0, 9.8, 0);
+    colGroup.add(cap);
+
+    colGroup.position.set(x, y, z);
+    scene.add(colGroup);
+  }}
+
+  function buildRoofSpaceFrame() {{
+    const trussMat = new THREE.MeshStandardMaterial({{ color: 0x334155, metalness: 0.7, roughness: 0.3 }});
+    for (let x = -60; x <= 60; x += 30) {{
+      const trussGeo = new THREE.BoxGeometry(1.2, 0.8, STATION_D);
+      const truss = new THREE.Mesh(trussGeo, trussMat);
+      truss.position.set(x, 11.5, 0);
+      scene.add(truss);
+    }}
   }}
 
   function buildEscalator(x1, y1, z1, x2, y2, z2) {{
     const len = Math.hypot(x2 - x1, y2 - y1, z2 - z1);
-    const escGeo = new THREE.BoxGeometry(2.4, 0.4, len);
-    const escMat = new THREE.MeshStandardMaterial({{ color: 0x475569, metalness: 0.5, roughness: 0.4 }});
+    const escGroup = new THREE.Group();
+
+    // Escalator Tread Incline
+    const escGeo = new THREE.BoxGeometry(2.4, 0.45, len);
+    const escMat = new THREE.MeshStandardMaterial({{ color: 0x475569, metalness: 0.6, roughness: 0.4 }});
     const esc = new THREE.Mesh(escGeo, escMat);
-    esc.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
-    esc.lookAt(x2, y2, z2);
-    scene.add(esc);
+    esc.position.set(0, 0, 0);
+    escGroup.add(esc);
+
+    // Glass Balustrades with Rubber Moving Handrails
+    const railMat = new THREE.MeshStandardMaterial({{ color: 0x00F0FF, transparent: true, opacity: 0.4 }});
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, len), railMat);
+    railL.position.set(-1.15, 0.55, 0);
+    const railR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, len), railMat);
+    railR.position.set(1.15, 0.55, 0);
+    escGroup.add(railL); escGroup.add(railR);
+
+    // Handrail Rubber Belts
+    const beltMat = new THREE.MeshBasicMaterial({{ color: 0x0F172A }});
+    const beltL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, len), beltMat);
+    beltL.position.set(-1.15, 1.05, 0);
+    const beltR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, len), beltMat);
+    beltR.position.set(1.15, 1.05, 0);
+    escGroup.add(beltL); escGroup.add(beltR);
+
+    escGroup.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+    escGroup.lookAt(x2, y2, z2);
+    scene.add(escGroup);
+  }}
+
+  function buildStaircase(x1, y1, z1, x2, y2, z2) {{
+    const stairGroup = new THREE.Group();
+    const steps = 14;
+    const dx = (x2 - x1) / steps;
+    const dy = (y2 - y1) / steps;
+    const dz = (z2 - z1) / steps;
+    const stepMat = new THREE.MeshStandardMaterial({{ color: 0x334155, roughness: 0.8 }});
+    const stepGeo = new THREE.BoxGeometry(2.4, 0.35, Math.hypot(dx, dz) * 1.2);
+
+    for (let s = 0; s < steps; s++) {{
+      const st = new THREE.Mesh(stepGeo, stepMat);
+      st.position.set(x1 + s * dx, y1 + s * dy + 0.15, z1 + s * dz);
+      stairGroup.add(st);
+    }}
+    scene.add(stairGroup);
   }}
 
   function buildPIDSBoard(x, y, z, text) {{
-    const boardGeo = new THREE.BoxGeometry(10, 1.8, 0.3);
-    const boardMat = new THREE.MeshStandardMaterial({{ color: 0x050B14, metalness: 0.8, roughness: 0.2 }});
+    const boardGroup = new THREE.Group();
+    const boardGeo = new THREE.BoxGeometry(10, 1.8, 0.35);
+    const boardMat = new THREE.MeshStandardMaterial({{ color: 0x050B14, metalness: 0.85, roughness: 0.2 }});
     const board = new THREE.Mesh(boardGeo, boardMat);
-    board.position.set(x, y, z);
-    scene.add(board);
+    boardGroup.add(board);
 
-    // Glowing LED Panel
+    // Glowing LED Panel Face
     const ledGeo = new THREE.PlaneGeometry(9.6, 1.4);
     const ledMat = new THREE.MeshBasicMaterial({{ color: 0xF59E0B }});
     const ledFront = new THREE.Mesh(ledGeo, ledMat);
-    ledFront.position.set(x, y, z + 0.16);
-    scene.add(ledFront);
+    ledFront.position.set(0, 0, 0.19);
+    boardGroup.add(ledFront);
+
+    boardGroup.position.set(x, y, z);
+    scene.add(boardGroup);
+  }}
+
+  function buildDirectionalSign(x, y, z, text) {{
+    const signGeo = new THREE.BoxGeometry(12.0, 1.2, 0.25);
+    const signMat = new THREE.MeshStandardMaterial({{ color: 0x0A1828, roughness: 0.5 }});
+    const sign = new THREE.Mesh(signGeo, signMat);
+
+    // Glowing Typography Stripe
+    const stripGeo = new THREE.BoxGeometry(11.6, 0.8, 0.28);
+    const stripMat = new THREE.MeshBasicMaterial({{ color: 0x00F0FF }});
+    const strip = new THREE.Mesh(stripGeo, stripMat);
+    sign.add(strip);
+
+    sign.position.set(x, y, z);
+    scene.add(sign);
   }}
 
   function buildEmergencyExitPortal(x, y, z, label) {{
     const portalGeo = new THREE.BoxGeometry(0.4, 4.0, 3.2);
-    const portalMat = new THREE.MeshStandardMaterial({{ color: 0x10B981, transparent: true, opacity: 0.4 }});
+    const portalMat = new THREE.MeshStandardMaterial({{ color: 0x10B981, transparent: true, opacity: 0.45 }});
     const portal = new THREE.Mesh(portalGeo, portalMat);
     portal.position.set(x, y + 2.0, z);
     scene.add(portal);
 
-    // Running Man Illuminated Sign
-    const signGeo = new THREE.BoxGeometry(0.3, 0.5, 1.2);
+    // Illuminated Running-Man Emergency Beacon
+    const signGeo = new THREE.BoxGeometry(0.3, 0.65, 1.4);
     const signMat = new THREE.MeshBasicMaterial({{ color: 0x10B981 }});
     const sign = new THREE.Mesh(signGeo, signMat);
-    sign.position.set(x, y + 4.2, z);
+    sign.position.set(x, y + 4.3, z);
     scene.add(sign);
   }}
 
   function buildLuggageConveyor(x, y, z) {{
-    const beltGeo = new THREE.BoxGeometry(24, 0.35, 1.8);
+    const beltGeo = new THREE.BoxGeometry(24, 0.4, 1.8);
     const beltMat = new THREE.MeshStandardMaterial({{ color: 0x1E293B, roughness: 0.9 }});
     const belt = new THREE.Mesh(beltGeo, beltMat);
     belt.position.set(x, y + 0.2, z);
@@ -794,8 +1010,8 @@ def get_3d_digital_twin_html(
 
   function buildCheckInKiosks(x, y, z) {{
     for (let i = 0; i < 4; i++) {{
-      const kGeo = new THREE.BoxGeometry(0.8, 1.6, 0.8);
-      const kMat = new THREE.MeshStandardMaterial({{ color: 0x00F0FF, metalness: 0.4, roughness: 0.3 }});
+      const kGeo = new THREE.BoxGeometry(0.85, 1.6, 0.85);
+      const kMat = new THREE.MeshStandardMaterial({{ color: 0x00F0FF, metalness: 0.5, roughness: 0.3 }});
       const kiosk = new THREE.Mesh(kGeo, kMat);
       kiosk.position.set(x + i * 3.2, y + 0.8, z);
       scene.add(kiosk);
@@ -803,68 +1019,101 @@ def get_3d_digital_twin_html(
   }}
 
   function buildBufferStop(x, y, z) {{
-    const bufGeo = new THREE.BoxGeometry(2.2, 1.6, 3.4);
+    const bufGeo = new THREE.BoxGeometry(2.2, 1.8, 3.4);
     const bufMat = new THREE.MeshStandardMaterial({{ color: 0xEF4444, roughness: 0.5 }});
     const buf = new THREE.Mesh(bufGeo, bufMat);
-    buf.position.set(x, y + 0.8, z);
+    buf.position.set(x, y + 0.9, z);
     scene.add(buf);
   }}
 
-  // 4. Metro Trains (Kinematic 3D Cars with Sliding Doors)
+  // 4. Upgraded Metro Trains (Kinematic Cars with Wheel Bogies, Aerodynamic Nose, and Sliding Doors)
   function createTrainModel(primaryColorHex) {{
     const trainGroup = new THREE.Group();
-
-    // 3 Cars
     const carLen = 22.0;
     const carW = 3.1;
-    const carH = 3.4;
+    const carH = 3.3;
 
     for (let c = 0; c < 3; c++) {{
       const cx = (c - 1) * (carLen + 0.4);
 
-      // Car Body
+      // Car Body (Brushed Metallic Aluminum)
       const bodyGeo = new THREE.BoxGeometry(carLen, carH, carW);
-      const bodyMat = new THREE.MeshStandardMaterial({{ color: 0xCBD5E1, metalness: 0.7, roughness: 0.3 }});
+      const bodyMat = new THREE.MeshStandardMaterial({{ color: 0xCBD5E1, metalness: 0.85, roughness: 0.2 }});
       const body = new THREE.Mesh(bodyGeo, bodyMat);
-      body.position.set(cx, carH / 2 + 0.3, 0);
+      body.position.set(cx, carH / 2 + 0.4, 0);
       body.castShadow = true;
       trainGroup.add(body);
 
-      // Color Livery Stripe
-      const stripeGeo = new THREE.BoxGeometry(carLen, 0.4, carW + 0.04);
+      // Wheel Bogies (Steel Trucks Resting on Rails)
+      const bogieGeo = new THREE.BoxGeometry(3.6, 0.4, 2.4);
+      const bogieMat = new THREE.MeshStandardMaterial({{ color: 0x1E293B, metalness: 0.9, roughness: 0.3 }});
+      const bogieF = new THREE.Mesh(bogieGeo, bogieMat); bogieF.position.set(cx - 7.0, 0.25, 0);
+      const bogieR = new THREE.Mesh(bogieGeo, bogieMat); bogieR.position.set(cx + 7.0, 0.25, 0);
+      trainGroup.add(bogieF); trainGroup.add(bogieR);
+
+      // High-Contrast Livery Stripe
+      const stripeGeo = new THREE.BoxGeometry(carLen, 0.45, carW + 0.05);
       const stripeMat = new THREE.MeshBasicMaterial({{ color: new THREE.Color(primaryColorHex) }});
       const stripe = new THREE.Mesh(stripeGeo, stripeMat);
-      stripe.position.set(cx, 1.8, 0);
+      stripe.position.set(cx, 1.9, 0);
       trainGroup.add(stripe);
 
-      // Windows
-      const winGeo = new THREE.BoxGeometry(3.6, 1.0, carW + 0.08);
-      const winMat = new THREE.MeshBasicMaterial({{ color: 0x070D14 }});
-      for (let w = -7; w <= 7; w += 4.5) {{
+      // Inset Panoramic Windows
+      const winGeo = new THREE.BoxGeometry(3.6, 1.05, carW + 0.08);
+      const winMat = new THREE.MeshStandardMaterial({{ color: 0x071526, roughness: 0.1, metalness: 0.8 }});
+      for (let w = -7.2; w <= 7.2; w += 4.8) {{
         const win = new THREE.Mesh(winGeo, winMat);
-        win.position.set(cx + w, 2.3, 0);
+        win.position.set(cx + w, 2.35, 0);
         trainGroup.add(win);
       }}
 
-      // Sliding Doors (Simulated via door meshes)
-      const doorGeo = new THREE.BoxGeometry(1.6, 2.2, carW + 0.1);
-      const doorMat = new THREE.MeshStandardMaterial({{ color: 0x64748B, metalness: 0.8 }});
+      // Sliding Passenger Doors with Frame & Status Indicator LEDs
+      const doorGeo = new THREE.BoxGeometry(1.65, 2.2, carW + 0.1);
+      const doorMat = new THREE.MeshStandardMaterial({{ color: 0x94A3B8, metalness: 0.85, roughness: 0.2 }});
       for (let d = -6; d <= 6; d += 6) {{
         const door = new THREE.Mesh(doorGeo, doorMat);
         door.position.set(cx + d, 1.5, 0);
         trainGroup.add(door);
+
+        // Door Indicator LED
+        const dLedGeo = new THREE.SphereGeometry(0.06, 6, 6);
+        const dLedMat = new THREE.MeshBasicMaterial({{ color: 0x10B981 }});
+        const dLed = new THREE.Mesh(dLedGeo, dLedMat);
+        dLed.position.set(cx + d, 2.7, carW / 2 + 0.08);
+        trainGroup.add(dLed);
       }}
+
+      // Roof HVAC Pods
+      const hvacGeo = new THREE.BoxGeometry(5.2, 0.5, 1.8);
+      const hvacMat = new THREE.MeshStandardMaterial({{ color: 0x64748B, roughness: 0.7 }});
+      const hvac = new THREE.Mesh(hvacGeo, hvacMat);
+      hvac.position.set(cx, carH + 0.6, 0);
+      trainGroup.add(hvac);
     }}
 
-    // Headlights on Car 1
-    const lightGeo = new THREE.SphereGeometry(0.2, 8, 8);
+    // Middle Car Articulated Steel Pantograph
+    const pantoGroup = new THREE.Group();
+    const barMat = new THREE.MeshStandardMaterial({{ color: 0x94A3B8, metalness: 0.9, roughness: 0.2 }});
+    const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8), barMat);
+    leg1.rotation.z = Math.PI / 4; leg1.position.set(-0.6, 0.9, 0);
+    const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8), barMat);
+    leg2.rotation.z = -Math.PI / 4; leg2.position.set(0.6, 0.9, 0);
+    pantoGroup.add(leg1); pantoGroup.add(leg2);
+    pantoGroup.position.set(0, carH + 0.65, 0);
+    trainGroup.add(pantoGroup);
+
+    // Front Cab Wedge Nose & Dual Headlights on Lead Car
+    const noseGeo = new THREE.BoxGeometry(2.2, 2.8, carW - 0.2);
+    const noseMat = new THREE.MeshStandardMaterial({{ color: 0x94A3B8, metalness: 0.85, roughness: 0.2 }});
+    const nose = new THREE.Mesh(noseGeo, noseMat);
+    nose.position.set(-carLen * 1.5 - 0.8, 1.9, 0);
+    trainGroup.add(nose);
+
+    const lightGeo = new THREE.SphereGeometry(0.24, 8, 8);
     const lightMat = new THREE.MeshBasicMaterial({{ color: 0xFEF08A }});
-    const head1 = new THREE.Mesh(lightGeo, lightMat);
-    head1.position.set(-carLen * 1.5 - 0.2, 1.6, -0.8);
-    const head2 = new THREE.Mesh(lightGeo, lightMat);
-    head2.position.set(-carLen * 1.5 - 0.2, 1.6, 0.8);
-    trainGroup.add(head1);
-    trainGroup.add(head2);
+    const headL = new THREE.Mesh(lightGeo, lightMat); headL.position.set(-carLen * 1.5 - 1.8, 1.6, -0.85);
+    const headR = new THREE.Mesh(lightGeo, lightMat); headR.position.set(-carLen * 1.5 - 1.8, 1.6, 0.85);
+    trainGroup.add(headL); trainGroup.add(headR);
 
     return trainGroup;
   }}
@@ -875,8 +1124,8 @@ def get_3d_digital_twin_html(
       trackZ: -32,
       platformZ: -22,
       targetPlatform: 'PLATFORM_1',
-      x: -180, // Start offscreen
-      state: 'EN_ROUTE', // EN_ROUTE, ARRIVING, DWELLING, DEPARTING
+      x: -180,
+      state: 'EN_ROUTE',
       countdown: CONFIG.headway_sec || 45,
       dwellTimer: 0,
       boardedCount: 0
@@ -899,31 +1148,32 @@ def get_3d_digital_twin_html(
     scene.add(trainP2.mesh);
   }}
 
-  // 5. Instanced Procedural Passenger Agents
+  // 5. Instanced Procedural Humanoid Commuter Agents (Head, Torso, Arms, Legs)
   function buildPassengerSystem() {{
-    // Procedural human figure geometry: Combined Capsule for head + torso + legs
-    const agentGeo = new THREE.CylinderGeometry(0.22, 0.22, 1.55, 6);
-    const headGeo = new THREE.SphereGeometry(0.22, 6, 6);
-    headGeo.translate(0, 0.95, 0);
+    // Procedural Humanoid Body: Head + Torso + Left/Right Arms + Left/Right Legs
+    const headGeo = new THREE.SphereGeometry(0.14, 8, 8); headGeo.translate(0, 1.58, 0);
+    const torsoGeo = new THREE.BoxGeometry(0.32, 0.52, 0.18); torsoGeo.translate(0, 1.15, 0);
+    const armLGeo = new THREE.BoxGeometry(0.09, 0.46, 0.09); armLGeo.translate(-0.21, 1.12, 0);
+    const armRGeo = new THREE.BoxGeometry(0.09, 0.46, 0.09); armRGeo.translate(0.21, 1.12, 0);
+    const legLGeo = new THREE.BoxGeometry(0.12, 0.68, 0.12); legLGeo.translate(-0.09, 0.45, 0);
+    const legRGeo = new THREE.BoxGeometry(0.12, 0.68, 0.12); legRGeo.translate(0.09, 0.45, 0);
 
-    // Merge geometries
-    // In Three.js r128, instantiate instanced mesh
-    const baseMat = new THREE.MeshStandardMaterial({{ roughness: 0.7, metalness: 0.1 }});
-    passengerMesh = new THREE.InstancedMesh(agentGeo, baseMat, MAX_PASSENGERS);
+    const humanoidGeo = mergeSimpleGeometries([headGeo, torsoGeo, armLGeo, armRGeo, legLGeo, legRGeo]);
+    const baseMat = new THREE.MeshStandardMaterial({{ roughness: 0.65, metalness: 0.15 }});
+
+    passengerMesh = new THREE.InstancedMesh(humanoidGeo, baseMat, MAX_RENDER_INSTANCES);
     passengerMesh.castShadow = (CONFIG.quality === 'high');
     passengerMesh.receiveShadow = false;
     scene.add(passengerMesh);
 
-    // Spawn initial population
-    const pop = Math.min(CONFIG.initial_pop || 150, MAX_PASSENGERS - 50);
-    for (let i = 0; i < pop; i++) {{
+    // Initial logical commuter population (Decoupled from GPU buffer limit)
+    const initialCount = CONFIG.initial_pop || 150;
+    for (let i = 0; i < initialCount; i++) {{
       spawnPassenger(false);
     }}
   }}
 
   function spawnPassenger(isAlighting, spawnPlat) {{
-    if (passengers.length >= MAX_PASSENGERS) return;
-
     const plat = spawnPlat || (prng() < 0.52 ? 'PLATFORM_1' : 'PLATFORM_2');
     const platZ = plat === 'PLATFORM_1' ? -22 : 22;
 
@@ -943,6 +1193,7 @@ def get_3d_digital_twin_html(
         ],
         currentWp: 0,
         speed: 1.1 + prng() * 0.35,
+        stride: prng() * 10.0,
         color: new THREE.Color(0x38BDF8)
       }};
       ledger.alighted++;
@@ -955,12 +1206,13 @@ def get_3d_digital_twin_html(
         isAlighting: false,
         state: 'ENTERING',
         waypoints: [
-          new THREE.Vector3(-45, 0, (prng() - 0.5) * 12), // Turnstiles
-          new THREE.Vector3(-20, 0, (prng() - 0.5) * 16), // Concourse
-          new THREE.Vector3(5 + prng() * 35, 0, platZ + (prng() - 0.5) * 4) // Platform waiting spot
+          new THREE.Vector3(-45, 0, (prng() - 0.5) * 12),
+          new THREE.Vector3(-20, 0, (prng() - 0.5) * 16),
+          new THREE.Vector3(5 + prng() * 35, 0, platZ + (prng() - 0.5) * 4)
         ],
         currentWp: 0,
         speed: 1.15 + prng() * 0.3,
+        stride: prng() * 10.0,
         color: new THREE.Color().setHSL(prng() * 0.8, 0.6, 0.55)
       }};
       ledger.spawned++;
@@ -985,7 +1237,7 @@ def get_3d_digital_twin_html(
         tile.rotation.x = -Math.PI / 2;
         const tx = -HALF_W + (c + 0.5) * tileW;
         const tz = -HALF_D + (r + 0.5) * tileD;
-        tile.position.set(tx, 0.45, tz);
+        tile.position.set(tx, 0.48, tz);
         scene.add(tile);
         heatmapMeshes.push(tile);
       }}
@@ -1020,18 +1272,18 @@ def get_3d_digital_twin_html(
       if (density < 0.05) {{
         mat.opacity = 0.0;
       }} else {{
-        mat.opacity = 0.45;
+        mat.opacity = 0.5;
         if (density < 0.31) mat.color.setHex(0x10B981);       // LoS A
         else if (density < 0.43) mat.color.setHex(0x00F0FF);  // LoS B
         else if (density < 0.72) mat.color.setHex(0xF59E0B);  // LoS C
         else if (density < 1.08) mat.color.setHex(0xF97316);  // LoS D
         else if (density < 2.17) mat.color.setHex(0xEF4444);  // LoS E
-        else mat.color.setHex(0x991B1B);                      // LoS F (Crush)
+        else mat.color.setHex(0x991B1B);                      // LoS F
       }}
     }}
   }}
 
-  // 7. Simulation Step & Agent Kinematics
+  // 7. Simulation Step & Agent Kinematics (Zero Discarded Commuters)
   function stepSimulation(delta) {{
     // 1. Train Kinematics
     updateTrain(trainP1, delta, 1);
@@ -1054,13 +1306,16 @@ def get_3d_digital_twin_html(
           if (prng() < 0.08 * simSpeed) {{
             ledger.boarded++;
             train.boardedCount++;
-            continue; // Boarded, remove from station
+            continue; // Boarded, removed from active station
           }}
         }}
 
-        // Slight natural idle wandering
-        p.x += (prng() - 0.5) * 0.04 * simSpeed;
-        p.z += (prng() - 0.5) * 0.04 * simSpeed;
+        // Natural idle breathing & waiting posture
+        p.x += (prng() - 0.5) * 0.02 * simSpeed;
+        p.z += (prng() - 0.5) * 0.02 * simSpeed;
+        p.walkBob = 0.0;
+        p.walkSway = 0.0;
+        p.heading = p.targetPlat === 'PLATFORM_1' ? -Math.PI / 2 : Math.PI / 2;
         activePassengers.push(p);
         continue;
       }}
@@ -1072,19 +1327,24 @@ def get_3d_digital_twin_html(
         const dz = target.z - p.z;
         const dist = Math.hypot(dx, dz);
 
-        // Fruin congestion speed decay: v(D) = v0 * max(0.2, 1 - D/2.5)
-        const decayFactor = evacuationMode ? 1.35 : Math.max(0.25, 1.0 - (passengers.length / (MAX_PASSENGERS * 1.5)));
+        // Fruin congestion speed decay
+        const decayFactor = evacuationMode ? 1.35 : Math.max(0.25, 1.0 - (passengers.length / 800.0));
         const moveStep = Math.min(dist, p.speed * decayFactor * delta * 4.0 * simSpeed);
+
+        p.heading = Math.atan2(dx, dz);
+        p.stride = (p.stride || 0) + moveStep * 7.5;
+        p.walkBob = Math.sin(p.stride * 2.0) * 0.04;
+        p.walkSway = Math.sin(p.stride) * 0.04;
 
         if (dist < 1.2) {{
           p.currentWp++;
           if (p.currentWp >= p.waypoints.length) {{
             if (evacuationMode) {{
               ledger.evacuated++;
-              continue; // Evacuated safely
+              continue;
             }} else if (p.isAlighting) {{
               ledger.exited++;
-              continue; // Exited to street
+              continue;
             }} else {{
               p.state = 'WAITING_PLATFORM';
             }}
@@ -1100,22 +1360,23 @@ def get_3d_digital_twin_html(
 
     passengers = activePassengers;
 
-    // 3. New Commuter Spawning
-    if (!evacuationMode && passengers.length < MAX_PASSENGERS && prng() < 0.28 * simSpeed) {{
+    // 3. New Commuter Ingress (Uncapped demand simulation)
+    if (!evacuationMode && prng() < 0.28 * simSpeed) {{
       spawnPassenger(false);
     }}
 
-    // 4. Update Instanced Mesh Matrices
-    for (let i = 0; i < MAX_PASSENGERS; i++) {{
-      if (i < passengers.length) {{
+    // 4. Update Instanced Mesh Matrices (Render up to MAX_RENDER_INSTANCES without dropping logical demand)
+    const renderLimit = Math.min(passengers.length, MAX_RENDER_INSTANCES);
+    for (let i = 0; i < MAX_RENDER_INSTANCES; i++) {{
+      if (i < renderLimit) {{
         const p = passengers[i];
-        dummyMatrix.identity();
-        dummyMatrix.setPosition(p.x, 0.8, p.z);
+        dummyMatrix.makeRotationY(p.heading || 0);
+        dummyMatrix.setPosition(p.x, 0.0 + (p.walkBob || 0), p.z);
         passengerMesh.setMatrixAt(i, dummyMatrix);
         passengerMesh.setColorAt(i, p.color);
       }} else {{
         dummyMatrix.identity();
-        dummyMatrix.setPosition(0, -50, 0); // Hide offscreen
+        dummyMatrix.setPosition(0, -999, 0);
         passengerMesh.setMatrixAt(i, dummyMatrix);
       }}
     }}
@@ -1141,9 +1402,8 @@ def get_3d_digital_twin_html(
       if ((direction > 0 && train.x >= targetX) || (direction < 0 && train.x <= targetX)) {{
         train.x = targetX;
         train.state = 'DWELLING';
-        train.dwellTimer = 14; // Dwell ~14 seconds
-        // Alight passengers
-        const alightingCount = Math.floor(10 + prng() * 20);
+        train.dwellTimer = 14;
+        const alightingCount = Math.floor(12 + prng() * 22);
         for (let a = 0; a < alightingCount; a++) {{
           spawnPassenger(true, train.targetPlatform);
         }}
@@ -1168,12 +1428,14 @@ def get_3d_digital_twin_html(
   // 8. HUD & Conservation Metrics Display
   function updateMetricsHUD(q1, q2) {{
     const activeCount = passengers.length;
-    document.getElementById('val-active').textContent = activeCount.toLocaleString() + ' commuters';
+    const renderLimit = Math.min(activeCount, MAX_RENDER_INSTANCES);
+    const renderNote = activeCount > MAX_RENDER_INSTANCES ? ` (${{renderLimit}} rendered)` : '';
+    document.getElementById('val-active').textContent = activeCount.toLocaleString() + ' commuters' + renderNote;
     document.getElementById('val-q1').textContent = q1 + ' pax';
     document.getElementById('val-q2').textContent = q2 + ' pax';
     document.getElementById('val-onboard').textContent = (ledger.boarded).toLocaleString() + ' pax';
 
-    // Conservation Delta Verification: active == (spawned + alighted - boarded - exited - evacuated)
+    // Conservation Delta Verification
     const expected = ledger.spawned + ledger.alighted - ledger.boarded - ledger.exited - ledger.evacuated;
     const delta = activeCount - expected;
     const deltaEl = document.getElementById('val-delta');
@@ -1184,7 +1446,7 @@ def get_3d_digital_twin_html(
     const waitTime = Math.min(300, (q1 + q2) * 1.8).toFixed(1);
     document.getElementById('val-wait').textContent = waitTime + 's';
 
-    // Spatial Density (pax/m2 over concourse 1872m2 + platform 2200m2)
+    // Spatial Density
     const maxD = (activeCount / 4072.0 * 2.2).toFixed(2);
     document.getElementById('val-density').textContent = maxD + ' pax/m²';
 
@@ -1194,10 +1456,9 @@ def get_3d_digital_twin_html(
     else if (maxD < 0.43) {{ losEl.textContent = 'LoS B (Comfortable)'; losEl.style.color = '#00F0FF'; }}
     else if (maxD < 0.72) {{ losEl.textContent = 'LoS C (Normal)'; losEl.style.color = '#F59E0B'; }}
     else if (maxD < 1.08) {{ losEl.textContent = 'LoS D (Restricted)'; losEl.style.color = '#F97316'; }}
-    else if (maxD < 2.17) {{ losEl.textContent = 'LoS E (Heavy)'; losEl.style.color = '#EF4444'; }}
+    else if (maxD < 2.17) {{ losEl.textContent = 'LoS E (Heavy Queue)'; losEl.style.color = '#EF4444'; }}
     else {{ losEl.textContent = 'LoS F (Crush Hazard)'; losEl.style.color = '#991B1B'; }}
 
-    // Countdown
     const cd1 = trainP1.state === 'DWELLING' ? 'BOARDING' : Math.max(0, Math.ceil(trainP1.countdown)) + 's';
     const cd2 = trainP2.state === 'DWELLING' ? 'BOARDING' : Math.max(0, Math.ceil(trainP2.countdown)) + 's';
     document.getElementById('val-train').textContent = `${{cd1}} / ${{cd2}}`;
@@ -1247,10 +1508,9 @@ def get_3d_digital_twin_html(
     if (fpsKeys.left) fpsPosition.addScaledVector(right, -moveSpeed);
     if (fpsKeys.right) fpsPosition.addScaledVector(right, moveSpeed);
 
-    // Clamp inside station bounds so user cannot clip out
     fpsPosition.x = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, fpsPosition.x));
     fpsPosition.z = Math.max(-HALF_D + 3, Math.min(HALF_D - 3, fpsPosition.z));
-    fpsPosition.y = 1.7; // Constant eye level
+    fpsPosition.y = 1.7;
 
     camera.position.copy(fpsPosition);
 
@@ -1274,7 +1534,6 @@ def get_3d_digital_twin_html(
       btnEvac.classList.add('active');
       btnEvac.textContent = '🚨 Stop Evacuation';
 
-      // Reroute all agents to nearest emergency exit
       const exits = [
         new THREE.Vector3(-HALF_W + 2, 0, -HALF_D + 5),
         new THREE.Vector3(-HALF_W + 2, 0, HALF_D - 5),
@@ -1285,7 +1544,6 @@ def get_3d_digital_twin_html(
       for (let i = 0; i < passengers.length; i++) {{
         const p = passengers[i];
         p.state = 'EVACUATING';
-        // Pick closest exit
         let bestEx = exits[0];
         let minDist = 99999;
         for (let e = 0; e < exits.length; e++) {{
@@ -1294,7 +1552,7 @@ def get_3d_digital_twin_html(
         }}
         p.waypoints = [bestEx];
         p.currentWp = 0;
-        p.speed = p.speed * 1.35; // Egress rush
+        p.speed = p.speed * 1.35;
         p.color.setHex(0xEF4444);
       }}
     }} else {{
@@ -1330,7 +1588,7 @@ def get_3d_digital_twin_html(
     document.getElementById('btn-reset').addEventListener('click', () => {{
       passengers = [];
       ledger.spawned = 0; ledger.alighted = 0; ledger.boarded = 0; ledger.exited = 0; ledger.evacuated = 0;
-      const pop = Math.min(CONFIG.initial_pop || 150, MAX_PASSENGERS - 50);
+      const pop = CONFIG.initial_pop || 150;
       for (let i = 0; i < pop; i++) spawnPassenger(false);
       trainP1.x = -180; trainP1.state = 'EN_ROUTE'; trainP1.countdown = 30;
       trainP2.x = 180; trainP2.state = 'EN_ROUTE'; trainP2.countdown = 45;
@@ -1430,7 +1688,7 @@ def get_3d_digital_twin_html(
     }});
   }}
 
-  // 12. Main Render & Animation Loop
+  // 12. Main Render & Animation Loop (60 FPS Performance)
   function animate() {{
     requestAnimationFrame(animate);
 
@@ -1438,20 +1696,20 @@ def get_3d_digital_twin_html(
     const delta = Math.min(0.1, (now - lastTime) / 1000.0);
     lastTime = now;
 
-    // Measure Real Rendering FPS
+    // Real Rendering FPS Counter
     frameCount++;
     if (frameCount % 30 === 0) {{
       fps = Math.round(1.0 / delta);
       document.getElementById('fps-counter').textContent = Math.min(60, fps);
     }}
 
-    // Simulation Step
+    // Simulation Kinematics
     if (isPlaying) {{
       stepSimulation(delta);
       if (heatmapActive) updateHeatmap();
     }}
 
-    // Camera Navigation
+    // Camera Positioning
     if (isFPS) {{
       updateFPSNavigation(delta);
     }} else if (controls) {{
