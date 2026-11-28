@@ -562,3 +562,160 @@ class TransitPulseAPIClient:
                 pass
         from backend.routes.scheduling import get_training_metrics
         return get_training_metrics()
+
+    # --- 10. Predictive Crowd Safety & Early Warning ---
+    def get_predictive_network_risk(self) -> Dict[str, Any]:
+        """Fetches real-time network-wide crowd safety index across all stations."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/predictive-safety/network-risk", timeout=3.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.services.predictive_safety_engine import predictive_safety_engine
+        return predictive_safety_engine.get_network_risk_overview()
+
+    def get_predictive_station_forecast(
+        self,
+        station_id: str = "STN_001",
+        population: Optional[int] = None,
+        queue_p1: Optional[int] = None,
+        queue_p2: Optional[int] = None,
+        disruption: Optional[str] = None,
+        disruption_type: Optional[str] = None,
+        horizons: Any = "5,15,30,60"
+    ) -> Dict[str, Any]:
+        """Fetches multi-horizon spatial zone safety predictions (5m, 15m, 30m, 60m)."""
+        eff_disrupt = disruption or disruption_type or "none"
+        eff_horizons = ",".join(str(h) for h in horizons) if isinstance(horizons, (list, tuple)) else str(horizons)
+        params = {
+            "population": population,
+            "queue_p1": queue_p1,
+            "queue_p2": queue_p2,
+            "disruption": eff_disrupt,
+            "horizons": eff_horizons
+        }
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/predictive-safety/station/{station_id}", params=params, timeout=4.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.routes.predictive_safety import get_station_risk_forecast
+        return get_station_risk_forecast(
+            station_id=station_id,
+            population=population,
+            queue_p1=queue_p1,
+            queue_p2=queue_p2,
+            disruption=eff_disrupt,
+            horizons=eff_horizons
+        )
+
+    get_station_risk_forecast = get_predictive_station_forecast
+
+    def get_predictive_alerts(self, station_id: Optional[str] = None, status_filter: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Retrieves active and historical predictive early-warning alerts."""
+        params = {"station_id": station_id, "status_filter": status_filter}
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/predictive-safety/alerts", params=params, timeout=3.0)
+                if r.status_code == 200:
+                    return r.json().get("alerts", [])
+            except Exception:
+                pass
+        from backend.routes.predictive_safety import get_predictive_alerts
+        res = get_predictive_alerts(station_id=station_id, status_filter=status_filter)
+        return res.get("alerts", [])
+
+    def acknowledge_predictive_alert(self, alert_id: str, operator: str = "operator") -> Optional[Dict[str, Any]]:
+        """Acknowledges a predictive alert with audit trail."""
+        if self._check_backend():
+            try:
+                r = requests.post(f"{self.base_url}/predictive-safety/alerts/{alert_id}/acknowledge", timeout=3.0)
+                if r.status_code == 200:
+                    return r.json().get("alert")
+            except Exception:
+                pass
+        from backend.services.predictive_safety_engine import predictive_safety_engine
+        return predictive_safety_engine.acknowledge_alert(alert_id, operator=operator)
+
+    def resolve_predictive_alert(self, alert_id: str, operator: str = "operator", notes: str = "") -> Optional[Dict[str, Any]]:
+        """Resolves a predictive alert with intervention notes."""
+        if self._check_backend():
+            try:
+                r = requests.post(
+                    f"{self.base_url}/predictive-safety/alerts/{alert_id}/resolve",
+                    json={"notes": notes},
+                    timeout=3.0
+                )
+                if r.status_code == 200:
+                    return r.json().get("alert")
+            except Exception:
+                pass
+        from backend.services.predictive_safety_engine import predictive_safety_engine
+        return predictive_safety_engine.resolve_alert(alert_id, operator=operator, notes=notes)
+
+    def dismiss_predictive_alert(self, alert_id: str, operator: str = "operator", reason: str = "") -> Optional[Dict[str, Any]]:
+        """Dismisses a predictive alert as false alarm."""
+        if self._check_backend():
+            try:
+                r = requests.post(
+                    f"{self.base_url}/predictive-safety/alerts/{alert_id}/dismiss",
+                    json={"reason": reason},
+                    timeout=3.0
+                )
+                if r.status_code == 200:
+                    return r.json().get("alert")
+            except Exception:
+                pass
+        from backend.services.predictive_safety_engine import predictive_safety_engine
+        return predictive_safety_engine.dismiss_alert(alert_id, operator=operator, reason=reason)
+
+    def run_counterfactual_simulation(
+        self,
+        station_id: str = "STN_001",
+        scenario: str = "festival_surge",
+        duration_steps: int = 40,
+        seed: int = 301,
+        initial_occupancy_pct: float = 65.0
+    ) -> Dict[str, Any]:
+        """Runs controlled 4-way counterfactual intervention comparison."""
+        payload = {
+            "station_id": station_id,
+            "scenario": scenario,
+            "duration_steps": duration_steps,
+            "seed": seed,
+            "initial_occupancy_pct": initial_occupancy_pct
+        }
+        if self._check_backend():
+            try:
+                r = requests.post(f"{self.base_url}/predictive-safety/counterfactual", json=payload, timeout=8.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.simulation.intervention_engine import counterfactual_simulator
+        return counterfactual_simulator.run_counterfactual_comparison(
+            station_id=station_id,
+            scenario=scenario,
+            duration_steps=duration_steps,
+            seed=seed,
+            initial_occupancy_pct=initial_occupancy_pct
+        )
+
+    def get_station_spatial_zones(self, station_id: str = "STN_001") -> Dict[str, Any]:
+        """Fetches authoritative spatial geometry and zone boundaries."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/predictive-safety/spatial-zones/{station_id}", timeout=2.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.simulation.spatial_zone_model import get_station_spatial_config
+        return get_station_spatial_config(station_id)
+
+    get_spatial_zones = get_station_spatial_zones
+

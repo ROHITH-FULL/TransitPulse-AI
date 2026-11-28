@@ -202,3 +202,49 @@ class ApplicationSetting(Base):
     setting_value = Column(String(256), nullable=False)
     description = Column(String(256), default="")
     updated_at = Column(DateTime, default=utcnow)
+
+
+class PredictiveCrowdAlert(Base):
+    """Predictive early-warning crowd alerts with lifecycle status and audit tracking."""
+    __tablename__ = "predictive_crowd_alerts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    alert_id = Column(String(64), unique=True, index=True, nullable=False)
+    station_id = Column(String(32), ForeignKey("stations.station_id"), nullable=False, index=True)
+    zone_id = Column(String(64), nullable=False, index=True)
+    risk_category = Column(String(32), default="HIGH", index=True)  # LOW, MODERATE, ELEVATED, HIGH, CRITICAL
+    risk_score = Column(Float, nullable=False)
+    current_density = Column(Float, default=0.0)
+    predicted_density = Column(Float, default=0.0)
+    critical_density = Column(Float, default=2.5)
+    forecast_horizon_min = Column(Integer, default=15)
+    warning_lead_time_min = Column(Float, default=10.0)
+    confidence_pct = Column(Float, default=85.0)
+    contributing_factors = Column(Text, default="{}")
+    recommended_intervention = Column(Text, default="")
+    telemetry_timestamp = Column(DateTime, default=utcnow)
+    status = Column(String(32), default="ACTIVE", index=True)  # ACTIVE, ACKNOWLEDGED, RESOLVED, DISMISSED
+    acknowledged_by = Column(String(64), nullable=True)
+    acknowledged_at = Column(DateTime, nullable=True)
+    resolved_by = Column(String(64), nullable=True)
+    resolved_at = Column(DateTime, nullable=True)
+    dismiss_reason = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+
+
+class PredictiveRiskSnapshot(Base):
+    """Historical record of multi-horizon station crowd risk evaluations."""
+    __tablename__ = "predictive_risk_snapshots"
+
+    id = Column(Integer, primary_key=True, index=True)
+    snapshot_id = Column(String(64), unique=True, index=True, nullable=False)
+    station_id = Column(String(32), ForeignKey("stations.station_id"), nullable=False, index=True)
+    timestamp = Column(DateTime, default=utcnow, index=True)
+    horizon_minutes = Column(Integer, default=15)
+    overall_risk_score = Column(Float, nullable=False)
+    overall_risk_category = Column(String(32), default="LOW")
+    highest_risk_zone = Column(String(64), default="")
+    predicted_population = Column(Integer, default=0)
+    hotspot_count = Column(Integer, default=0)
+    created_at = Column(DateTime, default=utcnow)
+

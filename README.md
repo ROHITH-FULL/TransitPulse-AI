@@ -12,7 +12,7 @@
 [![NetworkX](https://img.shields.io/badge/NetworkX-3.0+-blue.svg)](https://networkx.org/)
 [![ReportLab](https://img.shields.io/badge/ReportLab-PDF%20Engine-red.svg)](https://www.reportlab.com/)
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.9+-green.svg?logo=opencv&logoColor=white)](https://opencv.org/)
-[![Tests Passing](https://img.shields.io/badge/Tests-108%2F108%20Passing%20(100%25)-brightgreen.svg)]()
+[![Tests Passing](https://img.shields.io/badge/Tests-122%2F122%20Passing%20(100%25)-brightgreen.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
@@ -116,6 +116,16 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 - **Data Quality & CSV Exports:** Instant CSV exports of sensor readings, historical crowd records, and incident registers.
 - **Historical Data Import Pipeline:** Upload CSVs with automated schema validation, non-negative value checks, duplicate dropping, and preview table.
 
+### 8. Predictive Crowd Safety Intelligence (Feature 10)
+- **Multi-Horizon Spatial Hazard Forecasting:** Blends 5-minute kinematic continuity extrapolation with 15m, 30m, and 60m multi-step XGBoost forecasters and conformal prediction quantiles ($q_{0.95}$) to project platform queues and ingress surges before physical manifestation.
+- **Zone-Level Spatial Micro-Density Modeling:** Configurable spatial layout across all 6 canonical stations (`STN_001` through `STN_006`) with representative zones (Platform 1, Platform 2, Main Concourse, Entry Gates, Exit Gates, Escalators/Stairs, Ticketing, Interchange Corridors) tracking usable area ($A_z$), nominal capacity ($C_z$), passenger density ($\text{pax/m}^2$), and Fruin Level-of-Service (LoS A through F).
+- **Strict Passenger Conservation Invariant ($\Delta \equiv 0$):** Mathematical guarantee that all arriving, circulating, queued, and departed passengers strictly conserve mass ($N_{\text{total}} = N_{\text{concourse}} + \sum Q_{\text{platform}} + N_{\text{circulation}} + N_{\text{metered}}$) across all simulation steps with zero passenger leakage.
+- **Interpretable Multi-Factor Risk Index (0–100):** Weighted multi-factor risk formulation ($w_{\text{dens}}=0.35, w_{\text{growth}}=0.20, w_{\text{cap}}=0.20, w_{\text{tt}}=0.15, w_{\text{unc}}=0.10$) mapped to 5 standardized risk categories (LOW, MODERATE, ELEVATED, HIGH, CRITICAL) alongside dynamic Time-to-Threshold ($T_{\text{TT}}$) countdowns.
+- **Counterfactual Preventive Intervention Simulator:** Controlled 4-way comparative simulation across identical seeds and deterministic arrival traces comparing Baseline, Rule-Based Metering, Deep RL Scheduling (MaskablePPO V2), and Combined Coordinated Strategy. Evaluates peak density, maximum queue, wait times, passenger throughput, operational cost, and secondary bottleneck detection.
+- **Early Warning & Alert Intelligence:** Early warning alert generation with unique alert IDs, lead time, confidence %, contributing risk factors, actionable operator recommendations, deduplication, cooldowns, and full audit lifecycle (Acknowledge, Resolve, Dismiss).
+- **Interactive 2D Spatial Heatmap & 3D Twin Integration:** Real-time 2D Plotly floorplans with bounding box zone overlays and 3D Digital Twin Predictive Safety hazard overlays and pulsing bottleneck beacons.
+- **Operations Copilot Grounded Queries:** Real-time grounded querying for critical station bottlenecks, time-to-threshold countdowns, Fruin LoS ratings, and intervention recommendations.
+
 ---
 
 ## 4. Technology Stack
@@ -128,7 +138,7 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 | **Computer Vision** | OpenCV, Ultralytics YOLOv8, ByteTrack |
 | **Reports & Export** | ReportLab 5.1+, Pandas, Polars |
 | **Frontend & UI/UX** | Streamlit, Plotly, HTML5/CSS3 Custom Design System |
-| **Testing & Quality** | Pytest (113 automated tests across 16 test suites, 100% pass rate) |
+| **Testing & Quality** | Pytest (122 automated tests across 17 test suites, 100% pass rate) |
 
 ---
 
@@ -160,7 +170,7 @@ pip install -r requirements.txt
 python scripts/seed_db.py
 ```
 
-### 4. Run Automated Test Suite (96 Tests)
+### 4. Run Automated Test Suite (122 Tests)
 On Windows PowerShell:
 ```powershell
 $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; python -m pytest tests/ -v
@@ -170,7 +180,7 @@ $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; python -m pytest tests/
 
 ## 6. Running the Application
 
-### Option A: Run Streamlit Operations Center (All 14 Modules)
+### Option A: Run Streamlit Operations Center (All 15 Modules)
 The dashboard features automatic fallback to direct database and ML engine services:
 ```powershell
 $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; streamlit run app.py
@@ -206,7 +216,7 @@ TransitPulse includes three preconfigured demonstration accounts:
 ## 8. Documentation Artifacts
 
 - **[INTERVIEW_GUIDE.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/INTERVIEW_GUIDE.md):** Deep-dive technical explanations covering ML theory, TreeSHAP derivations, Fruin Level of Service transit standards, and Little's Law queueing models.
-- **[DEVELOPMENT_STATUS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/DEVELOPMENT_STATUS.md):** Detailed upgrade milestone tracking and complete 87-test breakdown.
+- **[DEVELOPMENT_STATUS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/DEVELOPMENT_STATUS.md):** Detailed upgrade milestone tracking and complete 122-test breakdown.
 - **[CONTRIBUTORS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/CONTRIBUTORS.md):** Engineering principles, pull request checklists, and Windows OpenBLAS concurrency rules.
 
 ---

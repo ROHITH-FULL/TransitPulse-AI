@@ -53,6 +53,11 @@ PAGE_METADATA = {
         "description": "Deep RL (PPO) autonomous dispatch, headway optimization, and benchmarking",
         "symbol": "🚆"
     },
+    "Predictive Crowd Safety": {
+        "category": "Simulation & Planning",
+        "description": "Multi-horizon spatial hazard forecasting, micro-density LoS, and counterfactuals",
+        "symbol": "🛡️"
+    },
     "Scenario Simulator": {
         "category": "Simulation & Planning",
         "description": "Contingency stress testing, queue accumulation, and cascade analysis",
@@ -113,6 +118,7 @@ MODULES_BY_CATEGORY = {
     "Simulation & Planning": [
         "Station Digital Twin",
         "Intelligent Train Scheduling",
+        "Predictive Crowd Safety",
         "Scenario Simulator",
         "Predictive Forecasting"
     ],

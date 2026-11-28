@@ -24,6 +24,7 @@ from frontend.pages.model_performance import render_model_performance_page
 from frontend.pages.administration import render_administration_page
 from frontend.pages.digital_twin import render_digital_twin_page
 from frontend.pages.scheduling_page import render_scheduling_page
+from frontend.pages.predictive_safety_page import render_predictive_safety_page
 from frontend.pages.scenario_simulator import render_scenario_simulator_page
 from frontend.pages.operations_copilot import render_operations_copilot_page
 
@@ -72,6 +73,9 @@ elif nav_page == "Station Digital Twin":
 
 elif nav_page == "Intelligent Train Scheduling":
     render_scheduling_page(api_client, user_role=user_role)
+
+elif nav_page == "Predictive Crowd Safety":
+    render_predictive_safety_page(api_client, user_role=user_role)
 
 elif nav_page == "Scenario Simulator":
     render_scenario_simulator_page(api_client, user_role=user_role)

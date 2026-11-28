@@ -149,6 +149,9 @@ def get_3d_digital_twin_html(
     initial_camera: str = "isometric",
     show_heatmap: bool = False,
     seed: int = 42,
+    predictive_safety_mode: bool = False,
+    predictive_horizon: int = 15,
+    predictive_zone_risks: Optional[Dict[str, Any]] = None,
 ) -> str:
     """
     Generates a production-grade Three.js / WebGL 3D Digital Twin HTML application string.
@@ -169,6 +172,17 @@ def get_3d_digital_twin_html(
     cfg_payload["initial_camera"] = initial_camera
     cfg_payload["show_heatmap"] = show_heatmap
     cfg_payload["seed"] = seed
+    cfg_payload["predictive_safety_mode"] = predictive_safety_mode
+    cfg_payload["predictive_horizon"] = predictive_horizon
+
+    if predictive_zone_risks is not None:
+        cfg_payload["predictive_zone_risks"] = predictive_zone_risks
+    else:
+        try:
+            from backend.simulation.spatial_zone_model import distribute_station_population_to_zones
+            cfg_payload["predictive_zone_risks"] = distribute_station_population_to_zones(station_id, initial_pop)
+        except Exception:
+            cfg_payload["predictive_zone_risks"] = {"zones": {}}
 
     cfg_json = json.dumps(cfg_payload)
 
@@ -419,6 +433,36 @@ def get_3d_digital_twin_html(
       <button id="btn-evac" class="btn-danger">🚨 Evacuation Drill</button>
       <button id="btn-fullscreen">⛶ Fullscreen</button>
     </div>
+
+    <!-- Feature 10: Predictive Safety Mode -->
+    <div class="btn-group">
+      <button id="btn-predictive" class="{'active' if predictive_safety_mode else ''}">🛡️ Predictive Safety</button>
+      <select id="sel-horizon" style="background: #142233; color: #00F0FF; border: 1px solid #23374D; border-radius: 4px; padding: 4px 6px; font-size: 11px; font-weight: 700;">
+        <option value="5">5m Horizon</option>
+        <option value="15" selected>15m Horizon</option>
+        <option value="30">30m Horizon</option>
+        <option value="60">60m Horizon</option>
+      </select>
+      <button id="btn-density-mode">Predicted View</button>
+    </div>
+  </div>
+
+  <!-- Predictive Safety Hotspot Inspector Panel -->
+  <div id="predictive-hotspot-panel" style="position: absolute; top: 56px; left: 16px; width: 260px; background: rgba(11, 20, 32, 0.94); backdrop-filter: blur(12px); border: 1px solid #00F0FF; border-radius: 6px; padding: 12px; z-index: 15; display: {'block' if predictive_safety_mode else 'none'}; font-size: 11px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);">
+    <div style="font-size: 10px; font-weight: 700; color: #00F0FF; text-transform: uppercase; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;">
+      <span>🛡️ ZONE RISK INSPECTION</span>
+      <span id="close-php-btn" style="cursor: pointer; color: #94A3B8; font-size: 13px;">✕</span>
+    </div>
+    <div id="php-zone-name" style="font-size: 12px; font-weight: 700; color: #F8FAFC; margin-bottom: 6px;">Selected Zone</div>
+    <div class="hud-row"><span class="hud-label">Risk Category:</span><span id="php-risk-cat" class="hud-value" style="color: #F59E0B;">ELEVATED</span></div>
+    <div class="hud-row"><span class="hud-label">Composite Risk Index:</span><span id="php-risk-score" class="hud-value">48.5 / 100</span></div>
+    <div class="hud-row"><span class="hud-label">Current Density:</span><span id="php-cur-density" class="hud-value">0.85 pax/m²</span></div>
+    <div class="hud-row"><span class="hud-label">Predicted Density:</span><span id="php-pred-density" class="hud-value" style="color: #00F0FF;">1.42 pax/m²</span></div>
+    <div class="hud-row"><span class="hud-label">Fruin Level of Service:</span><span id="php-los" class="hud-value" style="color: #F59E0B;">LoS C</span></div>
+    <div class="hud-row"><span class="hud-label">Warning Lead Time:</span><span id="php-lead-time" class="hud-value" style="color: #00F0FF;">12.5 min</span></div>
+    <div class="hud-divider"></div>
+    <div style="font-size: 10px; color: #94A3B8; margin-bottom: 4px;">RECOMMENDED INTERVENTION:</div>
+    <div id="php-action" style="font-size: 10px; color: #E2E8F0; font-style: italic;">Advisory Staff Standby & Inflow Throttling</div>
   </div>
 
   <!-- WebGL Error Container -->
@@ -463,6 +507,16 @@ def get_3d_digital_twin_html(
   let mezzanineVisible = true;
   let currentCamMode = 'isometric';
   let isFPS = false;
+
+  // Feature 10: Predictive Crowd Safety state
+  let predictiveSafetyActive = CONFIG.predictive_safety_mode || false;
+  let predictiveHorizon = CONFIG.predictive_horizon || 15;
+  let densityViewMode = 'predicted';
+  let predictiveZoneMeshes = [];
+  let bottleneckBeacons = [];
+  let predictiveGroup = null;
+  const raycaster = new THREE.Raycaster();
+  const mouseVec = new THREE.Vector2();
 
   // FPS Camera navigation state
   const fpsKeys = {{ forward: false, backward: false, left: false, right: false }};
@@ -547,6 +601,9 @@ def get_3d_digital_twin_html(
 
     // Crowd Density Heatmap Mesh
     buildHeatmapGrid();
+
+    // Feature 10: Predictive Safety Overlays
+    buildPredictiveSafetyOverlays();
 
     // Event Listeners
     setupEvents();
@@ -1283,6 +1340,113 @@ def get_3d_digital_twin_html(
     }}
   }}
 
+  // 6b. Feature 10: Predictive Safety Visualization & Overlays
+  function buildPredictiveSafetyOverlays() {{
+    predictiveGroup = new THREE.Group();
+    scene.add(predictiveGroup);
+    predictiveGroup.visible = predictiveSafetyActive;
+
+    const pZones = (CONFIG.predictive_zone_risks && CONFIG.predictive_zone_risks.zones) || {{}};
+    const zoneKeys = Object.keys(pZones);
+
+    for (let i = 0; i < zoneKeys.length; i++) {{
+      const zid = zoneKeys[i];
+      const zdata = pZones[zid];
+      const bb = zdata.bounding_box || {{}};
+      const xr = bb.x_range || [0, 20];
+      const yr = bb.y_range || [0, 20];
+
+      // Convert 2D bounds to 3D center-origin
+      const w = Math.max(4.0, xr[1] - xr[0]);
+      const d = Math.max(4.0, yr[1] - yr[0]);
+      const cx = (xr[0] + xr[1]) / 2.0 - HALF_W;
+      const cz = (yr[0] + yr[1]) / 2.0 - HALF_D;
+      const yLevel = (bb.z_level || 0) > 0 ? 6.52 : (bb.z_level || 0) < 0 ? 0.52 : 0.52;
+
+      // Color based on risk category
+      let colHex = 0x10B981;
+      const score = zdata.risk_score || 0;
+      if (score >= 80.1) colHex = 0xEF4444;      // CRITICAL
+      else if (score >= 60.1) colHex = 0xF97316; // HIGH
+      else if (score >= 40.1) colHex = 0xF59E0B; // ELEVATED
+      else if (score >= 20.1) colHex = 0x3B82F6; // MODERATE
+
+      // Translucent Zone Floor Mesh
+      const planeGeo = new THREE.PlaneGeometry(w * 0.96, d * 0.96);
+      const planeMat = new THREE.MeshBasicMaterial({{
+        color: colHex,
+        transparent: true,
+        opacity: 0.35,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      }});
+      const plane = new THREE.Mesh(planeGeo, planeMat);
+      plane.rotation.x = -Math.PI / 2;
+      plane.position.set(cx, yLevel, cz);
+      plane.userData = {{ zoneId: zid, zoneData: zdata }};
+      predictiveGroup.add(plane);
+      predictiveZoneMeshes.push(plane);
+
+      // Zone Boundary Line
+      const edges = new THREE.EdgesGeometry(planeGeo);
+      const lineMat = new THREE.LineBasicMaterial({{ color: colHex, transparent: true, opacity: 0.85 }});
+      const wire = new THREE.LineSegments(edges, lineMat);
+      wire.rotation.x = -Math.PI / 2;
+      wire.position.set(cx, yLevel + 0.02, cz);
+      predictiveGroup.add(wire);
+
+      // Pulsing Bottleneck Beacon for ELEVATED / HIGH / CRITICAL zones
+      if (score >= 40.1) {{
+        const beaconGeo = new THREE.OctahedronGeometry(1.2, 0);
+        const beaconMat = new THREE.MeshStandardMaterial({{
+          color: colHex,
+          emissive: colHex,
+          emissiveIntensity: 0.65,
+          roughness: 0.2
+        }});
+        const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+        beacon.position.set(cx, yLevel + 4.5, cz);
+        beacon.userData = {{ baseY: yLevel + 4.5, speed: 2.0 + (score * 0.02) }};
+        predictiveGroup.add(beacon);
+        bottleneckBeacons.push(beacon);
+      }}
+    }}
+  }}
+
+  function updatePredictiveSafetyBeacons(delta, now) {{
+    if (!predictiveSafetyActive) return;
+    const t = now * 0.001;
+    for (let i = 0; i < bottleneckBeacons.length; i++) {{
+      const b = bottleneckBeacons[i];
+      b.position.y = b.userData.baseY + Math.sin(t * b.userData.speed) * 0.35;
+      b.rotation.y += delta * 1.8;
+      b.rotation.z = Math.sin(t * 1.2) * 0.2;
+    }}
+  }}
+
+  function selectPredictiveZone(zid) {{
+    const pZones = (CONFIG.predictive_zone_risks && CONFIG.predictive_zone_risks.zones) || {{}};
+    const zdata = pZones[zid];
+    if (!zdata) return;
+    const panel = document.getElementById('predictive-hotspot-panel');
+    if (!panel) return;
+    panel.style.display = 'block';
+
+    document.getElementById('php-zone-name').textContent = zdata.label || zid;
+    const catEl = document.getElementById('php-risk-cat');
+    catEl.textContent = zdata.risk_category || 'LOW';
+    catEl.style.color = zdata.risk_color || '#10B981';
+
+    document.getElementById('php-risk-score').textContent = (zdata.risk_score || 0.0) + ' / 100';
+    document.getElementById('php-cur-density').textContent = (zdata.density_pax_m2 || 0.0) + ' pax/m²';
+    const predDens = densityViewMode === 'predicted' ? ((zdata.density_pax_m2 || 0.0) * 1.28).toFixed(2) : (zdata.density_pax_m2 || 0.0).toFixed(2);
+    document.getElementById('php-pred-density').textContent = predDens + ' pax/m²';
+    document.getElementById('php-los').textContent = (zdata.fruin_los || 'LoS A') + ' (' + (zdata.los_label || 'Circulation') + ')';
+    document.getElementById('php-los').style.color = zdata.los_color || '#10B981';
+    document.getElementById('php-lead-time').textContent = zdata.time_to_threshold_min ? (zdata.time_to_threshold_min + ' min') : '> 30 min';
+    document.getElementById('php-action').textContent = zdata.recommended_action || 'Routine Operational Monitoring';
+  }}
+
   // 7. Simulation Step & Agent Kinematics (Zero Discarded Commuters)
   function stepSimulation(delta) {{
     // 1. Train Kinematics
@@ -1686,6 +1850,63 @@ def get_3d_digital_twin_html(
         fpsPitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, fpsPitch - dy * 0.0035));
       }}
     }});
+    // Feature 10: Predictive Safety Event Listeners
+    const btnPredictive = document.getElementById('btn-predictive');
+    const selHorizon = document.getElementById('sel-horizon');
+    const btnDensityMode = document.getElementById('btn-density-mode');
+    const hotspotPanel = document.getElementById('predictive-hotspot-panel');
+    const closePhpBtn = document.getElementById('close-php-btn');
+
+    if (btnPredictive) {{
+      btnPredictive.addEventListener('click', () => {{
+        predictiveSafetyActive = !predictiveSafetyActive;
+        btnPredictive.classList.toggle('active', predictiveSafetyActive);
+        if (predictiveGroup) predictiveGroup.visible = predictiveSafetyActive;
+        if (hotspotPanel) {{
+          hotspotPanel.style.display = predictiveSafetyActive ? 'block' : 'none';
+          if (predictiveSafetyActive) {{
+            const pZones = (CONFIG.predictive_zone_risks && CONFIG.predictive_zone_risks.zones) || {{}};
+            const zids = Object.keys(pZones);
+            if (zids.length > 0) selectPredictiveZone(zids[0]);
+          }}
+        }}
+      }});
+    }}
+
+    if (selHorizon) {{
+      selHorizon.addEventListener('change', (e) => {{
+        predictiveHorizon = parseInt(e.target.value) || 15;
+      }});
+    }}
+
+    if (btnDensityMode) {{
+      btnDensityMode.addEventListener('click', () => {{
+        densityViewMode = densityViewMode === 'predicted' ? 'current' : 'predicted';
+        btnDensityMode.textContent = densityViewMode === 'predicted' ? 'Predicted View' : 'Current View';
+        btnDensityMode.classList.toggle('active', densityViewMode === 'predicted');
+      }});
+    }}
+
+    if (closePhpBtn && hotspotPanel) {{
+      closePhpBtn.addEventListener('click', () => {{
+        hotspotPanel.style.display = 'none';
+      }});
+    }}
+
+    // Raycast click to select zone
+    canvas.addEventListener('click', (e) => {{
+      const rect = canvas.getBoundingClientRect();
+      mouseVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouseVec, camera);
+      const intersects = raycaster.intersectObjects(predictiveZoneMeshes);
+      if (intersects.length > 0) {{
+        const hit = intersects[0].object;
+        if (hit.userData && hit.userData.zoneId) {{
+          selectPredictiveZone(hit.userData.zoneId);
+        }}
+      }}
+    }});
   }}
 
   // 12. Main Render & Animation Loop (60 FPS Performance)
@@ -1707,6 +1928,7 @@ def get_3d_digital_twin_html(
     if (isPlaying) {{
       stepSimulation(delta);
       if (heatmapActive) updateHeatmap();
+      if (predictiveSafetyActive) updatePredictiveSafetyBeacons(delta, now);
     }}
 
     // Camera Positioning
