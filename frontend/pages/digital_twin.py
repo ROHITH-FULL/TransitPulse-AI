@@ -88,7 +88,7 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
 
     # Top Control Bar
     st.markdown('<div class="tp-section">', unsafe_allow_html=True)
-    c_stn, c_mode, c_speed = st.columns([1.6, 1.2, 1.0])
+    c_stn, c_mode, c_sched, c_speed = st.columns([1.5, 1.1, 1.2, 0.8])
 
     with c_stn:
         chosen_display_name = st.selectbox("Monitored Transit Facility Architecture:", all_names, index=default_idx)
@@ -99,6 +99,12 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
         sim_mode = st.selectbox(
             "Operating Regime:",
             ["Standard Commute (Nominal)", "Commute Surge Peak", "Emergency Evacuation Drill"]
+        )
+
+    with c_sched:
+        sched_policy_mode = st.selectbox(
+            "Train Dispatch Policy:",
+            ["Fixed Headway (Default)", "Rule-Based Adaptive", "AI-Assisted (PPO Agent)"]
         )
 
     with c_speed:
@@ -119,6 +125,33 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
             if st.button("Apply Forecast Surge", use_container_width=True):
                 st.session_state[f"twin_sim_{sid}"] = StationDigitalTwinSimulation(station_id=sid, station_capacity=capacity)
                 st.success(f"Loaded +30m XGBoost forecast telemetry for {sid} (Timestamp: {datetime.now(timezone.utc).strftime('%H:%M:%S UTC')}). Provenance: artifacts/forecaster_xgb_horizons.joblib")
+
+    # Dynamic Scheduling Synchronization
+    policy_key = "ppo" if "PPO" in sched_policy_mode else ("rule_based" if "Rule" in sched_policy_mode else "fixed")
+    sched_state = {}
+    recommended_headway = 40
+    sched_action_label = "Maintain Headway"
+
+    if hasattr(api_client, "execute_scheduling_step"):
+        try:
+            sched_step = api_client.execute_scheduling_step(
+                station_id=sid,
+                scenario="morning_peak" if "Surge" in sim_mode else "normal",
+                policy=policy_key
+            )
+            sched_state = sched_step.get("state", {})
+            recommended_headway = sched_state.get("headway_p1_sec", 40)
+            sched_action_label = sched_step.get("action_label", "Maintain Headway")
+        except Exception:
+            pass
+
+    if sched_policy_mode != "Fixed Headway (Default)":
+        st.markdown(f"""
+            <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 6px; padding: 7px 14px; margin-bottom: 12px; font-size: 11.5px; color: #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
+                <div><span style="color: #10B981; font-weight: 700;">🚆 Active Dispatch Optimization ({sched_policy_mode}):</span> {sched_action_label} · Recommended Headway: <b style="color: #38BDF8;">{recommended_headway}s</b></div>
+                <div style="color: #94A3B8; font-family: monospace;">State: {sched_state.get('last_action_status', 'APPLIED')} · Reserve Fleet: {sched_state.get('reserve_trains_available', 3)} avail</div>
+            </div>
+        """, unsafe_allow_html=True)
 
     twin = get_or_create_twin(sid, capacity)
 
@@ -251,7 +284,7 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
                 station_name=arch_info.get("name", sid),
                 station_type=arch_info.get("type", "Rapid Transit Station"),
                 initial_pop=canvas_pop,
-                headway_sec=28 if "Surge" in sim_mode else 40,
+                headway_sec=int(recommended_headway) if sched_policy_mode != "Fixed Headway (Default)" else (28 if "Surge" in sim_mode else 40),
                 initial_speed=speed_num,
                 auto_evacuate=("Evacuation" in sim_mode),
             )

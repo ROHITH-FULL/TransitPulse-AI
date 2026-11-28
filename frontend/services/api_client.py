@@ -471,3 +471,94 @@ class TransitPulseAPIClient:
         stations = self.get_stations() or []
         occ_map = {s["station_id"]: float(s.get("current_occupancy_pct", 50.0) or 50.0) for s in stations}
         return optimizer.find_route(origin, destination, routing_preference=preference, occupancies=occ_map)
+
+    # --- 10. Intelligent Train Scheduling (RL) ---
+    def get_scheduling_metadata(self) -> Dict[str, Any]:
+        """Fetches operational scheduling metadata, bounds, and scenario configurations."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/scheduling/metadata", timeout=2.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.routes.scheduling import get_scheduling_metadata
+        return get_scheduling_metadata()
+
+    def execute_scheduling_step(
+        self,
+        station_id: str = "STN_001",
+        scenario: str = "normal",
+        policy: str = "ppo",
+        custom_action: Optional[int] = None,
+        seed: int = 42
+    ) -> Dict[str, Any]:
+        """Executes one simulation step via API or direct simulation engine."""
+        payload = {
+            "station_id": station_id,
+            "scenario": scenario,
+            "policy": policy,
+            "custom_action": custom_action,
+            "seed": seed
+        }
+        if self._check_backend():
+            try:
+                r = requests.post(f"{self.base_url}/scheduling/step", json=payload, timeout=3.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.routes.scheduling import execute_scheduling_step, SchedulingStepRequest
+        req = SchedulingStepRequest(**payload)
+        return execute_scheduling_step(req=req, current_user=None)
+
+    def simulate_scheduling_episode(
+        self,
+        station_id: str = "STN_001",
+        scenario: str = "normal",
+        policy: str = "ppo",
+        max_steps: int = 120,
+        seed: int = 42
+    ) -> Dict[str, Any]:
+        """Executes full episode trajectory simulation."""
+        payload = {
+            "station_id": station_id,
+            "scenario": scenario,
+            "policy": policy,
+            "max_steps": max_steps,
+            "seed": seed
+        }
+        if self._check_backend():
+            try:
+                r = requests.post(f"{self.base_url}/scheduling/simulate-episode", json=payload, timeout=8.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.routes.scheduling import simulate_full_episode, EpisodeSimulationRequest
+        req = EpisodeSimulationRequest(**payload)
+        return simulate_full_episode(req=req, current_user=None)
+
+    def get_scheduling_benchmark(self) -> Dict[str, Any]:
+        """Fetches empirical multi-policy benchmark results."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/scheduling/benchmark", timeout=3.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.routes.scheduling import get_benchmark_results
+        return get_benchmark_results()
+
+    def get_scheduling_training_metrics(self) -> Dict[str, Any]:
+        """Fetches PPO training convergence curve and hyperparameters."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/scheduling/training-metrics", timeout=2.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.routes.scheduling import get_training_metrics
+        return get_training_metrics()

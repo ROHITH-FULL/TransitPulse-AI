@@ -48,6 +48,11 @@ PAGE_METADATA = {
         "description": "2D microscopic kinematics, Fruin LoS heatmaps, and evacuation drill",
         "symbol": "❖"
     },
+    "Intelligent Train Scheduling": {
+        "category": "Simulation & Planning",
+        "description": "Deep RL (PPO) autonomous dispatch, headway optimization, and benchmarking",
+        "symbol": "🚆"
+    },
     "Scenario Simulator": {
         "category": "Simulation & Planning",
         "description": "Contingency stress testing, queue accumulation, and cascade analysis",
@@ -107,6 +112,7 @@ MODULES_BY_CATEGORY = {
     ],
     "Simulation & Planning": [
         "Station Digital Twin",
+        "Intelligent Train Scheduling",
         "Scenario Simulator",
         "Predictive Forecasting"
     ],
