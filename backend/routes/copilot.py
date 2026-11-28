@@ -19,6 +19,7 @@ router = APIRouter(prefix="/copilot", tags=["Operations Copilot"])
 
 class CopilotQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=500)
+    context: Optional[Dict[str, Any]] = None
     role_override: Optional[str] = None
 
 
@@ -29,11 +30,18 @@ def query_operations_copilot(
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """Executes a grounded analytical query against live telemetry, ML, SHAP, and simulations."""
-    effective_role = current_user.role if current_user else (req.role_override or "operator")
+    if current_user:
+        effective_role = current_user.role
+    else:
+        # Non-authenticated callers cannot claim admin privileges
+        requested = (req.role_override or "operator").lower()
+        effective_role = "operator" if requested in ["operator", "viewer", "commuter"] else "viewer"
+
     return copilot_engine.execute_query(
         query=req.query,
         db_session=db,
         user_role=effective_role,
+        context=req.context,
     )
 
 

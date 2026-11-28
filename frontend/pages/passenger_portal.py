@@ -28,7 +28,7 @@ def render_passenger_portal_page(api_client, user_role: str = "commuter"):
     # Disclaimers and Live Network Banner
     st.markdown(
         '<div style="display: flex; justify-content: space-between; align-items: center; background: #0F1722; border: 1px solid #1E2C3D; border-radius: 6px; padding: 7px 14px; margin-bottom: 14px; font-size: 11px;">'
-        f'<div style="display: flex; align-items: center; gap: 8px;">{render_data_provenance_badge("sensor")}<span style="color: #8DA5C0;">Live Platform Crowding Feed · Continuous Telemetry Refreshed Every 15s</span></div>'
+        f'<div style="display: flex; align-items: center; gap: 8px;">{render_data_provenance_badge("sensor")}<span style="color: #8DA5C0;">Synthetic Metropolitan Transit Network · Live Crowding Telemetry Refreshed Every 15s</span></div>'
         '<div style="color: #10B981; font-weight: 600; font-family: monospace;">● ALL 3 TRANSIT LINES IN SERVICE</div>'
         '</div>',
         unsafe_allow_html=True
@@ -59,6 +59,26 @@ def render_passenger_portal_page(api_client, user_role: str = "commuter"):
         pref_key = "fastest" if "Fastest" in pref_label else ("least_crowded" if "Least" in pref_label else "balanced")
 
     st.markdown('</div>', unsafe_allow_html=True)
+
+    # Strategy Convergence & Carbon Methodology Explanations
+    st.markdown(
+        """
+        <div style="background: #0E1724; border: 1px solid #1E2C3D; border-radius: 6px; padding: 14px 18px; margin-top: 14px; font-size: 11.5px; color: #8DA5C0;">
+            <div style="margin-bottom: 8px;">
+                <strong style="color: #00A3FF;">Multi-Objective Routing Strategy Behavior:</strong><br/>
+                The current synthetic transit network operates as a hub-and-spoke corridor interconnected through Central Interchange (STN_001). 
+                For journeys with a single viable topological path, all three strategies (<strong>Fastest</strong>, <strong>Least Crowded</strong>, and <strong>Balanced</strong>) 
+                recommend the same physical track sequence while computing strategy-specific cost penalties, congestion weighting, and dwell times.
+            </div>
+            <div style="border-top: 1px solid #1B293A; padding-top: 8px;">
+                <strong style="color: #10B981;">Comfort Score & Carbon Savings Assumptions:</strong><br/>
+                • <strong>Crowd Comfort Index (0–100):</strong> Evaluated from inverted passenger densities across traversed platforms, interchange penalties, and Fruin Level-of-Service grades.<br/>
+                • <strong>Carbon Offset Model:</strong> Calibrated at <strong>142 g CO₂ saved per commuter-kilometer</strong> relative to standard single-occupant private vehicle travel.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     # Calculate Route
     route_res = api_client.plan_commuter_route(origin_id, dest_id, preference=pref_key)
@@ -151,3 +171,23 @@ def render_passenger_portal_page(api_client, user_role: str = "commuter"):
             )
 
     st.markdown('</div>', unsafe_allow_html=True)
+
+    # Strategy Convergence & Carbon Methodology Explanations
+    st.markdown(
+        """
+        <div style="background: #0E1724; border: 1px solid #1E2C3D; border-radius: 6px; padding: 14px 18px; margin-top: 14px; font-size: 11.5px; color: #8DA5C0;">
+            <div style="margin-bottom: 8px;">
+                <strong style="color: #00A3FF;">Multi-Objective Routing Strategy Behavior:</strong><br/>
+                The current synthetic transit network operates as a hub-and-spoke corridor interconnected through Central Interchange (STN_001). 
+                For journeys with a single viable topological path, all three strategies (<strong>Fastest</strong>, <strong>Least Crowded</strong>, and <strong>Balanced</strong>) 
+                recommend the same physical track sequence while computing strategy-specific cost penalties, congestion weighting, and dwell times.
+            </div>
+            <div style="border-top: 1px solid #1B293A; padding-top: 8px;">
+                <strong style="color: #10B981;">Comfort Score & Carbon Savings Assumptions:</strong><br/>
+                • <strong>Crowd Comfort Index (0–100):</strong> Evaluated from inverted passenger densities across traversed platforms, interchange penalties, and Fruin Level-of-Service grades.<br/>
+                • <strong>Carbon Offset Model:</strong> Calibrated at <strong>142 g CO₂ saved per commuter-kilometer</strong> relative to standard single-occupant private vehicle travel.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )

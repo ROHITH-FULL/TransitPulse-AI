@@ -48,7 +48,12 @@ def render_vision_detection_page():
     with c_src:
         source_type = st.radio(
             "Video / Ingestion Source:",
-            ["Benchmark Concourse Video Stream (Calibrated Demo)", "Upload Station Video / Image", "Live Terminal Camera (WebRTC)"],
+            [
+                "Benchmark Concourse Video Stream (Calibrated Simulation Demo)",
+                "Realistic Transit Station CCTV Sample (Photo Demo)",
+                "Upload Station Video / Image",
+                "Live Terminal Camera (WebRTC)"
+            ],
             horizontal=True
         )
     with c_conf:
@@ -75,17 +80,22 @@ def render_vision_detection_page():
     if "Benchmark Concourse" in source_type:
         st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
         st.markdown("### Benchmark Concourse CCTV Stream")
-        st.caption("Compares raw source concourse frames side-by-side against multi-object bounding boxes, ROI queue enclosure, and trajectory vectors.")
+        st.caption("Evaluates multi-object persistent tracking, virtual tripwires, and ROI queue accumulation using the calibrated synthetic ground-truth engine.")
 
-        col_btn, col_badge = st.columns([1, 2])
+        col_btn, col_badge = st.columns([1.2, 1.8])
         with col_btn:
             run_demo = st.button("Run Concourse Vision Pipeline", type="primary", use_container_width=True)
         with col_badge:
-            st.write("")
-            st.markdown(f"<div style='margin-top: 4px;'>{render_data_provenance_badge('synthetic')}</div>", unsafe_allow_html=True)
+            st.markdown(
+                "<div style='background:#101B2B; border:1px solid #1E2C3D; border-left:3px solid #10B981; border-radius:4px; padding:6px 12px; font-size:11px; color:#A0B3C6;'>"
+                "<strong>ACTIVE ENGINE:</strong> <span style='color:#10B981; font-family:monospace;'>SYNTHETIC SIMULATION GROUND-TRUTH TRACKER</span><br/>"
+                "Ground-truth kinematic commuter tracking avoiding neural texture false-negatives on synthetic geometry."
+                "</div>",
+                unsafe_allow_html=True
+            )
 
         if run_demo:
-            with st.spinner("Processing CCTV frames with ROI queue tracker..."):
+            with st.spinner("Processing CCTV frames with ground-truth tracker..."):
                 demo_path = "data/samples/demo_passenger_stream.mp4"
                 if not os.path.exists(demo_path):
                     demo_path = VideoProcessor.generate_demo_video()
@@ -95,10 +105,11 @@ def render_vision_detection_page():
                     video_path=demo_path,
                     output_path=out_path,
                     max_frames=45,
-                    frame_skip=frame_skip
+                    frame_skip=frame_skip,
+                    is_synthetic=True,
                 )
 
-            st.success("CCTV stream processing completed.")
+            st.success(f"CCTV stream evaluation completed. Engine: {report.get('detection_engine', 'GROUND-TRUTH TRACKER')}")
 
             m1, m2, m3, m4, m5, m6 = st.columns(6)
             with m1:
@@ -120,7 +131,7 @@ def render_vision_detection_page():
             ret, frame = cap.read()
             cap.release()
             if ret:
-                annotated_frame, frame_stats = processor.process_image(frame)
+                annotated_frame, frame_stats = processor.process_image(frame, is_synthetic=True)
                 c_orig, c_proc = st.columns(2)
                 with c_orig:
                     st.image(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), caption="Original Raw Concourse Frame", use_container_width=True)
@@ -131,6 +142,45 @@ def render_vision_detection_page():
                 if traj:
                     st.markdown("#### Active Trajectory Vectors")
                     st.dataframe(pd.DataFrame(traj), use_container_width=True, hide_index=True)
+
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    elif "Realistic Transit" in source_type:
+        st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
+        st.markdown("### Realistic Transit Station CCTV Sample (Photo Demo)")
+        st.caption("Demonstrates genuine neural passenger detection using YOLOv8 with OpenCV HOG fallback on photographic station imagery.")
+
+        col_btn, col_badge = st.columns([1.2, 1.8])
+        with col_btn:
+            run_photo = st.button("Run Neural Detection on Station Sample", type="primary", use_container_width=True)
+        with col_badge:
+            st.markdown(
+                "<div style='background:#101B2B; border:1px solid #1E2C3D; border-left:3px solid #00A3FF; border-radius:4px; padding:6px 12px; font-size:11px; color:#A0B3C6;'>"
+                "<strong>ACTIVE ENGINE:</strong> <span style='color:#00A3FF; font-family:monospace;'>YOLOV8 / OPENCV HOG NEURAL DETECTOR</span><br/>"
+                "Genuine neural object detection pipeline executing on realistic CCTV concourse imagery."
+                "</div>",
+                unsafe_allow_html=True
+            )
+
+        sample_path = "data/samples/realistic_transit_sample.jpg"
+        if not os.path.exists(sample_path):
+            sample_path = VideoProcessor.generate_demo_video()
+
+        img = cv2.imread(sample_path)
+        if img is not None:
+            if run_photo:
+                with st.spinner("Executing neural passenger detection..."):
+                    annotated_img, stats = processor.process_image(img, is_synthetic=False)
+
+                c_orig, c_proc = st.columns(2)
+                with c_orig:
+                    st.image(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), caption="Original Station Concourse Frame", use_container_width=True)
+                with c_proc:
+                    st.image(cv2.cvtColor(annotated_img, cv2.COLOR_BGR2RGB), caption=f"Neural Detections: {stats['visible_count']} Detected | ROI: {stats.get('roi_occupancy_count', 0)}", use_container_width=True)
+
+                st.markdown(f"**Inference Latency:** `{stats['latency_ms']} ms` · **Detection Engine:** `{stats.get('detection_engine', 'NEURAL')}` · **Risk Level:** `{stats['risk_status']}`")
+            else:
+                st.image(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), caption="Station CCTV Concourse Sample Frame", use_container_width=True)
 
         st.markdown("</div>", unsafe_allow_html=True)
 

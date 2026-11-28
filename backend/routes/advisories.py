@@ -53,6 +53,12 @@ def action_advisory(
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """Human-in-the-Loop review: Approve or reject an advisory."""
+    if current_user and current_user.role == "viewer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Viewer role is strictly read-only and cannot approve or reject operational advisories."
+        )
+
     operator = current_user.username if current_user else "operator"
     if req.action.lower() == "approve":
         result = decision_engine.approve_advisory(advisory_id, operator_username=operator)

@@ -19,7 +19,7 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 @router.post("/upload", response_model=DetectionSessionResponse)
-async def upload_detection_media(
+def upload_detection_media(
     file: UploadFile = File(...),
     source_type: str = Form("video"),
     db: Session = Depends(get_db)
@@ -46,7 +46,7 @@ async def upload_detection_media(
     max_size = 50 * 1024 * 1024  # 50MB
     size = 0
     with open(save_path, "wb") as f_out:
-        while chunk := await file.read(1024 * 1024):
+        while chunk := file.file.read(1024 * 1024):
             size += len(chunk)
             if size > max_size:
                 f_out.close()

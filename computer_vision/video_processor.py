@@ -44,7 +44,7 @@ class VideoProcessor:
         self.counting_line_ratio = counting_line_ratio
         self.roi_box_ratios = roi_box_ratios
 
-    def process_image(self, image: np.ndarray) -> Tuple[np.ndarray, Dict[str, Any]]:
+    def process_image(self, image: np.ndarray, is_synthetic: bool = False) -> Tuple[np.ndarray, Dict[str, Any]]:
         """
         Processes a single still image.
 
@@ -55,7 +55,7 @@ class VideoProcessor:
         h, w = image.shape[:2]
         self.counter.set_line_position(h, self.counting_line_ratio)
 
-        detections = self.detector.detect(image)
+        detections = self.detector.detect(image, is_synthetic=is_synthetic)
         tracks = self.tracker.update(detections)
         self.counter.evaluate_line_crossing(tracks)
         density_info = self.counter.calculate_density(tracks, (h, w), self.design_capacity)
@@ -81,6 +81,9 @@ class VideoProcessor:
             for tid, tr in tracks.items()
         ]
 
+        active_backend = "synthetic_sim_tracker" if is_synthetic else self.detector.backend
+        active_engine = "SYNTHETIC SIMULATION CENTROID TRACKER" if is_synthetic else f"YOLOv8 NEURAL DETECTOR ({self.detector.backend.upper()})"
+
         stats = {
             "visible_count": len(tracks),
             "total_unique": self.tracker.total_unique_passengers,
@@ -94,7 +97,8 @@ class VideoProcessor:
             "trajectory_vectors": trajectory_vectors,
             "latency_ms": latency_ms,
             "detections": len(detections),
-            "backend": self.detector.backend
+            "backend": active_backend,
+            "detection_engine": active_engine,
         }
         return annotated, stats
 
@@ -103,7 +107,8 @@ class VideoProcessor:
         video_path: str,
         output_path: Optional[str] = None,
         max_frames: int = 300,
-        frame_skip: int = 2
+        frame_skip: int = 2,
+        is_synthetic: bool = False,
     ) -> Dict[str, Any]:
         """
         Processes a video file and records statistics.
@@ -143,7 +148,7 @@ class VideoProcessor:
                 continue
 
             t_frame = time.time()
-            detections = self.detector.detect(frame)
+            detections = self.detector.detect(frame, is_synthetic=is_synthetic)
             tracks = self.tracker.update(detections)
             self.counter.evaluate_line_crossing(tracks)
             density_info = self.counter.calculate_density(tracks, (h, w), self.design_capacity)
@@ -165,6 +170,9 @@ class VideoProcessor:
         total_time = max(0.001, time.time() - t_start)
         avg_fps = round(processed_count / total_time, 1)
 
+        active_backend = "synthetic_sim_tracker" if is_synthetic else self.detector.backend
+        active_engine = "SYNTHETIC SIMULATION GROUND-TRUTH TRACKER" if is_synthetic else f"YOLOv8 NEURAL DETECTOR ({self.detector.backend.upper()})"
+
         return {
             "frames_processed": processed_count,
             "total_video_frames": total_in_frames,
@@ -177,7 +185,8 @@ class VideoProcessor:
             "net_flow": self.counter.in_count - self.counter.out_count,
             "roi_occupancy_count": roi_info["roi_occupancy_count"] if processed_count > 0 else 0,
             "queue_dwell_count": roi_info["queue_dwell_count"] if processed_count > 0 else 0,
-            "detection_backend": self.detector.backend,
+            "detection_backend": active_backend,
+            "detection_engine": active_engine,
             "output_video_path": output_path
         }
 

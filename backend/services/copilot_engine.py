@@ -8,7 +8,7 @@ intelligent decision engine playbooks, and scenario simulations.
 import os
 import re
 import json
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, timezone
 import pandas as pd
 
@@ -50,13 +50,127 @@ class TransitPulseCopilotEngine:
         except Exception:
             self.anomaly_detector = None
 
+    def _check_stale_telemetry(self, timestamp_val: Any) -> Tuple[bool, str]:
+        """Checks if telemetry timestamp is older than 30 minutes."""
+        if not timestamp_val:
+            return False, ""
+        try:
+            if isinstance(timestamp_val, str):
+                ts = datetime.fromisoformat(timestamp_val.replace("Z", "+00:00"))
+            elif isinstance(timestamp_val, datetime):
+                ts = timestamp_val
+            else:
+                return False, ""
+            
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+            now = datetime.now(timezone.utc)
+            age_min = (now - ts).total_seconds() / 60.0
+            if age_min > 30.0:
+                return True, f"⚠️ **Telemetry Notice:** Latest reading snapshot recorded at `{ts.strftime('%Y-%m-%d %H:%M:%S UTC')}` ({int(age_min)} minutes ago). Telemetry stream may be lagging or historical playback."
+        except Exception:
+            pass
+        return False, ""
+
+    def _extract_station_id(self, text: Any, context: Optional[Dict[str, Any]] = None) -> str:
+        text_str = str(text) if not isinstance(text, str) else text
+        m = re.search(r"stn[_\s-]?00([1-6])", text_str, re.IGNORECASE)
+        if m:
+            return f"STN_00{m.group(1)}"
+
+        name_map = {
+            "central": "STN_001",
+            "interchange": "STN_001",
+            "tech": "STN_002",
+            "university": "STN_003",
+            "market": "STN_004",
+            "riverfront": "STN_005",
+            "river": "STN_005",
+            "airport": "STN_006",
+            "terminal": "STN_006",
+        }
+        text_lower = text_str.lower()
+        for k, v in name_map.items():
+            if k in text_lower:
+                return v
+
+        # Contextual fallback if query is a follow-up ("what about it?", "explain it")
+        if context and isinstance(context, dict):
+            last_sid = context.get("last_station_id")
+            if last_sid and last_sid in STATION_ARCHITECTURES:
+                return last_sid
+
+        return "STN_001"
+
+    def _extract_horizon(self, text: str, context: Optional[Dict[str, Any]] = None) -> int:
+        for h in (90, 60, 45, 30, 15):
+            if str(h) in text:
+                return h
+        if "hour" in text:
+            return 60
+        if context and isinstance(context, dict):
+            last_h = context.get("last_horizon")
+            if isinstance(last_h, int) and last_h in (15, 30, 45, 60, 90):
+                return last_h
+        return 30
+
+    def _detect_intents(self, q: str) -> List[str]:
+        """Detects all operational intents in a user query."""
+        intents = []
+        is_shap_expl = any(k in q for k in ["shap", "explain", "why", "driver", "feature impact", "attribution"])
+        has_conjunction = any(conj in q for conj in [" and ", " & ", " also ", " as well as ", " plus "])
+
+        # Multi-station comparison or forecast
+        if any(k in q for k in ["busiest", "most crowded", "highest occupancy", "peak load", "max crowd"]):
+            intents.append("BUSIEST_STATION")
+
+        # Network-wide forecast or station predicted to become overcrowded
+        if any(k in q for k in ["which station will become", "predicted to become", "station predicted", "will become overcrowded", "most crowded in", "overcrowded in", "overcrowded within", "rank stations by forecast"]):
+            intents.append("NETWORK_FORECAST")
+        elif any(k in q for k in ["forecast", "predict", "in 15", "in 30", "in 45", "in 60", "in 90", "future crowd", "will it be crowded"]):
+            # If query is asking to explain the forecast (e.g. "explain forecast with shap") without a conjunction,
+            # attribute it directly to SHAP_EXPLANATION rather than creating a composite intent.
+            if not is_shap_expl or has_conjunction:
+                intents.append("STATION_FORECAST")
+
+        if is_shap_expl:
+            intents.append("SHAP_EXPLANATION")
+
+        if any(k in q for k in ["anomaly", "anomalies", "unusual", "spike", "outlier", "irregular"]):
+            intents.append("ANOMALY_RANKING")
+
+        if any(k in q for k in ["scenario", "what if", "rain", "festival", "delay", "closure", "diversion", "simulate"]):
+            intents.append("SCENARIO_SIMULATION")
+
+        if any(k in q for k in ["model", "xgboost", "random forest", "performance", "mae", "rmse", "r2", "accuracy", "benchmark", "conformal"]):
+            intents.append("MODEL_BENCHMARK")
+
+        if any(k in q for k in ["incident", "advisory", "advisories", "marshal", "gate reversal", "action", "recommend", "alert"]):
+            intents.append("INCIDENTS_ADVISORIES")
+
+        if any(k in q for k in ["architecture", "gates", "turnstiles", "escalator", "platform count", "layout", "tracks"]):
+            intents.append("STATION_ARCHITECTURE")
+
+        if any(k in q for k in ["evacuat", "egress", "clearance time", "nfpa 130", "emergency exit"]):
+            intents.append("EVACUATION_ESTIMATE")
+
+        if any(k in q for k in ["network", "overview", "total passenger", "system status", "health", "all station"]):
+            if "BUSIEST_STATION" not in intents and "NETWORK_FORECAST" not in intents:
+                intents.append("NETWORK_OVERVIEW")
+
+        if any(k in q for k in ["help", "what can you do", "commands", "menu"]):
+            intents.append("HELP")
+
+        return intents
+
     def execute_query(
         self,
         query: Any,
         db_session=None,
         user_role: str = "operator",
+        context: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Classifies user intent and executes deterministic grounded retrieval."""
+        """Classifies user intent and executes deterministic grounded retrieval with multi-intent support."""
         if not isinstance(query, str):
             raw_query = "What is the network overview?"
         else:
@@ -91,85 +205,46 @@ class TransitPulseCopilotEngine:
             should_close_db = True
 
         try:
-            # 1. SHAP Explainability intent
-            if any(k in q for k in ["shap", "explain", "why", "driver", "feature impact", "attribution"]):
-                return self._handle_shap_explanation(q, db_session)
+            detected_intents = self._detect_intents(q)
 
-            # 2. Busiest station intent
-            elif any(k in q for k in ["busiest", "most crowded", "highest occupancy", "peak load", "max crowd"]):
+            # Check if this is a composite / multi-intent question
+            # e.g. Busiest station + Forecast (or Network Forecast)
+            if len(detected_intents) >= 2:
+                return self._handle_multi_intent(raw_query, detected_intents, db_session, user_role, context)
+
+            # Single Intent Dispatch
+            primary_intent = detected_intents[0] if detected_intents else "GENERAL"
+
+            if primary_intent == "SHAP_EXPLANATION":
+                return self._handle_shap_explanation(q, db_session, context=context)
+            elif primary_intent == "BUSIEST_STATION":
                 return self._handle_busiest_station(q, db_session)
-
-            # 3. Station forecast / future crowd
-            elif any(k in q for k in ["forecast", "predict", "in 15", "in 30", "in 45", "in 60", "in 90", "future crowd", "will it be crowded"]):
-                return self._handle_station_forecast(q, db_session)
-
-            # 4. Anomaly detection / unusual spikes
-            elif any(k in q for k in ["anomaly", "anomalies", "unusual", "spike", "outlier", "irregular"]):
+            elif primary_intent == "NETWORK_FORECAST":
+                horizon_m = self._extract_horizon(q, context=context)
+                return self._handle_comparative_forecast(raw_query, db_session, horizon_m=horizon_m)
+            elif primary_intent == "STATION_FORECAST":
+                return self._handle_station_forecast(q, db_session, context=context)
+            elif primary_intent == "ANOMALY_RANKING":
                 return self._handle_anomaly_ranking(q, db_session)
-
-            # 5. What-if scenario simulation
-            elif any(k in q for k in ["scenario", "what if", "rain", "festival", "delay", "closure", "diversion", "simulate"]):
-                return self._handle_scenario_simulation(q, db_session)
-
-            # 6. Model comparison / benchmark
-            elif any(k in q for k in ["model", "xgboost", "random forest", "performance", "mae", "rmse", "r2", "accuracy", "benchmark", "conformal"]):
+            elif primary_intent == "SCENARIO_SIMULATION":
+                return self._handle_scenario_simulation(q, db_session, context=context)
+            elif primary_intent == "MODEL_BENCHMARK":
                 return self._handle_model_benchmark(q, db_session)
-
-            # 7. Incidents & Advisories
-            elif any(k in q for k in ["incident", "advisory", "advisories", "marshal", "gate reversal", "action", "recommend", "alert"]):
-                return self._handle_incidents_advisories(q, db_session, user_role=user_role)
-
-            # 8. Station architecture & facilities
-            elif any(k in q for k in ["architecture", "gates", "turnstiles", "escalator", "platform count", "layout", "tracks"]):
-                return self._handle_station_architecture(q, db_session)
-
-            # 9. Evacuation drill / NFPA 130
-            elif any(k in q for k in ["evacuat", "egress", "clearance time", "nfpa 130", "emergency exit"]):
-                return self._handle_evacuation_estimate(q, db_session)
-
-            # 10. Network overview / system health
-            elif any(k in q for k in ["network", "overview", "total passenger", "system status", "health", "all station"]):
+            elif primary_intent == "INCIDENTS_ADVISORIES":
+                return self._handle_incidents_advisories(q, db_session, user_role=user_role, context=context)
+            elif primary_intent == "STATION_ARCHITECTURE":
+                return self._handle_station_architecture(q, db_session, context=context)
+            elif primary_intent == "EVACUATION_ESTIMATE":
+                return self._handle_evacuation_estimate(q, db_session, context=context)
+            elif primary_intent == "NETWORK_OVERVIEW":
                 return self._handle_network_overview(q, db_session)
-
-            # 11. Help
-            elif any(k in q for k in ["help", "what can you do", "commands", "menu"]):
+            elif primary_intent == "HELP":
                 return self._handle_help(q, db_session)
-
             else:
-                return self._handle_general(q, db_session)
+                return self._handle_general(q, db_session, context=context)
         finally:
             if should_close_db:
                 db_session.close()
-
-    def _extract_station_id(self, text: Any) -> str:
-        text_str = str(text) if not isinstance(text, str) else text
-        m = re.search(r"stn[_\s-]?00([1-6])", text_str, re.IGNORECASE)
-        if m:
-            return f"STN_00{m.group(1)}"
-
-        name_map = {
-            "central": "STN_001",
-            "interchange": "STN_001",
-            "tech": "STN_002",
-            "university": "STN_003",
-            "market": "STN_004",
-            "riverfront": "STN_005",
-            "river": "STN_005",
-            "airport": "STN_006",
-            "terminal": "STN_006",
-        }
-        for k, v in name_map.items():
-            if k in text:
-                return v
-        return "STN_001"
-
-    def _extract_horizon(self, text: str) -> int:
-        for h in (90, 60, 45, 30, 15):
-            if str(h) in text:
-                return h
-        if "hour" in text:
-            return 60
-        return 30
 
     def _load_recent_station_df(self, station_id: str, db) -> pd.DataFrame:
         cleaned_file = "data/processed/historical_passenger_data_cleaned.csv"
@@ -252,8 +327,10 @@ class TransitPulseCopilotEngine:
             f"- **{r['name']} ({r['station_id']}):** `{r['occupancy']:.1f}%` ({r['pax']:,} / {r['capacity']:,} pax)"
             for r in results[:3]
         )
+        is_stale, stale_msg = self._check_stale_telemetry(top["timestamp"])
+        stale_header = f"{stale_msg}\n\n" if is_stale else ""
         answer = (
-            f"### 🚨 Busiest Transit Facility: **{top['name']} ({top['station_id']})**\n\n"
+            f"{stale_header}### 🚨 Busiest Transit Facility: **{top['name']} ({top['station_id']})**\n\n"
             f"- **Current Occupancy:** `{top['occupancy']:.1f}%` ({top['pax']:,} / {top['capacity']:,} commuters)\n"
             f"- **Remaining Headroom:** `{headroom:,} pax`\n"
             f"- **Fruin Level of Service:** `{fruin_los}`\n"
@@ -269,6 +346,7 @@ class TransitPulseCopilotEngine:
                 "station_id": top["station_id"],
                 "records_evaluated": len(results),
                 "timestamp": top["timestamp"],
+                "is_stale": is_stale,
             },
             "metrics": {
                 "top_station_id": top["station_id"],
@@ -276,6 +354,7 @@ class TransitPulseCopilotEngine:
                 "occupancy_pct": top["occupancy"],
                 "passenger_count": top["pax"],
                 "capacity": top["capacity"],
+                "is_stale": is_stale,
             },
             "suggested_followups": [
                 f"What is the 30-minute forecast for {top['station_id']}?",
@@ -284,9 +363,182 @@ class TransitPulseCopilotEngine:
             ],
         }
 
-    def _handle_station_forecast(self, query: str, db) -> Dict[str, Any]:
-        sid = self._extract_station_id(query)
-        horizon_m = self._extract_horizon(query)
+    def _handle_comparative_forecast(self, query: str, db, horizon_m: int = 30) -> Dict[str, Any]:
+        """Ranks all active stations by predicted future crowding for a given horizon."""
+        stations = db.query(Station).filter(Station.is_active == True).all()
+        forecast_results = []
+
+        for s in stations:
+            sid = s.station_id
+            recent_df = self._load_recent_station_df(sid, db)
+            curr_pax = 0
+            curr_occ = 0.0
+            fc_pax = 0
+            fc_occ = 0.0
+            risk = "Normal"
+
+            latest = (
+                db.query(PassengerReading)
+                .filter(PassengerReading.station_id == sid)
+                .order_by(PassengerReading.timestamp.desc())
+                .first()
+            )
+            if latest:
+                curr_pax = int(latest.passenger_count)
+                curr_occ = float(latest.occupancy_percentage)
+
+            if not recent_df.empty and self.predictor is not None:
+                try:
+                    fc = self.predictor.predict_station_multihorizon(
+                        station_id=sid,
+                        recent_history_df=recent_df,
+                        horizons=[horizon_m],
+                        model_type="xgboost"
+                    )
+                    h_info = fc.get("forecasts", {}).get(f"{horizon_m}m", {})
+                    fc_pax = h_info.get("predicted_passenger_count", curr_pax)
+                    fc_occ = h_info.get("predicted_occupancy_pct", curr_occ)
+                    risk = h_info.get("crowd_risk_level", "Normal")
+                except Exception:
+                    fc_pax = curr_pax
+                    fc_occ = curr_occ
+            else:
+                fc_pax = curr_pax
+                fc_occ = curr_occ
+
+            delta_pax = fc_pax - curr_pax
+            forecast_results.append({
+                "station_id": sid,
+                "name": s.name,
+                "capacity": s.capacity,
+                "current_pax": curr_pax,
+                "current_occ": curr_occ,
+                "forecast_pax": fc_pax,
+                "forecast_occ": fc_occ,
+                "delta_pax": delta_pax,
+                "risk": risk
+            })
+
+        forecast_results.sort(key=lambda x: x["forecast_occ"], reverse=True)
+        most_crowded = forecast_results[0] if forecast_results else None
+        overcrowded_stations = [f for f in forecast_results if f["forecast_occ"] >= 75.0]
+
+        ranking_md = "\n".join(
+            f"- **{f['name']} ({f['station_id']}):** Forecast: `{f['forecast_occ']:.1f}%` ({f['forecast_pax']:,} pax) | Current: `{f['current_occ']:.1f}%` | Delta: `{'+' if f['delta_pax'] >= 0 else ''}{f['delta_pax']:,} pax`"
+            for f in forecast_results
+        )
+
+        if overcrowded_stations:
+            surge_summary = f"⚠️ **Overcrowding Alert:** `{len(overcrowded_stations)}` station(s) predicted to exceed 75% capacity within +{horizon_m}m: " + ", ".join([f"**{o['name']}** ({o['forecast_occ']:.1f}%)" for o in overcrowded_stations])
+        else:
+            surge_summary = f"✅ All stations predicted to operate within safe capacity limits (<75% occupancy) at +{horizon_m}m horizon."
+
+        answer = (
+            f"### 🔮 Network-Wide Predictive Forecast (+{horizon_m} Minutes)\n\n"
+            f"**Station Projected to Be Most Crowded:** **{most_crowded['name']} ({most_crowded['station_id']})** with **`{most_crowded['forecast_occ']:.1f}%` occupancy** (`{most_crowded['forecast_pax']:,}` commuters).\n\n"
+            f"{surge_summary}\n\n"
+            f"**Complete Network Forecast Ranking (+{horizon_m}m):**\n{ranking_md}"
+        )
+
+        return {
+            "query": query,
+            "intent": "NETWORK_FORECAST",
+            "answer": answer,
+            "data_provenance": {
+                "model": "XGBoost Multi-Horizon Forecaster (forecaster_xgb_horizons.joblib)",
+                "horizon_minutes": horizon_m,
+                "stations_evaluated": len(forecast_results),
+            },
+            "metrics": {
+                "top_forecast_station": most_crowded["name"] if most_crowded else "",
+                "top_forecast_sid": most_crowded["station_id"] if most_crowded else "",
+                "top_forecast_occ": most_crowded["forecast_occ"] if most_crowded else 0.0,
+                "overcrowded_count": len(overcrowded_stations),
+            },
+            "suggested_followups": [
+                f"Explain why XGBoost forecasted {most_crowded['station_id']} at +{horizon_m}m (SHAP)" if most_crowded else "Explain forecast with SHAP",
+                f"Simulate disruption at {most_crowded['station_id']}" if most_crowded else "Run simulation",
+                "Show active incidents across the network",
+            ],
+        }
+
+    def _handle_multi_intent(
+        self,
+        query: str,
+        intents: List[str],
+        db,
+        user_role: str,
+        context: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """Handles composite multi-intent queries with unified structured response."""
+        parts_answers = []
+        combined_metrics = {}
+        combined_prov = {"intents_executed": intents, "sources": []}
+        all_followups = []
+
+        if "BUSIEST_STATION" in intents:
+            b_res = self._handle_busiest_station(query, db)
+            parts_answers.append("#### 📍 Part 1: Current Telemetry & Busiest Station\n" + b_res.get("answer", ""))
+            combined_metrics.update(b_res.get("metrics", {}))
+            combined_prov["sources"].append(b_res.get("data_provenance", {}))
+            all_followups.extend(b_res.get("suggested_followups", []))
+
+        if "NETWORK_FORECAST" in intents:
+            horizon_m = self._extract_horizon(query, context=context)
+            f_res = self._handle_comparative_forecast(query, db, horizon_m=horizon_m)
+            parts_answers.append(f"#### 🔮 Part 2: Predictive Forecast (+{horizon_m}m Horizon)\n" + f_res.get("answer", ""))
+            combined_metrics.update(f_res.get("metrics", {}))
+            combined_prov["sources"].append(f_res.get("data_provenance", {}))
+            all_followups.extend(f_res.get("suggested_followups", []))
+        elif "STATION_FORECAST" in intents:
+            horizon_m = self._extract_horizon(query, context=context)
+            f_res = self._handle_station_forecast(query, db, context=context)
+            parts_answers.append(f"#### 🔮 Part 2: Station ML Forecast (+{horizon_m}m Horizon)\n" + f_res.get("answer", ""))
+            combined_metrics.update(f_res.get("metrics", {}))
+            combined_prov["sources"].append(f_res.get("data_provenance", {}))
+            all_followups.extend(f_res.get("suggested_followups", []))
+
+        if "SHAP_EXPLANATION" in intents:
+            s_res = self._handle_shap_explanation(query, db, context=context)
+            parts_answers.append("#### 🔍 Part 3: TreeSHAP Feature Attributions\n" + s_res.get("answer", ""))
+            combined_metrics.update(s_res.get("metrics", {}))
+            combined_prov["sources"].append(s_res.get("data_provenance", {}))
+            all_followups.extend(s_res.get("suggested_followups", []))
+
+        if "ANOMALY_RANKING" in intents:
+            a_res = self._handle_anomaly_ranking(query, db)
+            parts_answers.append("#### ⚡ Part 4: Anomaly Detection Status\n" + a_res.get("answer", ""))
+            combined_metrics.update(a_res.get("metrics", {}))
+            combined_prov["sources"].append(a_res.get("data_provenance", {}))
+
+        if "INCIDENTS_ADVISORIES" in intents:
+            i_res = self._handle_incidents_advisories(query, db, user_role=user_role, context=context)
+            parts_answers.append("#### 🚨 Part 5: Active Incidents & Advisories\n" + i_res.get("answer", ""))
+            combined_metrics.update(i_res.get("metrics", {}))
+            combined_prov["sources"].append(i_res.get("data_provenance", {}))
+
+        composite_answer = (
+            f"### 🤖 Comprehensive Multi-Intent Analytical Response\n\n"
+            f"*Resolved {len(parts_answers)} operational dimensions in your query.*\n\n"
+            + "\n\n---\n\n".join(parts_answers)
+        )
+
+        unique_followups = list(dict.fromkeys(all_followups))[:3]
+        if not unique_followups:
+            unique_followups = ["Which station is the busiest right now?", "Explain forecast with SHAP"]
+
+        return {
+            "query": query,
+            "intent": "MULTI_INTENT: " + " + ".join(intents),
+            "answer": composite_answer,
+            "data_provenance": combined_prov,
+            "metrics": combined_metrics,
+            "suggested_followups": unique_followups,
+        }
+
+    def _handle_station_forecast(self, query: str, db, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        sid = self._extract_station_id(query, context=context)
+        horizon_m = self._extract_horizon(query, context=context)
         stn = db.query(Station).filter(Station.station_id == sid).first()
         stn_name = stn.name if stn else sid
         stn_cap = stn.capacity if stn else 1500
@@ -351,9 +603,9 @@ class TransitPulseCopilotEngine:
             ],
         }
 
-    def _handle_shap_explanation(self, query: str, db) -> Dict[str, Any]:
-        sid = self._extract_station_id(query)
-        horizon_m = self._extract_horizon(query)
+    def _handle_shap_explanation(self, query: str, db, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        sid = self._extract_station_id(query, context=context)
+        horizon_m = self._extract_horizon(query, context=context)
         model_type = "random_forest" if "random forest" in query else "xgboost"
         recent_df = self._load_recent_station_df(sid, db)
         if recent_df.empty or self.explainer is None:
@@ -484,8 +736,8 @@ class TransitPulseCopilotEngine:
             "suggested_followups": ["Which station is the busiest right now?", "Show active incidents"],
         }
 
-    def _handle_scenario_simulation(self, query: str, db) -> Dict[str, Any]:
-        sid = self._extract_station_id(query)
+    def _handle_scenario_simulation(self, query: str, db, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        sid = self._extract_station_id(query, context=context)
         scenario_key = "heavy_rainfall"
         if "festival" in query:
             scenario_key = "festival_crowds"
@@ -581,8 +833,8 @@ class TransitPulseCopilotEngine:
             "suggested_followups": ["Explain STN_001 forecast with SHAP", "Which station is the busiest right now?"],
         }
 
-    def _handle_incidents_advisories(self, query: str, db, user_role: str = "operator") -> Dict[str, Any]:
-        sid = self._extract_station_id(query)
+    def _handle_incidents_advisories(self, query: str, db, user_role: str = "operator", context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        sid = self._extract_station_id(query, context=context)
         incidents = db.query(Incident).filter(Incident.status.in_(["OPEN", "INVESTIGATING"])).all()
         alerts = db.query(CrowdAlert).filter(CrowdAlert.is_acknowledged == False).all()
 
@@ -623,8 +875,8 @@ class TransitPulseCopilotEngine:
             "suggested_followups": ["Which station is the busiest right now?", f"Simulate train delay at {sid}"],
         }
 
-    def _handle_station_architecture(self, query: str, db) -> Dict[str, Any]:
-        sid = self._extract_station_id(query)
+    def _handle_station_architecture(self, query: str, db, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        sid = self._extract_station_id(query, context=context)
         arch = STATION_ARCHITECTURES.get(sid, STATION_ARCHITECTURES["STN_001"])
         tracks = arch.get("tracks", [])
         answer = (
@@ -644,25 +896,26 @@ class TransitPulseCopilotEngine:
             "suggested_followups": [f"Show evacuation time for {sid}", f"What is the forecast for {sid}?"],
         }
 
-    def _handle_evacuation_estimate(self, query: str, db) -> Dict[str, Any]:
-        sid = self._extract_station_id(query)
+    def _handle_evacuation_estimate(self, query: str, db, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        sid = self._extract_station_id(query, context=context)
         stn = db.query(Station).filter(Station.station_id == sid).first()
         cap = stn.capacity if stn else 1500
         discharge_rate = 7.8
         nominal_occ = int(cap * 0.70)
         clearance_sec = int(45 + (nominal_occ / discharge_rate))
         answer = (
-            f"### 🚨 NFPA 130 Evacuation Clearance Estimate — **{stn.name if stn else sid} ({sid})**\n\n"
+            f"### 🚨 Simulated Egress Benchmark (NFPA 130 Proxy) — **{stn.name if stn else sid} ({sid})**\n\n"
             f"- **Simulated Load (70% Cap):** `{nominal_occ:,} pax`\n"
-            f"- **Egress Capacity Proxy:** `468 pax/min` (7.8 pax/s)\n"
-            f"- **Estimated Clearance Time:** **`{clearance_sec}s` (~{round(clearance_sec / 60.0, 1)} min)** (NFPA Limit: `< 360s`)"
+            f"- **Egress Capacity Proxy:** `468 pax/min` (7.8 pax/s boundary proxy)\n"
+            f"- **Estimated Clearance Time:** **`{clearance_sec}s` (~{round(clearance_sec / 60.0, 1)} min)** (Target Benchmark: `< 360s`)\n"
+            f"- *Note: Engineering simulation model proxying NFPA 130 fixed guideway principles.*"
         )
         return {
             "query": query,
             "intent": "EVACUATION_ESTIMATE",
             "answer": answer,
-            "data_provenance": {"standard": "NFPA 130 Egress Proxy", "station_id": sid},
-            "metrics": {"clearance_sec": clearance_sec, "nfpa_limit_sec": 360},
+            "data_provenance": {"standard": "Simulated Egress Benchmark (NFPA 130 Proxy)", "station_id": sid},
+            "metrics": {"clearance_sec": clearance_sec, "target_limit_sec": 360},
             "suggested_followups": [f"What is the forecast for {sid}?"],
         }
 
@@ -670,6 +923,7 @@ class TransitPulseCopilotEngine:
         stations = db.query(Station).filter(Station.is_active == True).all()
         total_pax = 0
         total_cap = 0
+        latest_ts = None
         for s in stations:
             latest = (
                 db.query(PassengerReading)
@@ -679,18 +933,24 @@ class TransitPulseCopilotEngine:
             )
             total_pax += int(latest.passenger_count) if latest else 0
             total_cap += int(s.capacity)
+            if latest and not latest_ts:
+                latest_ts = latest.timestamp.isoformat()
+
         avg_occ = round((total_pax / max(1, total_cap)) * 100.0, 1)
+        is_stale, stale_msg = self._check_stale_telemetry(latest_ts)
+        stale_header = f"{stale_msg}\n\n" if is_stale else ""
         answer = (
-            f"### 🌐 TransitPulse Network Overview\n\n"
+            f"{stale_header}### 🌐 TransitPulse Network Overview\n\n"
             f"- **Active Stations:** `{len(stations)}`\n"
-            f"- **Observed Network Load:** `{total_pax:,} / {total_cap:,} pax` (`{avg_occ:.1f}%`)"
+            f"- **Observed Network Load:** `{total_pax:,} / {total_cap:,} pax` (`{avg_occ:.1f}%` Capacity-Weighted)\n"
+            f"- **Telemetry Snapshot:** `{latest_ts or 'Current Live'}`"
         )
         return {
             "query": query,
             "intent": "NETWORK_OVERVIEW",
             "answer": answer,
-            "data_provenance": {"source": "Database Station & PassengerReading", "stations_count": len(stations)},
-            "metrics": {"total_pax": total_pax, "total_cap": total_cap, "avg_occupancy_pct": avg_occ},
+            "data_provenance": {"source": "Database Station & PassengerReading", "stations_count": len(stations), "is_stale": is_stale},
+            "metrics": {"total_pax": total_pax, "total_cap": total_cap, "avg_occupancy_pct": avg_occ, "is_stale": is_stale},
             "suggested_followups": ["Which station is the busiest right now?", "Compare XGBoost vs Random Forest"],
         }
 
@@ -699,7 +959,9 @@ class TransitPulseCopilotEngine:
             "### 🤖 TransitPulse Operations Copilot\n\n"
             "Ask grounded operational questions backed directly by database telemetry, trained ML models, TreeSHAP, and simulations:\n"
             "- **Crowd Status:** *'Which station is the busiest right now?'*\n"
-            "- **Forecasts:** *'What is the 30-minute forecast for STN_002?'*\n"
+            "- **Multi-Intent Analysis:** *'Which station is busiest now and which will become overcrowded in 30 minutes?'*\n"
+            "- **Network Forecasts:** *'Which station is predicted to become overcrowded in 30 minutes?'*\n"
+            "- **Station Forecasts:** *'What is the 30-minute forecast for STN_002?'*\n"
             "- **Explainability (SHAP):** *'Explain why XGBoost forecasted STN_001 at +30m (SHAP)'*\n"
             "- **What-If Simulation:** *'Simulate Heavy Rain impact on Central Interchange'*\n"
             "- **Incidents & Advisories:** *'Show active incidents and advisories for STN_001'*\n"
@@ -712,14 +974,15 @@ class TransitPulseCopilotEngine:
             "data_provenance": {"service": "TransitPulse Grounded Operations Copilot"},
             "metrics": {},
             "suggested_followups": [
+                "Which station is busiest now and which will become overcrowded in 30 minutes?",
                 "Which station is the busiest right now?",
                 "Explain STN_001 forecast with SHAP",
                 "Compare XGBoost vs Random Forest",
             ],
         }
 
-    def _handle_general(self, query: str, db) -> Dict[str, Any]:
-        sid = self._extract_station_id(query)
+    def _handle_general(self, query: str, db, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        sid = self._extract_station_id(query, context=context)
         stn = db.query(Station).filter(Station.station_id == sid).first()
         stn_name = stn.name if stn else sid
         return {

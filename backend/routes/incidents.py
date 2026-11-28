@@ -71,9 +71,16 @@ def create_incident(
 def update_incident_status(
     incident_id: str,
     status_in: IncidentStatusUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """Updates operational state of an incident (OPEN -> INVESTIGATING -> RESOLVED -> CLOSED)."""
+    if current_user and current_user.role == "viewer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Viewer role is strictly read-only and cannot mutate incident status."
+        )
+
     incident = db.query(Incident).filter(
         (Incident.incident_id == incident_id) | (Incident.id == int(incident_id) if incident_id.isdigit() else False)
     ).first()

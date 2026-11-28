@@ -10,6 +10,7 @@ from frontend.components.metrics import render_data_provenance_badge
 
 
 SUGGESTED_PROMPTS = [
+    "Which station is busiest now and which will become overcrowded in 30 minutes?",
     "Which station is the busiest right now?",
     "What is the 30-minute forecast for STN_001?",
     "Explain STN_001 +30m forecast with SHAP",
@@ -36,7 +37,7 @@ def render_operations_copilot_page(api_client, user_role: str = "operator"):
         <div style="display: flex; justify-content: space-between; align-items: center; background: #0F1722; border: 1px solid #1E2C3D; border-radius: 6px; padding: 7px 14px; margin-bottom: 14px; font-size: 11px;">
             <div style="display: flex; align-items: center; gap: 8px;">
                 {render_data_provenance_badge("ml")}
-                <span style="color: #8DA5C0;">Zero hallucinated metrics · Every metric is computed deterministically from verified tools and database snapshots.</span>
+                <span style="color: #8DA5C0;">Zero hallucinated metrics · Multi-intent queries, contextual memory, and predictive ranking computed deterministically.</span>
             </div>
             <div style="color: #10B981; font-family: monospace;">RBAC GUARD: {user_role.upper()}</div>
         </div>
@@ -44,6 +45,8 @@ def render_operations_copilot_page(api_client, user_role: str = "operator"):
 
     if "copilot_history" not in st.session_state:
         st.session_state["copilot_history"] = []
+    if "copilot_context" not in st.session_state:
+        st.session_state["copilot_context"] = {}
 
     # Quick analytical query buttons
     st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
@@ -55,8 +58,8 @@ def render_operations_copilot_page(api_client, user_role: str = "operator"):
             if st.button(prompt_text, key=f"cp_quick_{idx}", use_container_width=True):
                 selected_prompt = prompt_text
 
-    q_cols2 = st.columns(3)
-    for idx, prompt_text in enumerate(SUGGESTED_PROMPTS[4:7]):
+    q_cols2 = st.columns(4)
+    for idx, prompt_text in enumerate(SUGGESTED_PROMPTS[4:8]):
         with q_cols2[idx]:
             if st.button(prompt_text, key=f"cp_quick2_{idx}", use_container_width=True):
                 selected_prompt = prompt_text
@@ -69,7 +72,7 @@ def render_operations_copilot_page(api_client, user_role: str = "operator"):
         with c_in:
             user_input = st.text_input(
                 "Ask Operations Copilot:",
-                placeholder="e.g., Explain why XGBoost forecasted STN_002 at +60m (SHAP) or Which station is busiest?"
+                placeholder="e.g., Which station is busiest now and which will become overcrowded in 30 minutes? or What about Tech Park?"
             )
         with c_btn:
             st.write("")
@@ -78,7 +81,8 @@ def render_operations_copilot_page(api_client, user_role: str = "operator"):
     active_query = selected_prompt or (user_input.strip() if submitted and user_input else None)
     if active_query:
         query_fn = getattr(api_client, "query_copilot", None)
-        res = query_fn(active_query, user_role=user_role) if query_fn else {
+        curr_ctx = st.session_state.get("copilot_context", {})
+        res = query_fn(active_query, context=curr_ctx, user_role=user_role) if query_fn else {
             "query": active_query,
             "intent": "UNAVAILABLE",
             "answer": "Copilot client method unavailable.",
@@ -87,6 +91,16 @@ def render_operations_copilot_page(api_client, user_role: str = "operator"):
             "suggested_followups": [],
         }
         st.session_state["copilot_history"].insert(0, res)
+
+        # Update contextual memory
+        m = res.get("metrics", {})
+        prov = res.get("data_provenance", {})
+        resolved_sid = m.get("station_id") or m.get("top_station_id") or prov.get("station_id")
+        if resolved_sid:
+            st.session_state["copilot_context"]["last_station_id"] = resolved_sid
+        if "horizon_minutes" in prov:
+            st.session_state["copilot_context"]["last_horizon"] = prov["horizon_minutes"]
+        st.session_state["copilot_context"]["last_intent"] = res.get("intent")
 
     if not st.session_state["copilot_history"]:
         query_fn = getattr(api_client, "query_copilot", None)

@@ -1,7 +1,7 @@
 """
 TransitPulse AI - Operational PDF & CSV Report Generator
 Builds branded, production-grade PDF reports and data audits for transit management,
-regulatory compliance, NFPA 130 drills, and scenario contingencies.
+simulated operational assessments, NFPA 130 egress proxies, and scenario contingencies.
 """
 
 import io
@@ -109,19 +109,24 @@ class TransitReportGenerator:
 
             # 1. Header Banner
             elements.append(Paragraph("<b>TRANSITPULSE</b> // Daily Operations & Crowd Intelligence Summary", styles["title"]))
-            elements.append(Paragraph("Urban Mobility Intelligence & Crowd Operations Executive Briefing · ISO 9001 Transit Audit", styles["subtitle"]))
+            elements.append(Paragraph("Urban Mobility Intelligence & Crowd Operations Executive Briefing · Operational Dispatch Audit", styles["subtitle"]))
             elements.append(HRFlowable(width="100%", thickness=1.5, color=self.brand_blue, spaceBefore=2, spaceAfter=10))
 
             # 2. Metadata Block
             report_id = f"RPT-NET-{uuid.uuid4().hex[:8].upper()}"
             gen_time = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            
+            # Find latest telemetry reading timestamp
+            latest_reading = db_session.query(PassengerReading).order_by(PassengerReading.timestamp.desc()).first()
+            telemetry_ts = latest_reading.timestamp.strftime("%Y-%m-%d %H:%M:%S UTC") if latest_reading and latest_reading.timestamp else gen_time
+
             meta_data = [
                 [
                     Paragraph(f"<b>Report ID:</b> {report_id}", styles["cell"]),
-                    Paragraph(f"<b>Generated:</b> {gen_time}", styles["cell"])
+                    Paragraph(f"<b>Report Generated:</b> {gen_time}", styles["cell"])
                 ],
                 [
-                    Paragraph("<b>Network Scope:</b> All 6 Transit Facilities", styles["cell"]),
+                    Paragraph(f"<b>Telemetry Snapshot:</b> {telemetry_ts}", styles["cell"]),
                     Paragraph("<b>Classification:</b> Operational Management Log", styles["cell"])
                 ]
             ]
@@ -202,7 +207,7 @@ class TransitReportGenerator:
                     Paragraph(f"Rated Network Capacity: {total_cap:,} pax", styles["cell"])
                 ],
                 [
-                    Paragraph("Mean Network Occupancy", styles["cell"]),
+                    Paragraph("Capacity-Weighted Mean Occupancy", styles["cell"]),
                     Paragraph(f"<b>{avg_occ:.1f}%</b>", styles["cell"]),
                     Paragraph("Nominal Range: 45.0% - 75.0%", styles["cell"])
                 ],
@@ -212,9 +217,9 @@ class TransitReportGenerator:
                     Paragraph("100% Scheduled Corridor Availability", styles["cell"])
                 ],
                 [
-                    Paragraph("NFPA 130 Egress Compliance", styles["cell"]),
-                    Paragraph("<font color='#10B981'><b>PASSED (100%)</b></font>", styles["cell"]),
-                    Paragraph("Clearance benchmark < 360s across all platforms", styles["cell"])
+                    Paragraph("NFPA 130 Egress Simulation", styles["cell"]),
+                    Paragraph("<font color='#10B981'><b>NOMINAL (Simulated Proxy)</b></font>", styles["cell"]),
+                    Paragraph("Simulated clearance benchmark < 360s across all platforms", styles["cell"])
                 ]
             ]
             t_kpi = Table(kpi_data, colWidths=[160, 160, 220])
@@ -232,7 +237,7 @@ class TransitReportGenerator:
             elements.append(Paragraph(
                 "<font size=7 color='#647B96'><b>TRANSITPULSE URBAN MOBILITY INTELLIGENCE</b> · Automated Operational Dispatch Record. "
                 "Fruin Level-of-Service definitions calibrated under Transit Capacity and Quality of Service Manual (TCQSM). "
-                "Egress safety calculated per NFPA 130 Standard for Fixed Guideway Transit Systems.</font>",
+                "Egress simulation modeled as an uncertified engineering proxy of NFPA 130 Standard for Fixed Guideway Transit Systems.</font>",
                 styles["cell"]
             ))
 

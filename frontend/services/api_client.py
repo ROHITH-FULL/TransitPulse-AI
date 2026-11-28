@@ -440,41 +440,23 @@ class TransitPulseAPIClient:
         )
 
     # --- 8. Operations Copilot ---
-    def query_copilot(self, query: str, user_role: str = "operator") -> Dict[str, Any]:
-        """Executes grounded analytical query via REST API or local copilot engine."""
-        if self._check_backend():
-            try:
-                r = requests.post(
-                    f"{self.base_url}/copilot/query",
-                    json={"query": query, "role_override": user_role},
-                    timeout=4.0,
-                )
-                if r.status_code == 200:
-                    return r.json()
-            except Exception:
-                pass
-        from backend.services.copilot_engine import copilot_engine
-        return copilot_engine.execute_query(query=query, user_role=user_role)
-
-    # --- 8. Operations Copilot ---
     def query_copilot(
         self,
         query: str,
         context: Optional[Dict[str, Any]] = None,
         user_role: str = "operator"
     ) -> Dict[str, Any]:
-        """Queries the Operations Copilot grounded analytical intelligence engine."""
+        """Executes grounded analytical query via REST API or local copilot engine."""
         if self._check_backend():
             try:
-                payload = {"query": query, "context": context or {}}
+                payload = {"query": query, "context": context or {}, "role_override": user_role}
                 r = requests.post(f"{self.base_url}/copilot/query", json=payload, timeout=5.0)
                 if r.status_code == 200:
                     return r.json()
             except Exception:
                 pass
-        from backend.services.copilot_engine import TransitPulseCopilotEngine
-        engine = TransitPulseCopilotEngine()
-        return engine.execute_query(query=query, user_role=user_role)
+        from backend.services.copilot_engine import copilot_engine
+        return copilot_engine.execute_query(query=query, user_role=user_role, context=context)
 
     # --- 9. Commuter Route Planning ---
     def plan_commuter_route(

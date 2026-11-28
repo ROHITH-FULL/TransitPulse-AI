@@ -45,3 +45,33 @@ def test_copilot_rbac_viewer_safety():
     res = engine.execute_query("Approve advisory and close station now", user_role="viewer")
     assert res["intent"] == "RBAC_DENIED"
     assert res["metrics"]["authorized"] is False
+
+
+def test_copilot_multi_intent_and_comparative_forecast():
+    engine = TransitPulseCopilotEngine()
+    
+    # 1. Combined multi-intent question
+    multi_q = "Which station is busiest now and which will become overcrowded in 30 minutes?"
+    res_multi = engine.execute_query(multi_q)
+    assert res_multi["intent"].startswith("MULTI_INTENT")
+    assert "Current Telemetry" in res_multi["answer"]
+    assert "Predictive Forecast" in res_multi["answer"]
+    assert "top_station_id" in res_multi["metrics"]
+    assert "top_forecast_station" in res_multi["metrics"]
+
+    # 2. Standalone comparative network forecast
+    net_fc = engine.execute_query("Which station is predicted to become overcrowded in 30 minutes?")
+    assert net_fc["intent"] == "NETWORK_FORECAST"
+    assert net_fc["data_provenance"]["stations_evaluated"] >= 6
+    assert "top_forecast_station" in net_fc["metrics"]
+
+
+def test_copilot_contextual_followup():
+    engine = TransitPulseCopilotEngine()
+    
+    # Contextual follow-up query inheriting station
+    context = {"last_station_id": "STN_002", "last_horizon": 30}
+    follow_up = engine.execute_query("What about in 60 minutes?", context=context)
+    assert follow_up["intent"] == "STATION_FORECAST"
+    assert follow_up["metrics"]["station_id"] == "STN_002"
+    assert follow_up["data_provenance"]["horizon_minutes"] == 60

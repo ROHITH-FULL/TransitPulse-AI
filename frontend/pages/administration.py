@@ -119,7 +119,7 @@ def render_administration_page(api_client, user_role: str = "admin"):
     # 5. Operational Reports & Official Compliance Exports
     st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
     st.markdown("### Official Operational Reports & Audit Exports (PDF & CSV)")
-    st.caption("Generate verifiable, branded PDF operational briefs and compliance exports calibrated to ISO 9001 and NFPA 130 standards.")
+    st.caption("Generate verifiable, branded PDF operational briefs and simulated egress assessments proxying NFPA 130 standard guidelines.")
 
     from backend.services.report_generator import get_report_generator
     report_gen = get_report_generator()

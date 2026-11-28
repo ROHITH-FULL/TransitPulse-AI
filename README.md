@@ -10,7 +10,7 @@
 [![NetworkX](https://img.shields.io/badge/NetworkX-3.0+-blue.svg)](https://networkx.org/)
 [![ReportLab](https://img.shields.io/badge/ReportLab-PDF%20Engine-red.svg)](https://www.reportlab.com/)
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.9+-green.svg?logo=opencv&logoColor=white)](https://opencv.org/)
-[![Tests Passing](https://img.shields.io/badge/Tests-75%2F75%20Passing%20(100%25)-brightgreen.svg)]()
+[![Tests Passing](https://img.shields.io/badge/Tests-87%2F87%20Passing%20(100%25)-brightgreen.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
@@ -113,7 +113,7 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 | **Computer Vision** | OpenCV, Ultralytics YOLOv8, ByteTrack |
 | **Reports & Export** | ReportLab 5.1+, Pandas, Polars |
 | **Frontend & UI/UX** | Streamlit, Plotly, HTML5/CSS3 Custom Design System |
-| **Testing & Quality** | Pytest (75 automated tests, 100% pass rate) |
+| **Testing & Quality** | Pytest (87 automated tests, 100% pass rate) |
 
 ---
 
@@ -145,7 +145,7 @@ pip install -r requirements.txt
 python scripts/seed_db.py
 ```
 
-### 4. Run Automated Test Suite (75 Tests)
+### 4. Run Automated Test Suite (87 Tests)
 On Windows PowerShell:
 ```powershell
 $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; python -m pytest tests/ -v
@@ -191,7 +191,7 @@ TransitPulse includes three preconfigured demonstration accounts:
 ## 8. Documentation Artifacts
 
 - **[INTERVIEW_GUIDE.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/INTERVIEW_GUIDE.md):** Deep-dive technical explanations covering ML theory, TreeSHAP derivations, Fruin Level of Service transit standards, and Little's Law queueing models.
-- **[DEVELOPMENT_STATUS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/DEVELOPMENT_STATUS.md):** Detailed upgrade milestone tracking and complete 75-test breakdown.
+- **[DEVELOPMENT_STATUS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/DEVELOPMENT_STATUS.md):** Detailed upgrade milestone tracking and complete 87-test breakdown.
 - **[CONTRIBUTORS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/CONTRIBUTORS.md):** Engineering principles, pull request checklists, and Windows OpenBLAS concurrency rules.
 
 ---
