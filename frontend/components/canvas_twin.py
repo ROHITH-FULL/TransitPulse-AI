@@ -30,14 +30,6 @@ STATION_CANVAS_CONFIGS = {
         "has_luggage": False,
     },
     "STN_003": {
-        "layout": "deep_island",
-        "track_count": 2,
-        "platform_style": "Deep Subterranean Single Wide Island Platform",
-        "has_express": False,
-        "is_terminus": False,
-        "has_luggage": False,
-    },
-    "STN_004": {
         "layout": "surface_terminus",
         "track_count": 2,
         "platform_style": "Surface Terminus Plaza with Stub-End Bumper Bays",
@@ -45,21 +37,29 @@ STATION_CANVAS_CONFIGS = {
         "is_terminus": True,
         "has_luggage": False,
     },
-    "STN_005": {
-        "layout": "riverfront_linear",
+    "STN_004": {
+        "layout": "deep_island",
         "track_count": 2,
-        "platform_style": "Linear Glass Atrium & Twin Staggered Platforms",
+        "platform_style": "Deep Subterranean Single Wide Island Platform",
         "has_express": False,
         "is_terminus": False,
         "has_luggage": False,
     },
-    "STN_006": {
+    "STN_005": {
         "layout": "airport_express",
         "track_count": 2,
         "platform_style": "Airport Express Concourse + Travelator & Check-in Bays",
         "has_express": False,
         "is_terminus": False,
         "has_luggage": True,
+    },
+    "STN_006": {
+        "layout": "riverfront_linear",
+        "track_count": 2,
+        "platform_style": "Linear Glass Atrium & Twin Staggered Platforms",
+        "has_express": False,
+        "is_terminus": False,
+        "has_luggage": False,
     },
 }
 

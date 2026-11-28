@@ -431,7 +431,7 @@ class TransitPulseCopilotEngine:
         if overcrowded_stations:
             surge_summary = f"⚠️ **Overcrowding Alert:** `{len(overcrowded_stations)}` station(s) predicted to exceed 75% capacity within +{horizon_m}m: " + ", ".join([f"**{o['name']}** ({o['forecast_occ']:.1f}%)" for o in overcrowded_stations])
         else:
-            surge_summary = f"✅ All stations predicted to operate within safe capacity limits (<75% occupancy) at +{horizon_m}m horizon."
+            surge_summary = f"✅ All stations predicted to operate within configured occupancy thresholds (<75% occupancy) at +{horizon_m}m horizon."
 
         answer = (
             f"### 🔮 Network-Wide Predictive Forecast (+{horizon_m} Minutes)\n\n"

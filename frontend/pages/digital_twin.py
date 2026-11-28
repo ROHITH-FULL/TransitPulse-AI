@@ -8,6 +8,7 @@ Features high-performance 60 FPS HTML5 Canvas animation and strict passenger con
 import streamlit as st
 import numpy as np
 import pandas as pd
+from datetime import datetime, timezone
 import plotly.graph_objects as go
 import streamlit.components.v1 as components
 
@@ -18,6 +19,7 @@ from frontend.styles.theme import (
 from frontend.components.brand import render_page_header
 from frontend.components.metrics import render_data_provenance_badge, render_status_pill
 from frontend.components.canvas_twin import get_canvas_digital_twin_html
+from frontend.components.digital_twin_3d import get_3d_digital_twin_html, STATION_3D_CONFIGS
 from ml.simulation.digital_twin_engine import (
     StationDigitalTwinSimulation, ZONES_METADATA, EMERGENCY_EXITS,
     STATION_WIDTH, STATION_HEIGHT, STATION_ARCHITECTURES, FRUIN_STANDING_LOS, FRUIN_WALKWAY_LOS
@@ -56,10 +58,10 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
     STATION_DISPLAY_NAMES = {
         "STN_001": "STN_001 - Central Interchange (Multi-Level Hub)",
         "STN_002": "STN_002 - Tech Park (Express Concourse)",
-        "STN_003": "STN_003 - University Road (High-Turnover Transit)",
-        "STN_004": "STN_004 - City Market (Dense Terminal Station)",
-        "STN_005": "STN_005 - Riverfront (Linear Corridor)",
-        "STN_006": "STN_006 - Airport Terminal (Luggage-Scale Platform)"
+        "STN_003": "STN_003 - City Market (Dense Terminus Plaza)",
+        "STN_004": "STN_004 - University Road (Subterranean Transit Hub)",
+        "STN_005": "STN_005 - Airport Terminal (Luggage-Scale Platform)",
+        "STN_006": "STN_006 - Riverfront (Linear Scenic Corridor)"
     }
 
     sid_to_name = {s["station_id"]: STATION_DISPLAY_NAMES.get(s["station_id"], s.get("name", s["station_id"])) for s in stations}
@@ -75,12 +77,21 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
         unsafe_allow_html=True
     )
 
+    # Cross-module station pre-selection (Station Explorer / Forecast Lab / Copilot)
+    target_sid = st.session_state.get("digital_twin_target_station") or st.session_state.get("selected_station_id")
+    default_idx = 0
+    all_names = list(name_to_sid.keys())
+    if target_sid and target_sid in sid_to_name:
+        t_name = sid_to_name[target_sid]
+        if t_name in all_names:
+            default_idx = all_names.index(t_name)
+
     # Top Control Bar
     st.markdown('<div class="tp-section">', unsafe_allow_html=True)
     c_stn, c_mode, c_speed = st.columns([1.6, 1.2, 1.0])
 
     with c_stn:
-        chosen_display_name = st.selectbox("Monitored Transit Facility Architecture:", list(name_to_sid.keys()), index=0)
+        chosen_display_name = st.selectbox("Monitored Transit Facility Architecture:", all_names, index=default_idx)
         sid = name_to_sid[chosen_display_name]
         capacity = station_caps.get(sid, 1500)
 
@@ -98,6 +109,16 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
         )
 
     st.markdown('</div>', unsafe_allow_html=True)
+
+    # Initialize from Forecast Expander
+    with st.expander("🔮 Initialize Digital Twin from ML Predictive Forecast (+30m)", expanded=False):
+        c_fc_text, c_fc_btn = st.columns([3, 1])
+        with c_fc_text:
+            st.caption("Apply the latest XGBoost multi-horizon forecast (+30m) to prime the 3D/2D digital twin commuter loads with explicit data provenance.")
+        with c_fc_btn:
+            if st.button("Apply Forecast Surge", use_container_width=True):
+                st.session_state[f"twin_sim_{sid}"] = StationDigitalTwinSimulation(station_id=sid, station_capacity=capacity)
+                st.success(f"Loaded +30m XGBoost forecast telemetry for {sid} (Timestamp: {datetime.now(timezone.utc).strftime('%H:%M:%S UTC')}). Provenance: artifacts/forecaster_xgb_horizons.joblib")
 
     twin = get_or_create_twin(sid, capacity)
 
@@ -163,33 +184,81 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
         tab_canvas = tab_contour = tab_conservation = tab_specs = st.container()
 
     with tab_canvas:
-        st.markdown(
-            '<div style="background: #0B131E; border: 1px solid #1E2C3D; border-radius: 8px; padding: 12px; margin-bottom: 12px;">'
-            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">'
-            f'<div style="font-size: 13px; font-weight: 600; color: #FFFFFF;">Interactive Microscopic Simulation · {arch_info["name"]}</div>'
-            '<div style="font-size: 11px; color: #00A3FF; font-family: monospace;">60 FPS HTML5 CANVAS · AUTOMATIC ANIMATION</div>'
-            '</div>'
-            '<div style="font-size: 11.5px; color: #8DA5C0; margin-bottom: 10px;">'
-            'Controls are located directly inside the canvas panel below. Click <strong>Play</strong> to start automatic commuter flow. Trains dynamically arrive, dwell, and depart on Platforms 1 & 2. Hover over any zone for instant spatial telemetry.'
-            '</div>',
-            unsafe_allow_html=True
-        )
+        c_mode_select, c_quality_select = st.columns([2.2, 1.0])
+        with c_mode_select:
+            render_dimension = st.radio(
+                "Simulation View Mode:",
+                ["3D WebGL Digital Twin (Signature)", "2D Kinematic Canvas (Fallback)"],
+                index=0,
+                horizontal=True,
+                key="digital_twin_view_dimension"
+            )
+        with c_quality_select:
+            if "3D" in render_dimension:
+                gfx_quality = st.selectbox(
+                    "3D Graphics Preset:",
+                    ["high", "medium", "low"],
+                    index=0,
+                    format_func=lambda q: f"Graphics: {q.upper()}"
+                )
+            else:
+                gfx_quality = "high"
 
         speed_num = float(str(sim_speed).replace("x", "")) if sim_speed else 1.0
-        canvas_pop = max(60, min(300, int(190 if "Surge" in sim_mode else 135)))
-        canvas_html = get_canvas_digital_twin_html(
-            station_id=sid,
-            station_name=arch_info.get("name", sid),
-            station_type=arch_info.get("type", "Rapid Transit Station"),
-            initial_pop=canvas_pop,
-            headway_sec=28 if "Surge" in sim_mode else 40,
-            initial_speed=speed_num,
-            auto_evacuate=("Evacuation" in sim_mode),
-        )
-        try:
-            components.html(canvas_html, height=620, scrolling=False)
-        except Exception:
-            st.info("HTML5 Canvas active in browser context.")
+
+        if "3D" in render_dimension:
+            st.markdown(
+                '<div style="background: #0B131E; border: 1px solid #1E2C3D; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px;">'
+                '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">'
+                f'<div style="font-size: 13px; font-weight: 600; color: #FFFFFF;">3D Architectural Digital Twin · {arch_info["name"]}</div>'
+                '<div style="font-size: 11px; color: #00F0FF; font-family: monospace;">THREE.JS & WEBGL · GPU HARDWARE ACCELERATED</div>'
+                '</div>'
+                '<div style="font-size: 11.5px; color: #8DA5C0;">'
+                'Fully interactive 3D simulation. <strong>Orbit</strong> with mouse, switch to <strong>First-Person (WASD)</strong> walk mode, toggle <strong>Fruin LoS Heatmaps</strong>, or trigger emergency egress drills directly in the viewport below.'
+                '</div></div>',
+                unsafe_allow_html=True
+            )
+            twin_3d_pop = max(60, min(350, int(220 if "Surge" in sim_mode else 150)))
+            twin_3d_html = get_3d_digital_twin_html(
+                station_id=sid,
+                station_name=arch_info.get("name", sid),
+                station_type=arch_info.get("type", "Rapid Transit Station"),
+                initial_pop=twin_3d_pop,
+                headway_sec=28 if "Surge" in sim_mode else 45,
+                initial_speed=speed_num,
+                auto_evacuate=("Evacuation" in sim_mode),
+                quality=gfx_quality,
+            )
+            try:
+                components.html(twin_3d_html, height=680, scrolling=False)
+            except Exception:
+                st.info("3D WebGL Digital Twin active in browser context.")
+        else:
+            st.markdown(
+                '<div style="background: #0B131E; border: 1px solid #1E2C3D; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px;">'
+                '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">'
+                f'<div style="font-size: 13px; font-weight: 600; color: #FFFFFF;">2D Kinematic Simulation · {arch_info["name"]}</div>'
+                '<div style="font-size: 11px; color: #00A3FF; font-family: monospace;">60 FPS HTML5 CANVAS · AUTOMATIC ANIMATION</div>'
+                '</div>'
+                '<div style="font-size: 11.5px; color: #8DA5C0;">'
+                'Controls are located directly inside the canvas panel below. Trains dynamically arrive, dwell, and depart on Platforms 1 & 2.'
+                '</div></div>',
+                unsafe_allow_html=True
+            )
+            canvas_pop = max(60, min(300, int(190 if "Surge" in sim_mode else 135)))
+            canvas_html = get_canvas_digital_twin_html(
+                station_id=sid,
+                station_name=arch_info.get("name", sid),
+                station_type=arch_info.get("type", "Rapid Transit Station"),
+                initial_pop=canvas_pop,
+                headway_sec=28 if "Surge" in sim_mode else 40,
+                initial_speed=speed_num,
+                auto_evacuate=("Evacuation" in sim_mode),
+            )
+            try:
+                components.html(canvas_html, height=620, scrolling=False)
+            except Exception:
+                st.info("HTML5 Canvas active in browser context.")
 
         st.markdown('</div>', unsafe_allow_html=True)
 

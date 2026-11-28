@@ -10,7 +10,7 @@
 [![NetworkX](https://img.shields.io/badge/NetworkX-3.0+-blue.svg)](https://networkx.org/)
 [![ReportLab](https://img.shields.io/badge/ReportLab-PDF%20Engine-red.svg)](https://www.reportlab.com/)
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.9+-green.svg?logo=opencv&logoColor=white)](https://opencv.org/)
-[![Tests Passing](https://img.shields.io/badge/Tests-87%2F87%20Passing%20(100%25)-brightgreen.svg)]()
+[![Tests Passing](https://img.shields.io/badge/Tests-96%2F96%20Passing%20(100%25)-brightgreen.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
@@ -63,13 +63,16 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 
 ## 3. Signature Features & Capabilities
 
-### 1. Digital Twin 2.0 — Microscopic Architectural Station Simulation
-- **6 Distinct Architectural Blueprints:** Customized concourse geometry for `STN_001` (Central Interchange), `STN_002` (Tech Park), `STN_003` (University Road), `STN_004` (City Market), `STN_005` (Riverfront), and `STN_006` (Airport Terminal).
-- **60 FPS HTML5 Canvas Engine:** Smooth, browser-native particle animation without Streamlit rerun latency.
-- **Dynamic Train Arrivals & Platform Dwell:** 3-car trains pull in on Platforms 1 & 2, open doors, discharge alighting passengers, board queued commuters, and depart.
-- **Fruin Level of Service (LoS A–F):** Calibrated spatial density contours adhering to TCQSM transit engineering benchmarks.
-- **Strict Passenger Conservation Ledger:** Explicit tracking ensures $\Delta = \text{Active} - (\text{Spawned} + \text{Alighted} - \text{Boarded} - \text{Exited} - \text{Evacuated}) \equiv 0$.
-- **NFPA 130 Emergency Evacuation Drill:** Realistic nearest-exit vector routing with live clearance clock benchmarking ($T_{clear} < 360\text{s}$).
+### 1. Advanced Interactive 3D Digital Twin (Signature Feature)
+- **Three.js & WebGL Architectural Simulation:** Full microscopic 3D simulation with procedural infrastructure (concourse, turnstiles, platform decks, yellow safety lines, escalators, elevators, PIDS boards, emergency exits).
+- **6 Canonical Station Layouts:** Distinct layouts for `STN_001` (Central Interchange), `STN_002` (Tech Park), `STN_003` (City Market), `STN_004` (University Road), `STN_005` (Airport Terminal), and `STN_006` (Riverfront).
+- **Multi-Car Animated Metro Trains:** Kinematic train arrivals, smooth deceleration, automated sliding doors, boarding and alighting passenger flows, and departure acceleration.
+- **InstancedMesh 3D Passengers:** GPU-accelerated low-poly commuter agents running at 60 FPS with congestion-aware Fruin velocity decay and strict passenger conservation ($\Delta \equiv 0$).
+- **Multi-Mode Camera System:** OrbitControls (orbit/pan/zoom), First-Person Navigation (WASD/arrows walk mode bounded within station walls), Isometric, Overhead, Platform-level trackside, and Concourse views.
+- **Dynamic 3D Crowd Heatmaps:** Real-time spatial density floor overlay color-coded to Fruin Level-of-Service standards (LoS A–F) with interactive zone inspection.
+- **Emergency Evacuation Drills:** Emergency strobe lighting, exit barrier drop, vector rerouting to open emergency stairs, and clearance timer ($T_{clear} < 360\text{s}$) proxying NFPA 130 guidelines.
+- **Reinforcement Learning Ready:** Decoupled Gymnasium-compatible dispatch environment (`TransitSchedulingEnv`) with observation vector and discrete headway actions.
+- **2D Kinematic Canvas Fallback:** Seamless toggle to 2D HTML5 Canvas engine for low-power or non-WebGL environments.
 
 ### 2. TransitPulse Operations Copilot
 - **Grounded Analytical Natural Language Engine:** Answers operational questions strictly grounded in database telemetry, ML models, and decision heuristics (zero hallucinations).
@@ -113,7 +116,7 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 | **Computer Vision** | OpenCV, Ultralytics YOLOv8, ByteTrack |
 | **Reports & Export** | ReportLab 5.1+, Pandas, Polars |
 | **Frontend & UI/UX** | Streamlit, Plotly, HTML5/CSS3 Custom Design System |
-| **Testing & Quality** | Pytest (87 automated tests, 100% pass rate) |
+| **Testing & Quality** | Pytest (96 automated tests, 100% pass rate) |
 
 ---
 
@@ -145,7 +148,7 @@ pip install -r requirements.txt
 python scripts/seed_db.py
 ```
 
-### 4. Run Automated Test Suite (87 Tests)
+### 4. Run Automated Test Suite (96 Tests)
 On Windows PowerShell:
 ```powershell
 $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; python -m pytest tests/ -v

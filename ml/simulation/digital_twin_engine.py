@@ -60,17 +60,6 @@ STATION_ARCHITECTURES = {
         "has_luggage_conveyor": False
     },
     "STN_003": {
-        "name": "University Road",
-        "type": "Deep Underground Island Station",
-        "description": "Compact subterranean station with single wide island platform serving bidirectional student flows.",
-        "platform_count": 2,
-        "tracks": ["Track 1 (Inbound)", "Track 2 (Outbound)"],
-        "gate_count": 4,
-        "escalator_count": 2,
-        "has_mezzanine": False,
-        "has_luggage_conveyor": False
-    },
-    "STN_004": {
         "name": "City Market",
         "type": "Surface Terminus Plaza",
         "description": "Historic market terminal with wide street plaza, high-capacity turnstile banks, and stub-end tracks with bumper stops.",
@@ -81,18 +70,18 @@ STATION_ARCHITECTURES = {
         "has_mezzanine": False,
         "has_luggage_conveyor": False
     },
-    "STN_005": {
-        "name": "Riverfront",
-        "type": "Linear Scenic Mezzanine",
-        "description": "Scenic station along the river corridor with glass concourse, twin side platforms, and natural ventilation corridors.",
+    "STN_004": {
+        "name": "University Road",
+        "type": "Deep Underground Island Station",
+        "description": "Compact subterranean station with single wide island platform serving bidirectional student flows.",
         "platform_count": 2,
-        "tracks": ["Track 1 (Riverside)", "Track 2 (Cityside)"],
-        "gate_count": 5,
+        "tracks": ["Track 1 (Inbound)", "Track 2 (Outbound)"],
+        "gate_count": 4,
         "escalator_count": 2,
-        "has_mezzanine": True,
+        "has_mezzanine": False,
         "has_luggage_conveyor": False
     },
-    "STN_006": {
+    "STN_005": {
         "name": "Airport Terminal",
         "type": "Airport Express Terminal",
         "description": "Dedicated airport link terminal with wide luggage turnstiles, direct check-in kiosks, and extended boarding platform.",
@@ -102,6 +91,17 @@ STATION_ARCHITECTURES = {
         "escalator_count": 4,
         "has_mezzanine": True,
         "has_luggage_conveyor": True
+    },
+    "STN_006": {
+        "name": "Riverfront",
+        "type": "Linear Scenic Mezzanine",
+        "description": "Scenic station along the river corridor with glass concourse, twin side platforms, and natural ventilation corridors.",
+        "platform_count": 2,
+        "tracks": ["Track 1 (Riverside)", "Track 2 (Cityside)"],
+        "gate_count": 5,
+        "escalator_count": 2,
+        "has_mezzanine": True,
+        "has_luggage_conveyor": False
     }
 }
 
