@@ -234,3 +234,22 @@ TransitPulse includes three preconfigured demonstration accounts:
 ## 9. License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+---
+
+## 10. Third-Party Data & Asset Attribution
+
+TransitPulse integrates geographic network data, transit schedules, and calibrated ridership benchmarks. The project's root MIT License applies to the TransitPulse application source code and simulation architecture; it does **not** override or alter the original licenses governing bundled third-party datasets:
+
+- **OpenStreetMap Geospatial Data:**
+  - Station coordinates, line alignments, and track geometry in `data/real_world/geo/bmrcl_network.geojson` and `data/real_world/gtfs/bmrcl_namma_metro.zip` (stops) are derived from OpenStreetMap (Relation 6837424).
+  - **Attribution:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+  - **License:** Open Data Commons [Open Database License (ODbL v1.0)](https://opendatacommons.org/licenses/odbl/1-0/). Any derivative database produced from this data is subject to ODbL Share-Alike obligations. Station concourse polygon footprints are procedural approximations created by TransitPulse.
+- **BMRCL Demonstration GTFS Timetable:**
+  - Bundled under `data/real_world/gtfs/bmrcl_namma_metro.zip`. Combines authentic WGS84 station positions (ODbL) with a calibrated demonstration timetable subset (2 sample trips, 19 stop-times) designed for GTFS parser verification.
+- **Chicago Transit Authority (CTA) Turnstile Benchmark:**
+  - `data/real_world/ridership/cta_daily_station_entries.csv` is a calibrated synthetic reconstruction modeled after the City of Chicago Open Data Portal (schema `5neh-572f`) under the City of Chicago Open Data License / Public Domain terms.
+- **Bengaluru Metro (BMRCL) Ridership Benchmark:**
+  - `data/real_world/ridership/bmrcl_monthly_station_ridership.csv` is a calibrated synthetic reconstruction based on OpenCity.in and BMRCL published RTI disclosures under Open Government Data (OGD) India / Public Domain terms.
+- **Computer Vision Benchmarks:**
+  - `data/samples/demo_passenger_stream.mp4` and `data/samples/realistic_transit_sample.jpg` are procedurally generated synthetic benchmarks created by the TransitPulse Project (MIT License) for offline pipeline testing.
