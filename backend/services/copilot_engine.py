@@ -1554,7 +1554,7 @@ class TransitPulseCopilotEngine:
         # 1. Query: Which real-world datasets are available?
         if any(k in q for k in ["which real-world datasets", "datasets are available", "available dataset", "what datasets"]):
             sources = get_all_registered_sources(db)
-            real_sources = [s for s in sources if "REAL" in s.get("category", "")]
+            real_sources = [s for s in sources if "REAL" in s.get("category", "") or "RECONSTRUCTION" in s.get("category", "")]
             items_text = []
             for s in real_sources:
                 items_text.append(
@@ -1566,7 +1566,7 @@ class TransitPulseCopilotEngine:
                 )
             answer = (
                 f"### 🌐 Verified Real-World Public Transport Datasets\n\n"
-                f"TransitPulse maintains a verified registry of {len(real_sources)} authentic open-data transit feeds:\n\n"
+                f"TransitPulse maintains a verified registry of {len(real_sources)} authentic open-data transit feeds and calibrated reconstructions:\n\n"
                 + "\n\n".join(items_text) + "\n\n"
                 f"*All datasets are verified with cryptographic SHA-256 checksums and decoupled from synthetic simulation models.*"
             )

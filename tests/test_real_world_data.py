@@ -141,7 +141,10 @@ def test_data_source_registry_completeness():
     for s in sources:
         assert s["publisher"] != ""
         assert s["license"] != ""
-        assert s["category"] in ["REAL_HISTORICAL", "REAL_STATIC", "REAL_REALTIME", "SYNTHETIC", "SIMULATED", "HYBRID"]
+        assert s["category"] in [
+            "REAL_HISTORICAL", "REAL_STATIC", "REAL_STATIC (Demonstration Subset)",
+            "REAL_REALTIME", "SYNTHETIC", "SYNTHETIC_RECONSTRUCTION", "SIMULATED", "HYBRID"
+        ]
         assert s["known_limitations"] != ""
 
 

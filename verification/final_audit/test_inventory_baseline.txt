@@ -1,0 +1,25 @@
+TransitPulse Automated Test Inventory — Audit Baseline
+======================================================================
+Total test suites discovered: 18
+
+test_backend_api.py                 | ReturnCode: 0 | Time:  7.73s | 7 passed in 6.14s
+test_copilot.py                     | ReturnCode: 0 | Time: 16.29s | 6 passed in 14.64s
+test_dashboard_pages.py             | ReturnCode: 0 | Time: 20.76s | 15 passed in 18.43s
+test_data_pipeline.py               | ReturnCode: 0 | Time:  2.86s | 4 passed in 1.80s
+test_database.py                    | ReturnCode: 0 | Time:  3.04s | 3 passed in 1.88s
+test_decision_engine.py             | ReturnCode: 0 | Time:  1.10s | 6 passed in 0.06s
+test_digital_twin.py                | ReturnCode: 0 | Time:  2.49s | 9 passed in 1.36s
+test_digital_twin_3d.py             | ReturnCode: 0 | Time:  2.32s | 9 passed in 1.25s
+test_explainability_conformal.py    | ReturnCode: 0 | Time:  8.65s | 3 passed in 7.27s
+test_models.py                      | ReturnCode: 0 | Time:  5.31s | 4 passed in 4.06s
+test_phase4.py                      | ReturnCode: 0 | Time: 24.32s | 10 passed in 21.85s
+test_predictive_safety.py           | ReturnCode: 0 | Time: 16.95s | 9 passed in 14.23s
+test_real_world_data.py             | ReturnCode: 0 | Time:  8.32s | 12 passed in 6.71s
+test_reports.py                     | ReturnCode: 0 | Time:  3.63s | 5 passed in 2.25s
+test_route_optimizer.py             | ReturnCode: 0 | Time:  7.98s | 5 passed in 6.21s
+test_scenario_simulator.py          | ReturnCode: 0 | Time:  6.23s | 6 passed in 4.84s
+test_scheduling_rl.py               | ReturnCode: 0 | Time: 16.05s | 17 passed in 13.56s
+test_vision.py                      | ReturnCode: 0 | Time:  8.46s | 5 passed in 6.56s
+
+======================================================================
+Audit Test Inventory Baseline Completed.

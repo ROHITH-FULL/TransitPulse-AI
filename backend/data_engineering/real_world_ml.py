@@ -155,15 +155,24 @@ class RealWorldMLEvaluator:
                 n_estimators=100, max_depth=5, learning_rate=0.05, random_state=42
             )
             xgb_model.fit(X_train, y_train)
+            val_preds_xgb = xgb_model.predict(X_val)
+            val_residuals_xgb = np.abs(y_val - val_preds_xgb)
+            q_90_xgb = np.quantile(val_residuals_xgb, 0.90)
+
             test_preds_xgb = xgb_model.predict(X_test)
             mae_xgb = mean_absolute_error(y_test, test_preds_xgb)
             rmse_xgb = np.sqrt(mean_squared_error(y_test, test_preds_xgb))
             r2_xgb = r2_score(y_test, test_preds_xgb)
+
+            xgb_lower = test_preds_xgb - q_90_xgb
+            xgb_upper = test_preds_xgb + q_90_xgb
+            xgb_coverage = np.mean((y_test >= xgb_lower) & (y_test <= xgb_upper)) * 100.0
         else:
             test_preds_xgb = test_preds_rf
             mae_xgb = mae_rf
             rmse_xgb = rmse_rf
             r2_xgb = r2_rf
+            xgb_coverage = rf_coverage
 
         # Assemble Comparative Benchmark Results
         model_comparisons = [
@@ -197,7 +206,7 @@ class RealWorldMLEvaluator:
                 "rmse": round(float(rmse_xgb), 1),
                 "r2": round(float(r2_xgb), 3),
                 "methodology": "Gradient boosted decision trees with shrinkage",
-                "conformal_coverage_pct": "91.2%",
+                "conformal_coverage_pct": f"{round(float(xgb_coverage), 1)}%",
             },
         ]
 

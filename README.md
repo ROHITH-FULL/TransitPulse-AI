@@ -99,7 +99,7 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 
 ### 5. Split-Conformal Prediction Intervals
 - **Distribution-Free Calibration:** Replaces arbitrary Gaussian bands with empirical residual quantiles computed on temporal holdout validation.
-- **Calibrated Uncertainty Bounds:** Dispatches guaranteed 80% and 95% conformal prediction intervals across all 15m–90m forecast horizons.
+- **Calibrated Uncertainty Bounds:** Dispatches distribution-free 80% and 95% split conformal prediction intervals calibrated on temporal validation residuals (finite-sample marginal coverage under exchangeability; empirical coverage reported under non-stationary shifts) across all 15m–90m forecast horizons.
 
 ### 6. Smart Passenger Portal & Intelligent Route Optimizer
 - **Public-Facing Commuter Interface:** Commuters can plan journeys across the 3 rail lines (Blue Line, Red Line, Airport Express).

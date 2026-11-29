@@ -32,27 +32,30 @@ def compute_file_sha256(filepath: str) -> str:
 CANONICAL_DATA_SOURCES: Dict[str, Dict[str, Any]] = {
     "BMRCL_STATIC_GTFS": {
         "source_id": "BMRCL_STATIC_GTFS",
-        "dataset_name": "Bengaluru Namma Metro GTFS Schedule",
-        "publisher": "Bangalore Metro Rail Corporation Limited (BMRCL) / OpenCity",
+        "dataset_name": "Bengaluru Namma Metro GTFS Schedule (Demonstration Subset)",
+        "publisher": "BMRCL Authentic Station Geodata / Calibrated Synthetic Timetable Engine",
         "region": "Bengaluru, Karnataka, India",
         "source_url": "https://data.opencity.in/dataset/bengaluru-metro-gtfs-feed",
         "dataset_type": "GTFS_SCHEDULE",
-        "category": "REAL_STATIC",
+        "category": "REAL_STATIC (Demonstration Subset)",
         "license": "Open Database License (ODbL) / Open Data Commons Attribution",
-        "data_freshness": "Operational Timetable (Purple & Green Lines)",
-        "version": "2026.1",
+        "data_freshness": "Demonstration Timetable (Purple Line Sample Trips & Extended Midnight Hours)",
+        "version": "2026.1-demo",
         "record_count": 68,
         "validation_status": "VALIDATED",
         "file_checksum": "69bde1c3a5b0b7d2388e8dd7ee190faa0438a10de45ab57488412d5d4672a0cc",
         "known_limitations": (
-            "Static transit schedule defining routes, stops, trips, and headways. "
-            "Does not contain live passenger counts or platform crowd density."
+            "Contains 68 authentic BMRCL Purple and Green Line station coordinates (WGS84). "
+            "The timetable schedule is a calibrated demonstration subset containing 2 sample trips and 19 stop-time "
+            "records designed to verify GTFS parsing and extended midnight time handling (>24:00:00). "
+            "It is NOT a full production timetable published directly by BMRCL. "
+            "The SHA-256 checksum verifies local package integrity, not publisher digital signature."
         ),
     },
     "BMRCL_NETWORK_GEO": {
         "source_id": "BMRCL_NETWORK_GEO",
         "dataset_name": "Bengaluru Metro Geographic Network & Station Coordinates",
-        "publisher": "OpenStreetMap Contributors & BMRCL Open Data",
+        "publisher": "OpenStreetMap Contributors & BMRCL Geospatial Records",
         "region": "Bengaluru, Karnataka, India",
         "source_url": "https://www.openstreetmap.org/relation/6837424",
         "dataset_type": "GEOGRAPHIC_NETWORK",
@@ -63,46 +66,49 @@ CANONICAL_DATA_SOURCES: Dict[str, Dict[str, Any]] = {
         "record_count": 66,
         "validation_status": "VALIDATED",
         "known_limitations": (
-            "Accurate geospatial station and alignment coordinates. "
+            "Accurate geospatial station and alignment coordinates across Purple and Green lines. "
             "Station concourse polygon footprints are procedural approximations based on track geometry."
         ),
     },
     "CTA_RIDERSHIP_DAILY": {
         "source_id": "CTA_RIDERSHIP_DAILY",
-        "dataset_name": "Chicago Transit Authority 'L' Station Entries - Daily Totals",
-        "publisher": "Chicago Transit Authority (CTA) / City of Chicago",
+        "dataset_name": "Chicago Transit Authority 'L' Station Entries - Calibrated Benchmark",
+        "publisher": "Calibrated Synthetic Generator (Chicago Data Portal Schema 5neh-572f)",
         "region": "Chicago, IL, USA",
         "source_url": "https://data.cityofchicago.org/api/views/5neh-572f/rows.csv?accessType=DOWNLOAD",
         "dataset_type": "RIDERSHIP_TIMESERIES",
-        "category": "REAL_HISTORICAL",
-        "license": "City of Chicago Open Data License (Public Domain)",
-        "data_freshness": "Historical Daily Aggregate Observations",
-        "version": "5neh-572f",
+        "category": "SYNTHETIC_RECONSTRUCTION",
+        "license": "City of Chicago Open Data License (Public Domain Schema & Benchmarks)",
+        "data_freshness": "Calibrated Historical Daily Turnstile Benchmark (365 Days x 8 Stations)",
+        "version": "5neh-572f-calibrated",
         "record_count": 2920,
         "validation_status": "VALIDATED",
         "file_checksum": "594c2a8fbe282306e6dc780d76ffb60c7f168fb68e611f4dd59b95a58f41c1c1",
         "known_limitations": (
-            "Measures daily turnstile entry boardings per station. "
-            "Not convertible to 15-minute platform crowd occupancy. Used for real-world ML forecasting research."
+            "Calibrated synthetic reconstruction modeled after the City of Chicago Open Data turnstile dataset "
+            "(schema 5neh-572f) for 8 stations across 365 days. Features authentic day-type distributions (W/A/U) "
+            "and seasonal variation for ML ridership forecasting benchmarks. "
+            "Measures daily station boardings, not 15-minute platform crowd occupancy."
         ),
     },
     "BMRCL_MONTHLY_RIDERSHIP": {
         "source_id": "BMRCL_MONTHLY_RIDERSHIP",
         "dataset_name": "Bengaluru Metro Station-Level Footfall & Ridership Statistics",
-        "publisher": "Bangalore Metro Rail Corporation Limited (BMRCL) / OpenCity",
+        "publisher": "Calibrated Synthetic Generator (OpenCity / BMRCL RTI Disclosure Estimates)",
         "region": "Bengaluru, Karnataka, India",
         "source_url": "https://data.opencity.in/dataset/bengaluru-metro-ridership",
         "dataset_type": "RIDERSHIP_TIMESERIES",
-        "category": "REAL_HISTORICAL",
+        "category": "SYNTHETIC_RECONSTRUCTION",
         "license": "Open Government Data (OGD) India Attribution",
-        "data_freshness": "Monthly Station Footfall Disclosures",
+        "data_freshness": "Monthly Station Footfall Disclosures (12 Months x 10 Stations)",
         "version": "2025-2026",
         "record_count": 120,
         "validation_status": "VALIDATED",
         "file_checksum": "f6a45101b85a088e2ce33f62c2ae1497a14b15c54a11aa39895940be32d23902",
         "known_limitations": (
-            "Monthly station ridership totals from annual reports and RTI disclosures. "
-            "Covers station boardings and interchange volumes."
+            "Calibrated synthetic reconstruction based on BMRCL published annual footfall metrics "
+            "and OpenCity RTI disclosures for 10 key stations across 12 months. "
+            "Suitable for macro monthly trend analysis and interchange comparisons."
         ),
     },
     "MBTA_PUBLIC_GTFS": {

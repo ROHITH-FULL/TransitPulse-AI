@@ -1,0 +1,1682 @@
+{
+  "Clark/Lake": {
+    "station_name": "Clark/Lake",
+    "city": "Chicago",
+    "dataset_origin": "Chicago Transit Authority 'L' Daily Station Entries",
+    "target_variable": "daily_turnstile_entries",
+    "train_observations": 245,
+    "val_observations": 53,
+    "test_observations": 53,
+    "train_date_range": "2025-01-15 to 2025-09-16",
+    "test_date_range": "2025-11-09 to 2025-12-31",
+    "model_comparisons": [
+      {
+        "model_name": "Persistence Baseline (Lag-1)",
+        "mae": 3163.6,
+        "rmse": 5115.0,
+        "r2": -0.39,
+        "methodology": "Heuristic naive: y_hat(t) = y(t-1)",
+        "conformal_coverage_pct": "N/A"
+      },
+      {
+        "model_name": "Seasonal Baseline (Lag-7)",
+        "mae": 637.4,
+        "rmse": 850.0,
+        "r2": 0.962,
+        "methodology": "Day-of-week recurrence: y_hat(t) = y(t-7)",
+        "conformal_coverage_pct": "N/A"
+      },
+      {
+        "model_name": "Random Forest Regressor",
+        "mae": 561.7,
+        "rmse": 656.6,
+        "r2": 0.977,
+        "methodology": "Ensemble decision trees with lag/rolling window features",
+        "conformal_coverage_pct": "98.1%"
+      },
+      {
+        "model_name": "XGBoost Regressor",
+        "mae": 537.2,
+        "rmse": 656.1,
+        "r2": 0.977,
+        "methodology": "Gradient boosted decision trees with shrinkage",
+        "conformal_coverage_pct": "96.2%"
+      }
+    ],
+    "prediction_series": [
+      {
+        "date": "2025-11-09",
+        "actual_rides": 5032,
+        "predicted_rides": 4607,
+        "lower_bound_90": 3294,
+        "upper_bound_90": 5919
+      },
+      {
+        "date": "2025-11-10",
+        "actual_rides": 13829,
+        "predicted_rides": 14494,
+        "lower_bound_90": 13181,
+        "upper_bound_90": 15807
+      },
+      {
+        "date": "2025-11-11",
+        "actual_rides": 15363,
+        "predicted_rides": 14310,
+        "lower_bound_90": 12997,
+        "upper_bound_90": 15622
+      },
+      {
+        "date": "2025-11-12",
+        "actual_rides": 14265,
+        "predicted_rides": 14291,
+        "lower_bound_90": 12978,
+        "upper_bound_90": 15603
+      },
+      {
+        "date": "2025-11-13",
+        "actual_rides": 13828,
+        "predicted_rides": 14246,
+        "lower_bound_90": 12933,
+        "upper_bound_90": 15558
+      },
+      {
+        "date": "2025-11-14",
+        "actual_rides": 13323,
+        "predicted_rides": 14197,
+        "lower_bound_90": 12884,
+        "upper_bound_90": 15509
+      },
+      {
+        "date": "2025-11-15",
+        "actual_rides": 5102,
+        "predicted_rides": 4651,
+        "lower_bound_90": 3339,
+        "upper_bound_90": 5964
+      },
+      {
+        "date": "2025-11-16",
+        "actual_rides": 4871,
+        "predicted_rides": 4677,
+        "lower_bound_90": 3365,
+        "upper_bound_90": 5990
+      },
+      {
+        "date": "2025-11-17",
+        "actual_rides": 13749,
+        "predicted_rides": 14084,
+        "lower_bound_90": 12771,
+        "upper_bound_90": 15396
+      },
+      {
+        "date": "2025-11-18",
+        "actual_rides": 13233,
+        "predicted_rides": 13998,
+        "lower_bound_90": 12685,
+        "upper_bound_90": 15310
+      },
+      {
+        "date": "2025-11-19",
+        "actual_rides": 14891,
+        "predicted_rides": 14333,
+        "lower_bound_90": 13020,
+        "upper_bound_90": 15645
+      },
+      {
+        "date": "2025-11-20",
+        "actual_rides": 15493,
+        "predicted_rides": 14491,
+        "lower_bound_90": 13179,
+        "upper_bound_90": 15804
+      },
+      {
+        "date": "2025-11-21",
+        "actual_rides": 13559,
+        "predicted_rides": 14431,
+        "lower_bound_90": 13118,
+        "upper_bound_90": 15743
+      },
+      {
+        "date": "2025-11-22",
+        "actual_rides": 4665,
+        "predicted_rides": 4729,
+        "lower_bound_90": 3417,
+        "upper_bound_90": 6042
+      },
+      {
+        "date": "2025-11-23",
+        "actual_rides": 4835,
+        "predicted_rides": 4793,
+        "lower_bound_90": 3481,
+        "upper_bound_90": 6106
+      },
+      {
+        "date": "2025-11-24",
+        "actual_rides": 14930,
+        "predicted_rides": 14045,
+        "lower_bound_90": 12732,
+        "upper_bound_90": 15357
+      },
+      {
+        "date": "2025-11-25",
+        "actual_rides": 14576,
+        "predicted_rides": 14648,
+        "lower_bound_90": 13335,
+        "upper_bound_90": 15960
+      },
+      {
+        "date": "2025-11-26",
+        "actual_rides": 14051,
+        "predicted_rides": 14183,
+        "lower_bound_90": 12871,
+        "upper_bound_90": 15496
+      },
+      {
+        "date": "2025-11-27",
+        "actual_rides": 13303,
+        "predicted_rides": 14390,
+        "lower_bound_90": 13077,
+        "upper_bound_90": 15703
+      },
+      {
+        "date": "2025-11-28",
+        "actual_rides": 13401,
+        "predicted_rides": 14095,
+        "lower_bound_90": 12783,
+        "upper_bound_90": 15408
+      },
+      {
+        "date": "2025-11-29",
+        "actual_rides": 4781,
+        "predicted_rides": 4736,
+        "lower_bound_90": 3423,
+        "upper_bound_90": 6048
+      },
+      {
+        "date": "2025-11-30",
+        "actual_rides": 5017,
+        "predicted_rides": 4779,
+        "lower_bound_90": 3467,
+        "upper_bound_90": 6092
+      },
+      {
+        "date": "2025-12-01",
+        "actual_rides": 14913,
+        "predicted_rides": 14253,
+        "lower_bound_90": 12941,
+        "upper_bound_90": 15566
+      },
+      {
+        "date": "2025-12-02",
+        "actual_rides": 14868,
+        "predicted_rides": 14226,
+        "lower_bound_90": 12913,
+        "upper_bound_90": 15538
+      },
+      {
+        "date": "2025-12-03",
+        "actual_rides": 15066,
+        "predicted_rides": 14306,
+        "lower_bound_90": 12994,
+        "upper_bound_90": 15619
+      },
+      {
+        "date": "2025-12-04",
+        "actual_rides": 14359,
+        "predicted_rides": 14572,
+        "lower_bound_90": 13260,
+        "upper_bound_90": 15885
+      },
+      {
+        "date": "2025-12-05",
+        "actual_rides": 14381,
+        "predicted_rides": 14302,
+        "lower_bound_90": 12989,
+        "upper_bound_90": 15614
+      },
+      {
+        "date": "2025-12-06",
+        "actual_rides": 5025,
+        "predicted_rides": 4504,
+        "lower_bound_90": 3192,
+        "upper_bound_90": 5817
+      },
+      {
+        "date": "2025-12-07",
+        "actual_rides": 4579,
+        "predicted_rides": 4678,
+        "lower_bound_90": 3365,
+        "upper_bound_90": 5991
+      },
+      {
+        "date": "2025-12-08",
+        "actual_rides": 15404,
+        "predicted_rides": 14431,
+        "lower_bound_90": 13119,
+        "upper_bound_90": 15744
+      },
+      {
+        "date": "2025-12-09",
+        "actual_rides": 13673,
+        "predicted_rides": 14333,
+        "lower_bound_90": 13020,
+        "upper_bound_90": 15645
+      },
+      {
+        "date": "2025-12-10",
+        "actual_rides": 13660,
+        "predicted_rides": 13991,
+        "lower_bound_90": 12678,
+        "upper_bound_90": 15303
+      },
+      {
+        "date": "2025-12-11",
+        "actual_rides": 15141,
+        "predicted_rides": 14431,
+        "lower_bound_90": 13118,
+        "upper_bound_90": 15743
+      },
+      {
+        "date": "2025-12-12",
+        "actual_rides": 14429,
+        "predicted_rides": 14637,
+        "lower_bound_90": 13324,
+        "upper_bound_90": 15949
+      },
+      {
+        "date": "2025-12-13",
+        "actual_rides": 5056,
+        "predicted_rides": 4601,
+        "lower_bound_90": 3288,
+        "upper_bound_90": 5913
+      },
+      {
+        "date": "2025-12-14",
+        "actual_rides": 4997,
+        "predicted_rides": 4635,
+        "lower_bound_90": 3322,
+        "upper_bound_90": 5947
+      },
+      {
+        "date": "2025-12-15",
+        "actual_rides": 15051,
+        "predicted_rides": 14313,
+        "lower_bound_90": 13001,
+        "upper_bound_90": 15626
+      },
+      {
+        "date": "2025-12-16",
+        "actual_rides": 14555,
+        "predicted_rides": 14350,
+        "lower_bound_90": 13037,
+        "upper_bound_90": 15662
+      },
+      {
+        "date": "2025-12-17",
+        "actual_rides": 13920,
+        "predicted_rides": 14232,
+        "lower_bound_90": 12919,
+        "upper_bound_90": 15544
+      },
+      {
+        "date": "2025-12-18",
+        "actual_rides": 15132,
+        "predicted_rides": 14518,
+        "lower_bound_90": 13206,
+        "upper_bound_90": 15831
+      },
+      {
+        "date": "2025-12-19",
+        "actual_rides": 15488,
+        "predicted_rides": 14939,
+        "lower_bound_90": 13627,
+        "upper_bound_90": 16252
+      },
+      {
+        "date": "2025-12-20",
+        "actual_rides": 4479,
+        "predicted_rides": 3544,
+        "lower_bound_90": 2232,
+        "upper_bound_90": 4857
+      },
+      {
+        "date": "2025-12-21",
+        "actual_rides": 4863,
+        "predicted_rides": 4531,
+        "lower_bound_90": 3219,
+        "upper_bound_90": 5844
+      },
+      {
+        "date": "2025-12-22",
+        "actual_rides": 13507,
+        "predicted_rides": 14334,
+        "lower_bound_90": 13022,
+        "upper_bound_90": 15647
+      },
+      {
+        "date": "2025-12-23",
+        "actual_rides": 15099,
+        "predicted_rides": 14040,
+        "lower_bound_90": 12728,
+        "upper_bound_90": 15353
+      },
+      {
+        "date": "2025-12-24",
+        "actual_rides": 15241,
+        "predicted_rides": 14131,
+        "lower_bound_90": 12818,
+        "upper_bound_90": 15443
+      },
+      {
+        "date": "2025-12-25",
+        "actual_rides": 13854,
+        "predicted_rides": 14673,
+        "lower_bound_90": 13361,
+        "upper_bound_90": 15986
+      },
+      {
+        "date": "2025-12-26",
+        "actual_rides": 15485,
+        "predicted_rides": 14417,
+        "lower_bound_90": 13104,
+        "upper_bound_90": 15729
+      },
+      {
+        "date": "2025-12-27",
+        "actual_rides": 4510,
+        "predicted_rides": 3143,
+        "lower_bound_90": 1830,
+        "upper_bound_90": 4455
+      },
+      {
+        "date": "2025-12-28",
+        "actual_rides": 4956,
+        "predicted_rides": 4530,
+        "lower_bound_90": 3218,
+        "upper_bound_90": 5843
+      },
+      {
+        "date": "2025-12-29",
+        "actual_rides": 13340,
+        "predicted_rides": 14234,
+        "lower_bound_90": 12922,
+        "upper_bound_90": 15547
+      },
+      {
+        "date": "2025-12-30",
+        "actual_rides": 13616,
+        "predicted_rides": 14027,
+        "lower_bound_90": 12715,
+        "upper_bound_90": 15340
+      },
+      {
+        "date": "2025-12-31",
+        "actual_rides": 14506,
+        "predicted_rides": 13972,
+        "lower_bound_90": 12660,
+        "upper_bound_90": 15285
+      }
+    ],
+    "conformal_residual_margin": 1313,
+    "metric_disclaimer": "Models predict aggregate daily turnstile entries for transit demand planning. These models DO NOT predict 15-minute concourse crowd density or Fruin Level-of-Service."
+  },
+  "Lake/State": {
+    "station_name": "Lake/State",
+    "city": "Chicago",
+    "dataset_origin": "Chicago Transit Authority 'L' Daily Station Entries",
+    "target_variable": "daily_turnstile_entries",
+    "train_observations": 245,
+    "val_observations": 53,
+    "test_observations": 53,
+    "train_date_range": "2025-01-15 to 2025-09-16",
+    "test_date_range": "2025-11-09 to 2025-12-31",
+    "model_comparisons": [
+      {
+        "model_name": "Persistence Baseline (Lag-1)",
+        "mae": 2652.3,
+        "rmse": 4276.9,
+        "r2": -0.397,
+        "methodology": "Heuristic naive: y_hat(t) = y(t-1)",
+        "conformal_coverage_pct": "N/A"
+      },
+      {
+        "model_name": "Seasonal Baseline (Lag-7)",
+        "mae": 601.1,
+        "rmse": 724.0,
+        "r2": 0.96,
+        "methodology": "Day-of-week recurrence: y_hat(t) = y(t-7)",
+        "conformal_coverage_pct": "N/A"
+      },
+      {
+        "model_name": "Random Forest Regressor",
+        "mae": 554.8,
+        "rmse": 682.6,
+        "r2": 0.964,
+        "methodology": "Ensemble decision trees with lag/rolling window features",
+        "conformal_coverage_pct": "83.0%"
+      },
+      {
+        "model_name": "XGBoost Regressor",
+        "mae": 582.6,
+        "rmse": 672.1,
+        "r2": 0.965,
+        "methodology": "Gradient boosted decision trees with shrinkage",
+        "conformal_coverage_pct": "88.7%"
+      }
+    ],
+    "prediction_series": [
+      {
+        "date": "2025-11-09",
+        "actual_rides": 4848,
+        "predicted_rides": 5064,
+        "lower_bound_90": 4018,
+        "upper_bound_90": 6109
+      },
+      {
+        "date": "2025-11-10",
+        "actual_rides": 12893,
+        "predicted_rides": 13630,
+        "lower_bound_90": 12585,
+        "upper_bound_90": 14675
+      },
+      {
+        "date": "2025-11-11",
+        "actual_rides": 12799,
+        "predicted_rides": 13622,
+        "lower_bound_90": 12577,
+        "upper_bound_90": 14667
+      },
+      {
+        "date": "2025-11-12",
+        "actual_rides": 13416,
+        "predicted_rides": 13343,
+        "lower_bound_90": 12298,
+        "upper_bound_90": 14388
+      },
+      {
+        "date": "2025-11-13",
+        "actual_rides": 13760,
+        "predicted_rides": 13266,
+        "lower_bound_90": 12221,
+        "upper_bound_90": 14311
+      },
+      {
+        "date": "2025-11-14",
+        "actual_rides": 12235,
+        "predicted_rides": 12749,
+        "lower_bound_90": 11704,
+        "upper_bound_90": 13794
+      },
+      {
+        "date": "2025-11-15",
+        "actual_rides": 4810,
+        "predicted_rides": 5180,
+        "lower_bound_90": 4134,
+        "upper_bound_90": 6225
+      },
+      {
+        "date": "2025-11-16",
+        "actual_rides": 4849,
+        "predicted_rides": 5174,
+        "lower_bound_90": 4129,
+        "upper_bound_90": 6219
+      },
+      {
+        "date": "2025-11-17",
+        "actual_rides": 13398,
+        "predicted_rides": 13814,
+        "lower_bound_90": 12769,
+        "upper_bound_90": 14859
+      },
+      {
+        "date": "2025-11-18",
+        "actual_rides": 13482,
+        "predicted_rides": 13194,
+        "lower_bound_90": 12149,
+        "upper_bound_90": 14240
+      },
+      {
+        "date": "2025-11-19",
+        "actual_rides": 12241,
+        "predicted_rides": 12790,
+        "lower_bound_90": 11745,
+        "upper_bound_90": 13835
+      },
+      {
+        "date": "2025-11-20",
+        "actual_rides": 12326,
+        "predicted_rides": 13365,
+        "lower_bound_90": 12320,
+        "upper_bound_90": 14410
+      },
+      {
+        "date": "2025-11-21",
+        "actual_rides": 12888,
+        "predicted_rides": 13552,
+        "lower_bound_90": 12507,
+        "upper_bound_90": 14598
+      },
+      {
+        "date": "2025-11-22",
+        "actual_rides": 5425,
+        "predicted_rides": 5275,
+        "lower_bound_90": 4230,
+        "upper_bound_90": 6320
+      },
+      {
+        "date": "2025-11-23",
+        "actual_rides": 5276,
+        "predicted_rides": 5287,
+        "lower_bound_90": 4242,
+        "upper_bound_90": 6332
+      },
+      {
+        "date": "2025-11-24",
+        "actual_rides": 12645,
+        "predicted_rides": 13706,
+        "lower_bound_90": 12660,
+        "upper_bound_90": 14751
+      },
+      {
+        "date": "2025-11-25",
+        "actual_rides": 13132,
+        "predicted_rides": 13577,
+        "lower_bound_90": 12532,
+        "upper_bound_90": 14623
+      },
+      {
+        "date": "2025-11-26",
+        "actual_rides": 13455,
+        "predicted_rides": 13413,
+        "lower_bound_90": 12367,
+        "upper_bound_90": 14458
+      },
+      {
+        "date": "2025-11-27",
+        "actual_rides": 12153,
+        "predicted_rides": 13224,
+        "lower_bound_90": 12178,
+        "upper_bound_90": 14269
+      },
+      {
+        "date": "2025-11-28",
+        "actual_rides": 13149,
+        "predicted_rides": 13279,
+        "lower_bound_90": 12234,
+        "upper_bound_90": 14324
+      },
+      {
+        "date": "2025-11-29",
+        "actual_rides": 4962,
+        "predicted_rides": 5325,
+        "lower_bound_90": 4280,
+        "upper_bound_90": 6370
+      },
+      {
+        "date": "2025-11-30",
+        "actual_rides": 4693,
+        "predicted_rides": 5295,
+        "lower_bound_90": 4250,
+        "upper_bound_90": 6340
+      },
+      {
+        "date": "2025-12-01",
+        "actual_rides": 12277,
+        "predicted_rides": 13795,
+        "lower_bound_90": 12750,
+        "upper_bound_90": 14840
+      },
+      {
+        "date": "2025-12-02",
+        "actual_rides": 12376,
+        "predicted_rides": 13714,
+        "lower_bound_90": 12669,
+        "upper_bound_90": 14759
+      },
+      {
+        "date": "2025-12-03",
+        "actual_rides": 12596,
+        "predicted_rides": 13417,
+        "lower_bound_90": 12372,
+        "upper_bound_90": 14463
+      },
+      {
+        "date": "2025-12-04",
+        "actual_rides": 13213,
+        "predicted_rides": 13274,
+        "lower_bound_90": 12229,
+        "upper_bound_90": 14319
+      },
+      {
+        "date": "2025-12-05",
+        "actual_rides": 12119,
+        "predicted_rides": 13294,
+        "lower_bound_90": 12248,
+        "upper_bound_90": 14339
+      },
+      {
+        "date": "2025-12-06",
+        "actual_rides": 5093,
+        "predicted_rides": 5217,
+        "lower_bound_90": 4172,
+        "upper_bound_90": 6263
+      },
+      {
+        "date": "2025-12-07",
+        "actual_rides": 4709,
+        "predicted_rides": 5200,
+        "lower_bound_90": 4154,
+        "upper_bound_90": 6245
+      },
+      {
+        "date": "2025-12-08",
+        "actual_rides": 12171,
+        "predicted_rides": 13556,
+        "lower_bound_90": 12511,
+        "upper_bound_90": 14601
+      },
+      {
+        "date": "2025-12-09",
+        "actual_rides": 13206,
+        "predicted_rides": 13635,
+        "lower_bound_90": 12590,
+        "upper_bound_90": 14680
+      },
+      {
+        "date": "2025-12-10",
+        "actual_rides": 13910,
+        "predicted_rides": 13621,
+        "lower_bound_90": 12576,
+        "upper_bound_90": 14666
+      },
+      {
+        "date": "2025-12-11",
+        "actual_rides": 13862,
+        "predicted_rides": 13105,
+        "lower_bound_90": 12060,
+        "upper_bound_90": 14150
+      },
+      {
+        "date": "2025-12-12",
+        "actual_rides": 12525,
+        "predicted_rides": 13251,
+        "lower_bound_90": 12206,
+        "upper_bound_90": 14296
+      },
+      {
+        "date": "2025-12-13",
+        "actual_rides": 5067,
+        "predicted_rides": 5233,
+        "lower_bound_90": 4188,
+        "upper_bound_90": 6278
+      },
+      {
+        "date": "2025-12-14",
+        "actual_rides": 4707,
+        "predicted_rides": 5236,
+        "lower_bound_90": 4191,
+        "upper_bound_90": 6281
+      },
+      {
+        "date": "2025-12-15",
+        "actual_rides": 13493,
+        "predicted_rides": 13189,
+        "lower_bound_90": 12144,
+        "upper_bound_90": 14234
+      },
+      {
+        "date": "2025-12-16",
+        "actual_rides": 12352,
+        "predicted_rides": 12947,
+        "lower_bound_90": 11902,
+        "upper_bound_90": 13992
+      },
+      {
+        "date": "2025-12-17",
+        "actual_rides": 12581,
+        "predicted_rides": 12967,
+        "lower_bound_90": 11922,
+        "upper_bound_90": 14012
+      },
+      {
+        "date": "2025-12-18",
+        "actual_rides": 12713,
+        "predicted_rides": 13403,
+        "lower_bound_90": 12357,
+        "upper_bound_90": 14448
+      },
+      {
+        "date": "2025-12-19",
+        "actual_rides": 12092,
+        "predicted_rides": 13251,
+        "lower_bound_90": 12205,
+        "upper_bound_90": 14296
+      },
+      {
+        "date": "2025-12-20",
+        "actual_rides": 4656,
+        "predicted_rides": 5238,
+        "lower_bound_90": 4193,
+        "upper_bound_90": 6284
+      },
+      {
+        "date": "2025-12-21",
+        "actual_rides": 5117,
+        "predicted_rides": 5260,
+        "lower_bound_90": 4215,
+        "upper_bound_90": 6305
+      },
+      {
+        "date": "2025-12-22",
+        "actual_rides": 13920,
+        "predicted_rides": 13469,
+        "lower_bound_90": 12424,
+        "upper_bound_90": 14515
+      },
+      {
+        "date": "2025-12-23",
+        "actual_rides": 12853,
+        "predicted_rides": 13597,
+        "lower_bound_90": 12551,
+        "upper_bound_90": 14642
+      },
+      {
+        "date": "2025-12-24",
+        "actual_rides": 12099,
+        "predicted_rides": 13478,
+        "lower_bound_90": 12433,
+        "upper_bound_90": 14523
+      },
+      {
+        "date": "2025-12-25",
+        "actual_rides": 12314,
+        "predicted_rides": 13594,
+        "lower_bound_90": 12549,
+        "upper_bound_90": 14639
+      },
+      {
+        "date": "2025-12-26",
+        "actual_rides": 13662,
+        "predicted_rides": 13392,
+        "lower_bound_90": 12347,
+        "upper_bound_90": 14437
+      },
+      {
+        "date": "2025-12-27",
+        "actual_rides": 4904,
+        "predicted_rides": 5259,
+        "lower_bound_90": 4214,
+        "upper_bound_90": 6304
+      },
+      {
+        "date": "2025-12-28",
+        "actual_rides": 5454,
+        "predicted_rides": 5267,
+        "lower_bound_90": 4222,
+        "upper_bound_90": 6313
+      },
+      {
+        "date": "2025-12-29",
+        "actual_rides": 14111,
+        "predicted_rides": 13605,
+        "lower_bound_90": 12560,
+        "upper_bound_90": 14650
+      },
+      {
+        "date": "2025-12-30",
+        "actual_rides": 13266,
+        "predicted_rides": 13303,
+        "lower_bound_90": 12258,
+        "upper_bound_90": 14348
+      },
+      {
+        "date": "2025-12-31",
+        "actual_rides": 13205,
+        "predicted_rides": 13060,
+        "lower_bound_90": 12015,
+        "upper_bound_90": 14105
+      }
+    ],
+    "conformal_residual_margin": 1045,
+    "metric_disclaimer": "Models predict aggregate daily turnstile entries for transit demand planning. These models DO NOT predict 15-minute concourse crowd density or Fruin Level-of-Service."
+  },
+  "Chicago/State": {
+    "station_name": "Chicago/State",
+    "city": "Chicago",
+    "dataset_origin": "Chicago Transit Authority 'L' Daily Station Entries",
+    "target_variable": "daily_turnstile_entries",
+    "train_observations": 245,
+    "val_observations": 53,
+    "test_observations": 53,
+    "train_date_range": "2025-01-15 to 2025-09-16",
+    "test_date_range": "2025-11-09 to 2025-12-31",
+    "model_comparisons": [
+      {
+        "model_name": "Persistence Baseline (Lag-1)",
+        "mae": 2334.5,
+        "rmse": 3478.2,
+        "r2": -0.545,
+        "methodology": "Heuristic naive: y_hat(t) = y(t-1)",
+        "conformal_coverage_pct": "N/A"
+      },
+      {
+        "model_name": "Seasonal Baseline (Lag-7)",
+        "mae": 595.2,
+        "rmse": 775.9,
+        "r2": 0.923,
+        "methodology": "Day-of-week recurrence: y_hat(t) = y(t-7)",
+        "conformal_coverage_pct": "N/A"
+      },
+      {
+        "model_name": "Random Forest Regressor",
+        "mae": 467.4,
+        "rmse": 564.1,
+        "r2": 0.959,
+        "methodology": "Ensemble decision trees with lag/rolling window features",
+        "conformal_coverage_pct": "100.0%"
+      },
+      {
+        "model_name": "XGBoost Regressor",
+        "mae": 531.8,
+        "rmse": 640.6,
+        "r2": 0.948,
+        "methodology": "Gradient boosted decision trees with shrinkage",
+        "conformal_coverage_pct": "100.0%"
+      }
+    ],
+    "prediction_series": [
+      {
+        "date": "2025-11-09",
+        "actual_rides": 7520,
+        "predicted_rides": 7738,
+        "lower_bound_90": 6299,
+        "upper_bound_90": 9177
+      },
+      {
+        "date": "2025-11-10",
+        "actual_rides": 13182,
+        "predicted_rides": 13700,
+        "lower_bound_90": 12261,
+        "upper_bound_90": 15139
+      },
+      {
+        "date": "2025-11-11",
+        "actual_rides": 14172,
+        "predicted_rides": 13852,
+        "lower_bound_90": 12413,
+        "upper_bound_90": 15291
+      },
+      {
+        "date": "2025-11-12",
+        "actual_rides": 13037,
+        "predicted_rides": 13547,
+        "lower_bound_90": 12108,
+        "upper_bound_90": 14986
+      },
+      {
+        "date": "2025-11-13",
+        "actual_rides": 14066,
+        "predicted_rides": 13609,
+        "lower_bound_90": 12170,
+        "upper_bound_90": 15048
+      },
+      {
+        "date": "2025-11-14",
+        "actual_rides": 12575,
+        "predicted_rides": 13501,
+        "lower_bound_90": 12062,
+        "upper_bound_90": 14940
+      },
+      {
+        "date": "2025-11-15",
+        "actual_rides": 7159,
+        "predicted_rides": 7580,
+        "lower_bound_90": 6141,
+        "upper_bound_90": 9019
+      },
+      {
+        "date": "2025-11-16",
+        "actual_rides": 7665,
+        "predicted_rides": 7347,
+        "lower_bound_90": 5908,
+        "upper_bound_90": 8786
+      },
+      {
+        "date": "2025-11-17",
+        "actual_rides": 14061,
+        "predicted_rides": 14187,
+        "lower_bound_90": 12748,
+        "upper_bound_90": 15626
+      },
+      {
+        "date": "2025-11-18",
+        "actual_rides": 13411,
+        "predicted_rides": 13883,
+        "lower_bound_90": 12444,
+        "upper_bound_90": 15322
+      },
+      {
+        "date": "2025-11-19",
+        "actual_rides": 12865,
+        "predicted_rides": 13913,
+        "lower_bound_90": 12474,
+        "upper_bound_90": 15352
+      },
+      {
+        "date": "2025-11-20",
+        "actual_rides": 13947,
+        "predicted_rides": 14032,
+        "lower_bound_90": 12593,
+        "upper_bound_90": 15471
+      },
+      {
+        "date": "2025-11-21",
+        "actual_rides": 13863,
+        "predicted_rides": 13643,
+        "lower_bound_90": 12204,
+        "upper_bound_90": 15082
+      },
+      {
+        "date": "2025-11-22",
+        "actual_rides": 7546,
+        "predicted_rides": 7565,
+        "lower_bound_90": 6126,
+        "upper_bound_90": 9004
+      },
+      {
+        "date": "2025-11-23",
+        "actual_rides": 7439,
+        "predicted_rides": 7553,
+        "lower_bound_90": 6114,
+        "upper_bound_90": 8992
+      },
+      {
+        "date": "2025-11-24",
+        "actual_rides": 13666,
+        "predicted_rides": 13734,
+        "lower_bound_90": 12295,
+        "upper_bound_90": 15173
+      },
+      {
+        "date": "2025-11-25",
+        "actual_rides": 13817,
+        "predicted_rides": 13822,
+        "lower_bound_90": 12383,
+        "upper_bound_90": 15261
+      },
+      {
+        "date": "2025-11-26",
+        "actual_rides": 13147,
+        "predicted_rides": 13318,
+        "lower_bound_90": 11879,
+        "upper_bound_90": 14757
+      },
+      {
+        "date": "2025-11-27",
+        "actual_rides": 14108,
+        "predicted_rides": 13607,
+        "lower_bound_90": 12168,
+        "upper_bound_90": 15046
+      },
+      {
+        "date": "2025-11-28",
+        "actual_rides": 14341,
+        "predicted_rides": 13462,
+        "lower_bound_90": 12023,
+        "upper_bound_90": 14901
+      },
+      {
+        "date": "2025-11-29",
+        "actual_rides": 7701,
+        "predicted_rides": 7610,
+        "lower_bound_90": 6171,
+        "upper_bound_90": 9049
+      },
+      {
+        "date": "2025-11-30",
+        "actual_rides": 7715,
+        "predicted_rides": 7613,
+        "lower_bound_90": 6174,
+        "upper_bound_90": 9052
+      },
+      {
+        "date": "2025-12-01",
+        "actual_rides": 14286,
+        "predicted_rides": 13856,
+        "lower_bound_90": 12417,
+        "upper_bound_90": 15295
+      },
+      {
+        "date": "2025-12-02",
+        "actual_rides": 12638,
+        "predicted_rides": 13729,
+        "lower_bound_90": 12290,
+        "upper_bound_90": 15168
+      },
+      {
+        "date": "2025-12-03",
+        "actual_rides": 13361,
+        "predicted_rides": 13493,
+        "lower_bound_90": 12054,
+        "upper_bound_90": 14932
+      },
+      {
+        "date": "2025-12-04",
+        "actual_rides": 13073,
+        "predicted_rides": 13660,
+        "lower_bound_90": 12221,
+        "upper_bound_90": 15099
+      },
+      {
+        "date": "2025-12-05",
+        "actual_rides": 14610,
+        "predicted_rides": 13510,
+        "lower_bound_90": 12072,
+        "upper_bound_90": 14949
+      },
+      {
+        "date": "2025-12-06",
+        "actual_rides": 7689,
+        "predicted_rides": 7427,
+        "lower_bound_90": 5988,
+        "upper_bound_90": 8866
+      },
+      {
+        "date": "2025-12-07",
+        "actual_rides": 8000,
+        "predicted_rides": 7469,
+        "lower_bound_90": 6031,
+        "upper_bound_90": 8908
+      },
+      {
+        "date": "2025-12-08",
+        "actual_rides": 12591,
+        "predicted_rides": 13636,
+        "lower_bound_90": 12197,
+        "upper_bound_90": 15075
+      },
+      {
+        "date": "2025-12-09",
+        "actual_rides": 14263,
+        "predicted_rides": 13801,
+        "lower_bound_90": 12362,
+        "upper_bound_90": 15240
+      },
+      {
+        "date": "2025-12-10",
+        "actual_rides": 13331,
+        "predicted_rides": 13685,
+        "lower_bound_90": 12246,
+        "upper_bound_90": 15124
+      },
+      {
+        "date": "2025-12-11",
+        "actual_rides": 12801,
+        "predicted_rides": 13715,
+        "lower_bound_90": 12277,
+        "upper_bound_90": 15154
+      },
+      {
+        "date": "2025-12-12",
+        "actual_rides": 14588,
+        "predicted_rides": 13657,
+        "lower_bound_90": 12218,
+        "upper_bound_90": 15095
+      },
+      {
+        "date": "2025-12-13",
+        "actual_rides": 6992,
+        "predicted_rides": 7461,
+        "lower_bound_90": 6022,
+        "upper_bound_90": 8899
+      },
+      {
+        "date": "2025-12-14",
+        "actual_rides": 7208,
+        "predicted_rides": 7499,
+        "lower_bound_90": 6060,
+        "upper_bound_90": 8938
+      },
+      {
+        "date": "2025-12-15",
+        "actual_rides": 14279,
+        "predicted_rides": 13689,
+        "lower_bound_90": 12250,
+        "upper_bound_90": 15128
+      },
+      {
+        "date": "2025-12-16",
+        "actual_rides": 13028,
+        "predicted_rides": 13456,
+        "lower_bound_90": 12017,
+        "upper_bound_90": 14895
+      },
+      {
+        "date": "2025-12-17",
+        "actual_rides": 12662,
+        "predicted_rides": 13657,
+        "lower_bound_90": 12218,
+        "upper_bound_90": 15096
+      },
+      {
+        "date": "2025-12-18",
+        "actual_rides": 13143,
+        "predicted_rides": 13561,
+        "lower_bound_90": 12122,
+        "upper_bound_90": 15000
+      },
+      {
+        "date": "2025-12-19",
+        "actual_rides": 14332,
+        "predicted_rides": 14007,
+        "lower_bound_90": 12568,
+        "upper_bound_90": 15446
+      },
+      {
+        "date": "2025-12-20",
+        "actual_rides": 7582,
+        "predicted_rides": 7590,
+        "lower_bound_90": 6152,
+        "upper_bound_90": 9029
+      },
+      {
+        "date": "2025-12-21",
+        "actual_rides": 7360,
+        "predicted_rides": 7567,
+        "lower_bound_90": 6128,
+        "upper_bound_90": 9006
+      },
+      {
+        "date": "2025-12-22",
+        "actual_rides": 13829,
+        "predicted_rides": 13438,
+        "lower_bound_90": 11999,
+        "upper_bound_90": 14877
+      },
+      {
+        "date": "2025-12-23",
+        "actual_rides": 13186,
+        "predicted_rides": 13895,
+        "lower_bound_90": 12456,
+        "upper_bound_90": 15334
+      },
+      {
+        "date": "2025-12-24",
+        "actual_rides": 12707,
+        "predicted_rides": 13563,
+        "lower_bound_90": 12124,
+        "upper_bound_90": 15002
+      },
+      {
+        "date": "2025-12-25",
+        "actual_rides": 14312,
+        "predicted_rides": 13631,
+        "lower_bound_90": 12192,
+        "upper_bound_90": 15070
+      },
+      {
+        "date": "2025-12-26",
+        "actual_rides": 13423,
+        "predicted_rides": 13733,
+        "lower_bound_90": 12294,
+        "upper_bound_90": 15172
+      },
+      {
+        "date": "2025-12-27",
+        "actual_rides": 7462,
+        "predicted_rides": 7294,
+        "lower_bound_90": 5855,
+        "upper_bound_90": 8733
+      },
+      {
+        "date": "2025-12-28",
+        "actual_rides": 7923,
+        "predicted_rides": 7338,
+        "lower_bound_90": 5899,
+        "upper_bound_90": 8777
+      },
+      {
+        "date": "2025-12-29",
+        "actual_rides": 14422,
+        "predicted_rides": 13765,
+        "lower_bound_90": 12326,
+        "upper_bound_90": 15204
+      },
+      {
+        "date": "2025-12-30",
+        "actual_rides": 14646,
+        "predicted_rides": 13672,
+        "lower_bound_90": 12233,
+        "upper_bound_90": 15111
+      },
+      {
+        "date": "2025-12-31",
+        "actual_rides": 13646,
+        "predicted_rides": 13370,
+        "lower_bound_90": 11931,
+        "upper_bound_90": 14809
+      }
+    ],
+    "conformal_residual_margin": 1439,
+    "metric_disclaimer": "Models predict aggregate daily turnstile entries for transit demand planning. These models DO NOT predict 15-minute concourse crowd density or Fruin Level-of-Service."
+  },
+  "Fullerton": {
+    "station_name": "Fullerton",
+    "city": "Chicago",
+    "dataset_origin": "Chicago Transit Authority 'L' Daily Station Entries",
+    "target_variable": "daily_turnstile_entries",
+    "train_observations": 245,
+    "val_observations": 53,
+    "test_observations": 53,
+    "train_date_range": "2025-01-15 to 2025-09-16",
+    "test_date_range": "2025-11-09 to 2025-12-31",
+    "model_comparisons": [
+      {
+        "model_name": "Persistence Baseline (Lag-1)",
+        "mae": 1790.4,
+        "rmse": 2734.7,
+        "r2": -0.372,
+        "methodology": "Heuristic naive: y_hat(t) = y(t-1)",
+        "conformal_coverage_pct": "N/A"
+      },
+      {
+        "model_name": "Seasonal Baseline (Lag-7)",
+        "mae": 524.9,
+        "rmse": 673.4,
+        "r2": 0.917,
+        "methodology": "Day-of-week recurrence: y_hat(t) = y(t-7)",
+        "conformal_coverage_pct": "N/A"
+      },
+      {
+        "model_name": "Random Forest Regressor",
+        "mae": 442.5,
+        "rmse": 535.6,
+        "r2": 0.947,
+        "methodology": "Ensemble decision trees with lag/rolling window features",
+        "conformal_coverage_pct": "88.7%"
+      },
+      {
+        "model_name": "XGBoost Regressor",
+        "mae": 551.8,
+        "rmse": 681.0,
+        "r2": 0.915,
+        "methodology": "Gradient boosted decision trees with shrinkage",
+        "conformal_coverage_pct": "73.6%"
+      }
+    ],
+    "prediction_series": [
+      {
+        "date": "2025-11-09",
+        "actual_rides": 6463,
+        "predicted_rides": 6135,
+        "lower_bound_90": 5238,
+        "upper_bound_90": 7031
+      },
+      {
+        "date": "2025-11-10",
+        "actual_rides": 11531,
+        "predicted_rides": 11288,
+        "lower_bound_90": 10391,
+        "upper_bound_90": 12185
+      },
+      {
+        "date": "2025-11-11",
+        "actual_rides": 10978,
+        "predicted_rides": 11127,
+        "lower_bound_90": 10230,
+        "upper_bound_90": 12024
+      },
+      {
+        "date": "2025-11-12",
+        "actual_rides": 10501,
+        "predicted_rides": 11172,
+        "lower_bound_90": 10275,
+        "upper_bound_90": 12069
+      },
+      {
+        "date": "2025-11-13",
+        "actual_rides": 11431,
+        "predicted_rides": 11469,
+        "lower_bound_90": 10572,
+        "upper_bound_90": 12365
+      },
+      {
+        "date": "2025-11-14",
+        "actual_rides": 11217,
+        "predicted_rides": 11362,
+        "lower_bound_90": 10465,
+        "upper_bound_90": 12259
+      },
+      {
+        "date": "2025-11-15",
+        "actual_rides": 5778,
+        "predicted_rides": 6021,
+        "lower_bound_90": 5125,
+        "upper_bound_90": 6918
+      },
+      {
+        "date": "2025-11-16",
+        "actual_rides": 6537,
+        "predicted_rides": 6064,
+        "lower_bound_90": 5167,
+        "upper_bound_90": 6961
+      },
+      {
+        "date": "2025-11-17",
+        "actual_rides": 10389,
+        "predicted_rides": 11385,
+        "lower_bound_90": 10488,
+        "upper_bound_90": 12282
+      },
+      {
+        "date": "2025-11-18",
+        "actual_rides": 12172,
+        "predicted_rides": 11539,
+        "lower_bound_90": 10642,
+        "upper_bound_90": 12436
+      },
+      {
+        "date": "2025-11-19",
+        "actual_rides": 11978,
+        "predicted_rides": 11481,
+        "lower_bound_90": 10584,
+        "upper_bound_90": 12378
+      },
+      {
+        "date": "2025-11-20",
+        "actual_rides": 10402,
+        "predicted_rides": 11134,
+        "lower_bound_90": 10237,
+        "upper_bound_90": 12031
+      },
+      {
+        "date": "2025-11-21",
+        "actual_rides": 11940,
+        "predicted_rides": 11593,
+        "lower_bound_90": 10696,
+        "upper_bound_90": 12490
+      },
+      {
+        "date": "2025-11-22",
+        "actual_rides": 5786,
+        "predicted_rides": 6272,
+        "lower_bound_90": 5375,
+        "upper_bound_90": 7169
+      },
+      {
+        "date": "2025-11-23",
+        "actual_rides": 6482,
+        "predicted_rides": 6100,
+        "lower_bound_90": 5203,
+        "upper_bound_90": 6997
+      },
+      {
+        "date": "2025-11-24",
+        "actual_rides": 12009,
+        "predicted_rides": 11251,
+        "lower_bound_90": 10354,
+        "upper_bound_90": 12147
+      },
+      {
+        "date": "2025-11-25",
+        "actual_rides": 12170,
+        "predicted_rides": 11198,
+        "lower_bound_90": 10301,
+        "upper_bound_90": 12095
+      },
+      {
+        "date": "2025-11-26",
+        "actual_rides": 12111,
+        "predicted_rides": 11047,
+        "lower_bound_90": 10150,
+        "upper_bound_90": 11944
+      },
+      {
+        "date": "2025-11-27",
+        "actual_rides": 11302,
+        "predicted_rides": 11227,
+        "lower_bound_90": 10330,
+        "upper_bound_90": 12124
+      },
+      {
+        "date": "2025-11-28",
+        "actual_rides": 10888,
+        "predicted_rides": 11135,
+        "lower_bound_90": 10238,
+        "upper_bound_90": 12031
+      },
+      {
+        "date": "2025-11-29",
+        "actual_rides": 6469,
+        "predicted_rides": 6522,
+        "lower_bound_90": 5626,
+        "upper_bound_90": 7419
+      },
+      {
+        "date": "2025-11-30",
+        "actual_rides": 6076,
+        "predicted_rides": 6604,
+        "lower_bound_90": 5707,
+        "upper_bound_90": 7501
+      },
+      {
+        "date": "2025-12-01",
+        "actual_rides": 11654,
+        "predicted_rides": 11517,
+        "lower_bound_90": 10620,
+        "upper_bound_90": 12414
+      },
+      {
+        "date": "2025-12-02",
+        "actual_rides": 11798,
+        "predicted_rides": 11296,
+        "lower_bound_90": 10399,
+        "upper_bound_90": 12193
+      },
+      {
+        "date": "2025-12-03",
+        "actual_rides": 11674,
+        "predicted_rides": 11282,
+        "lower_bound_90": 10385,
+        "upper_bound_90": 12179
+      },
+      {
+        "date": "2025-12-04",
+        "actual_rides": 10848,
+        "predicted_rides": 11358,
+        "lower_bound_90": 10461,
+        "upper_bound_90": 12254
+      },
+      {
+        "date": "2025-12-05",
+        "actual_rides": 10829,
+        "predicted_rides": 11399,
+        "lower_bound_90": 10502,
+        "upper_bound_90": 12296
+      },
+      {
+        "date": "2025-12-06",
+        "actual_rides": 6376,
+        "predicted_rides": 6404,
+        "lower_bound_90": 5507,
+        "upper_bound_90": 7300
+      },
+      {
+        "date": "2025-12-07",
+        "actual_rides": 6142,
+        "predicted_rides": 6514,
+        "lower_bound_90": 5617,
+        "upper_bound_90": 7410
+      },
+      {
+        "date": "2025-12-08",
+        "actual_rides": 10897,
+        "predicted_rides": 11297,
+        "lower_bound_90": 10400,
+        "upper_bound_90": 12194
+      },
+      {
+        "date": "2025-12-09",
+        "actual_rides": 11512,
+        "predicted_rides": 11605,
+        "lower_bound_90": 10708,
+        "upper_bound_90": 12501
+      },
+      {
+        "date": "2025-12-10",
+        "actual_rides": 10830,
+        "predicted_rides": 11581,
+        "lower_bound_90": 10684,
+        "upper_bound_90": 12478
+      },
+      {
+        "date": "2025-12-11",
+        "actual_rides": 10389,
+        "predicted_rides": 11487,
+        "lower_bound_90": 10590,
+        "upper_bound_90": 12384
+      },
+      {
+        "date": "2025-12-12",
+        "actual_rides": 10495,
+        "predicted_rides": 11582,
+        "lower_bound_90": 10685,
+        "upper_bound_90": 12479
+      },
+      {
+        "date": "2025-12-13",
+        "actual_rides": 6015,
+        "predicted_rides": 5972,
+        "lower_bound_90": 5075,
+        "upper_bound_90": 6869
+      },
+      {
+        "date": "2025-12-14",
+        "actual_rides": 6076,
+        "predicted_rides": 6030,
+        "lower_bound_90": 5133,
+        "upper_bound_90": 6927
+      },
+      {
+        "date": "2025-12-15",
+        "actual_rides": 10961,
+        "predicted_rides": 11238,
+        "lower_bound_90": 10342,
+        "upper_bound_90": 12135
+      },
+      {
+        "date": "2025-12-16",
+        "actual_rides": 11229,
+        "predicted_rides": 11402,
+        "lower_bound_90": 10505,
+        "upper_bound_90": 12299
+      },
+      {
+        "date": "2025-12-17",
+        "actual_rides": 10672,
+        "predicted_rides": 11405,
+        "lower_bound_90": 10508,
+        "upper_bound_90": 12302
+      },
+      {
+        "date": "2025-12-18",
+        "actual_rides": 10835,
+        "predicted_rides": 11392,
+        "lower_bound_90": 10495,
+        "upper_bound_90": 12289
+      },
+      {
+        "date": "2025-12-19",
+        "actual_rides": 11204,
+        "predicted_rides": 11352,
+        "lower_bound_90": 10455,
+        "upper_bound_90": 12248
+      },
+      {
+        "date": "2025-12-20",
+        "actual_rides": 6614,
+        "predicted_rides": 6062,
+        "lower_bound_90": 5165,
+        "upper_bound_90": 6959
+      },
+      {
+        "date": "2025-12-21",
+        "actual_rides": 6447,
+        "predicted_rides": 6023,
+        "lower_bound_90": 5126,
+        "upper_bound_90": 6920
+      },
+      {
+        "date": "2025-12-22",
+        "actual_rides": 10986,
+        "predicted_rides": 11596,
+        "lower_bound_90": 10699,
+        "upper_bound_90": 12493
+      },
+      {
+        "date": "2025-12-23",
+        "actual_rides": 11621,
+        "predicted_rides": 11600,
+        "lower_bound_90": 10703,
+        "upper_bound_90": 12497
+      },
+      {
+        "date": "2025-12-24",
+        "actual_rides": 10831,
+        "predicted_rides": 11404,
+        "lower_bound_90": 10507,
+        "upper_bound_90": 12300
+      },
+      {
+        "date": "2025-12-25",
+        "actual_rides": 11985,
+        "predicted_rides": 11831,
+        "lower_bound_90": 10934,
+        "upper_bound_90": 12727
+      },
+      {
+        "date": "2025-12-26",
+        "actual_rides": 11370,
+        "predicted_rides": 11234,
+        "lower_bound_90": 10337,
+        "upper_bound_90": 12131
+      },
+      {
+        "date": "2025-12-27",
+        "actual_rides": 6529,
+        "predicted_rides": 6070,
+        "lower_bound_90": 5173,
+        "upper_bound_90": 6967
+      },
+      {
+        "date": "2025-12-28",
+        "actual_rides": 5747,
+        "predicted_rides": 5969,
+        "lower_bound_90": 5073,
+        "upper_bound_90": 6866
+      },
+      {
+        "date": "2025-12-29",
+        "actual_rides": 11916,
+        "predicted_rides": 11187,
+        "lower_bound_90": 10291,
+        "upper_bound_90": 12084
+      },
+      {
+        "date": "2025-12-30",
+        "actual_rides": 11647,
+        "predicted_rides": 10984,
+        "lower_bound_90": 10088,
+        "upper_bound_90": 11881
+      },
+      {
+        "date": "2025-12-31",
+        "actual_rides": 12172,
+        "predicted_rides": 11237,
+        "lower_bound_90": 10340,
+        "upper_bound_90": 12133
+      }
+    ],
+    "conformal_residual_margin": 897,
+    "metric_disclaimer": "Models predict aggregate daily turnstile entries for transit demand planning. These models DO NOT predict 15-minute concourse crowd density or Fruin Level-of-Service."
+  }
+}
