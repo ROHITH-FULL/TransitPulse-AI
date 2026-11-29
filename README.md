@@ -213,13 +213,15 @@ $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; streamlit run app.py
 
 ## 7. Operational Roles (RBAC)
 
-TransitPulse includes three preconfigured demonstration accounts:
+TransitPulse includes three preconfigured accounts for local demonstration and evaluation:
 
-| Role | Username | Password | Privileges |
+| Role | Username | Local Demo Password | Privileges |
 | :---: | :---: | :---: | :--- |
 | **Administrator** | `admin` | `Admin@123` | Full access: modify alert thresholds, approve advisories, commit CSV data. |
 | **Operator** | `operator` | `Operator@123` | Control-room access: Digital twin, scenario simulator, evacuation drills. |
 | **Viewer** | `viewer` | `Viewer@123` | Read-only access: telemetry inspection, commuter portal, executive briefs. |
+
+> **Production Security Notice:** In cloud production deployments (`ENVIRONMENT=production`), initial account passwords must be configured securely via `ADMIN_PASSWORD`, `OPERATOR_PASSWORD`, and `VIEWER_PASSWORD` environment variables (minimum 12 characters). Default or placeholder passwords are strictly rejected at startup during database initialization (`python scripts/seed_db.py`).
 
 ---
 

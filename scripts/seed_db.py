@@ -28,14 +28,20 @@ def init_db(db: Session = None):
         close_session = True
 
     try:
-        # 1. Seed Users
+        # 1. Seed Users (Configured via secure environment variables in production)
         if db.query(User).count() == 0:
-            print("Seeding default users...")
+            print("Seeding initial administrative users...")
+            from backend.config import get_initial_account_password
+
+            admin_pwd = get_initial_account_password("admin")
+            operator_pwd = get_initial_account_password("operator")
+            viewer_pwd = get_initial_account_password("viewer")
+
             users = [
                 User(
                     email="admin@transitpulse.io",
                     username="admin",
-                    hashed_password=get_password_hash("Admin@123"),
+                    hashed_password=get_password_hash(admin_pwd),
                     role="admin",
                     full_name="Transit Operations Administrator",
                     is_active=True
@@ -43,7 +49,7 @@ def init_db(db: Session = None):
                 User(
                     email="operator@transitpulse.io",
                     username="operator",
-                    hashed_password=get_password_hash("Operator@123"),
+                    hashed_password=get_password_hash(operator_pwd),
                     role="operator",
                     full_name="Control Room Dispatch Operator",
                     is_active=True
@@ -51,7 +57,7 @@ def init_db(db: Session = None):
                 User(
                     email="viewer@transitpulse.io",
                     username="viewer",
-                    hashed_password=get_password_hash("Viewer@123"),
+                    hashed_password=get_password_hash(viewer_pwd),
                     role="viewer",
                     full_name="Public Transit Observer",
                     is_active=True
@@ -163,7 +169,7 @@ def init_db(db: Session = None):
             sample_file = "data/samples/sample_passenger_data.csv"
             if os.path.exists(sample_file):
                 print("Seeding recent passenger readings into database...")
-                sample_df = pd.read_csv(sample_file).tail(300)
+                sample_df = pd.read_csv(sample_file).groupby("station_id").tail(50).reset_index(drop=True)
                 readings = []
                 for _, r in sample_df.iterrows():
                     ts = pd.to_datetime(r["timestamp"])

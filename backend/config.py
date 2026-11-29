@@ -21,6 +21,65 @@ INSECURE_SECRET_PATTERNS = {
 }
 
 
+INSECURE_PASSWORD_PATTERNS = {
+    "admin@123",
+    "operator@123",
+    "viewer@123",
+    "password",
+    "changeme",
+    "admin",
+    "operator",
+    "viewer",
+    "default",
+    "12345678",
+    "password123",
+}
+
+
+def get_initial_account_password(role: str, environment: str = None) -> str:
+    """
+    Retrieves and validates initial seed password for admin, operator, or viewer.
+    Rejects missing, short (<12 chars), or placeholder passwords in production mode.
+    """
+    env_clean = (environment or os.getenv("ENVIRONMENT", "development")).strip().lower()
+    is_prod = env_clean in ("production", "prod", "staging")
+
+    env_var_primary = f"{role.upper()}_PASSWORD"
+    env_var_secondary = f"INITIAL_{role.upper()}_PASSWORD"
+
+    password = os.getenv(env_var_primary) or os.getenv(env_var_secondary)
+
+    if is_prod:
+        if not password or not password.strip():
+            raise ValueError(
+                f"CRITICAL SECURITY CONFIGURATION ERROR: {env_var_primary} must be set in production mode."
+            )
+        clean_pwd = password.strip().lower()
+        if clean_pwd in INSECURE_PASSWORD_PATTERNS or any(
+            p in clean_pwd for p in ["placeholder", "replace-with", "generate-a-strong", "changeme", "default"]
+        ):
+            raise ValueError(
+                f"CRITICAL SECURITY CONFIGURATION ERROR: Insecure or default placeholder {env_var_primary} detected in production mode. Configure a strong, unique production password."
+            )
+        if len(password) < 12:
+            raise ValueError(
+                f"CRITICAL SECURITY CONFIGURATION ERROR: {env_var_primary} in production mode must be at least 12 characters long (current length: {len(password)})."
+            )
+        return password
+
+    # In development mode:
+    if password and password.strip():
+        return password
+
+    # Safe local defaults for local offline development/demo mode only
+    demo_defaults = {
+        "admin": "Admin@123",
+        "operator": "Operator@123",
+        "viewer": "Viewer@123",
+    }
+    return demo_defaults.get(role.lower(), "TransitPulse@2026")
+
+
 def validate_security_configuration(environment: str, secret_key: str) -> None:
     """
     Validates JWT secret key safety against environment mode.

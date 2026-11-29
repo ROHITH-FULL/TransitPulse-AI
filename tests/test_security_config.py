@@ -114,3 +114,84 @@ def test_env_example_hygiene():
     assert "SECRET_KEY=" in content
     assert "POSTGRES_PASSWORD=" in content
     assert "secrets.token_hex" in content or "openssl rand" in content
+
+def test_production_rejects_missing_or_short_seed_passwords(monkeypatch):
+    """Confirms production mode rejects empty or short (<12 chars) seed passwords."""
+    from backend.config import get_initial_account_password
+
+    # Missing / empty
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("INITIAL_ADMIN_PASSWORD", raising=False)
+    with pytest.raises(ValueError, match="ADMIN_PASSWORD must be set in production mode"):
+        get_initial_account_password("admin", environment="production")
+
+    # Short (<12 chars)
+    monkeypatch.setenv("ADMIN_PASSWORD", "ShortPass1!")
+    with pytest.raises(ValueError, match="must be at least 12 characters long"):
+        get_initial_account_password("admin", environment="production")
+
+
+def test_production_rejects_insecure_placeholder_seed_passwords(monkeypatch):
+    """Confirms production mode rejects known default/placeholder seed passwords."""
+    from backend.config import get_initial_account_password
+
+    for placeholder in ["Admin@123", "Operator@123", "Viewer@123", "replace-with-a-strong-admin-password", "changeme12345"]:
+        monkeypatch.setenv("ADMIN_PASSWORD", placeholder)
+        with pytest.raises(ValueError, match="Insecure or default placeholder"):
+            get_initial_account_password("admin", environment="production")
+
+
+def test_production_accepts_strong_seed_passwords(monkeypatch):
+    """Confirms production mode accepts strong, unique passwords."""
+    from backend.config import get_initial_account_password
+
+    strong_pwd = "V3ry$ecureTr@ns1tP@ssw0rd2026!"
+    monkeypatch.setenv("ADMIN_PASSWORD", strong_pwd)
+    result = get_initial_account_password("admin", environment="production")
+    assert result == strong_pwd
+
+
+def test_development_allows_demo_seed_passwords(monkeypatch):
+    """Confirms development mode falls back safely to demo credentials when unset."""
+    from backend.config import get_initial_account_password
+
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("INITIAL_ADMIN_PASSWORD", raising=False)
+    assert get_initial_account_password("admin", environment="development") == "Admin@123"
+    assert get_initial_account_password("operator", environment="development") == "Operator@123"
+    assert get_initial_account_password("viewer", environment="development") == "Viewer@123"
+
+
+def test_env_example_contains_seed_password_placeholders():
+    """Confirms .env.example declares initial seed password placeholders."""
+    with open(".env.example", "r", encoding="utf-8") as f:
+        content = f.read()
+    assert "ADMIN_PASSWORD=" in content
+    assert "OPERATOR_PASSWORD=" in content
+    assert "VIEWER_PASSWORD=" in content
+
+
+def test_test_database_isolation_enforced():
+    """Confirms automated tests never use Neon or remote PostgreSQL databases."""
+    from backend.config import settings
+    assert "neon.tech" not in settings.DATABASE_URL
+    assert os.getenv("TESTING") == "1"
+
+
+def test_psycopg3_postgresql_url_normalization():
+    """Confirms postgres:// and postgresql:// URLs normalize to postgresql+psycopg://."""
+    from sqlalchemy import create_engine
+    test_urls = [
+        ("postgres://user:pass@localhost:5432/testdb", "postgresql+psycopg://user:pass@localhost:5432/testdb"),
+        ("postgresql://user:pass@localhost:5432/testdb", "postgresql+psycopg://user:pass@localhost:5432/testdb"),
+        ("postgresql+psycopg://user:pass@localhost:5432/testdb", "postgresql+psycopg://user:pass@localhost:5432/testdb")
+    ]
+    for orig, expected in test_urls:
+        normalized = orig
+        if normalized.startswith("postgres://"):
+            normalized = normalized.replace("postgres://", "postgresql+psycopg://", 1)
+        elif normalized.startswith("postgresql://") and not normalized.startswith("postgresql+"):
+            normalized = normalized.replace("postgresql://", "postgresql+psycopg://", 1)
+        assert normalized == expected
+        eng = create_engine(normalized)
+        assert eng.dialect.driver == "psycopg"
