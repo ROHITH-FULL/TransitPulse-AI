@@ -157,3 +157,8 @@ def render_anomaly_detection_page():
         )
     else:
         st.info("No telemetry records available to run anomaly scoring.")
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Anomaly Detection")

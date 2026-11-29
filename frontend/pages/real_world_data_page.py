@@ -468,3 +468,8 @@ def render_real_world_data_page():
         - **MBTA:** Data provided by the Massachusetts Bay Transportation Authority under Creative Commons Attribution 4.0 International (CC-BY 4.0).
         - **TransitPulse Synthetic:** Research simulation telemetry released under the TransitPulse MIT License.
         """)
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Real-World Data Intelligence")

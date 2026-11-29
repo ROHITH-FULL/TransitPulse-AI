@@ -87,3 +87,8 @@ def render_incidents_page(api_client, user_role: str = "operator"):
             </div>
         """, unsafe_allow_html=True)
     st.markdown("</div>", unsafe_allow_html=True)
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Incident Management")

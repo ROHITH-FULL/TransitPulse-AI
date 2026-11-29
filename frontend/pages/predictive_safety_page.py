@@ -559,3 +559,8 @@ def render_predictive_safety_page(api_client, user_role: str = "operator"):
             For every station zone collection $Z$:
             $$\sum_{z \in Z} P_z(t) = P_{\text{station}}(t) \implies \Delta \equiv 0\text{ pax}$$
         """)
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Predictive Crowd Safety")

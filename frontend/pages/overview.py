@@ -11,7 +11,7 @@ import plotly.graph_objects as go
 
 from frontend.styles.theme import (
     get_plotly_layout_defaults, THEME_GREEN, THEME_AMBER, THEME_ORANGE, THEME_RED,
-    THEME_ACCENT, THEME_BORDER, THEME_SURFACE
+    THEME_ACCENT, THEME_BORDER, THEME_SURFACE, get_widget_width_kw
 )
 from frontend.components.brand import render_page_header
 from frontend.components.metrics import render_kpi_card, render_data_provenance_badge, render_status_pill
@@ -267,12 +267,16 @@ def render_overview_page(api_client):
         st.write("")
         col_nav1, col_nav2 = st.columns(2)
         with col_nav1:
-            if st.button("Open Twin", key=f"nav_twin_{selected_sid}", use_container_width=True):
+            if st.button("Open Twin", key=f"nav_twin_{selected_sid}", **get_widget_width_kw(st.button)):
                 st.session_state.current_page = "Station Digital Twin"
+                st.session_state.platform_nav_radio = "Station Digital Twin"
+                st.session_state["_force_page_sync"] = True
                 st.rerun()
         with col_nav2:
-            if st.button("Forecasting", key=f"nav_fc_{selected_sid}", use_container_width=True):
+            if st.button("Forecasting", key=f"nav_fc_{selected_sid}", **get_widget_width_kw(st.button)):
                 st.session_state.current_page = "Predictive Forecasting"
+                st.session_state.platform_nav_radio = "Predictive Forecasting"
+                st.session_state["_force_page_sync"] = True
                 st.rerun()
 
         st.markdown('</div>', unsafe_allow_html=True)
@@ -350,3 +354,9 @@ def render_overview_page(api_client):
             )
 
         st.markdown('</div>', unsafe_allow_html=True)
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Network Overview")
+

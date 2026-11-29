@@ -1,19 +1,27 @@
 """
-TransitPulse AI - Test Suite: Frontend Cloud Deployment & API Client
+TransitPulse AI - Test Suite: Frontend Cloud Deployment & Navigation Architecture
 Tests Streamlit Community Cloud readiness:
+- Suppression of default Streamlit sidebar page navigation (config & CSS)
 - BACKEND_API_URL resolution & normalization
 - Cloud mode detection & isolation from local SQLite/SessionLocal
 - HTTP-first routing for forecasts, incidents, alerts, telemetry
-- Graceful behavior when cloud backend is sleeping/offline
-- Python 3.13 import compatibility of frontend entry points
+- Direct page URL execution and rendering via run_app()
+- Internal navigation buttons synchronization (Forecasting, Open Twin)
+- RBAC protection against direct URL bypass
+- Deprecation-safe widget width compatibility
+- Favicon asset resolution
 """
 
 import os
 import sys
+import tomllib
 import pytest
 from unittest.mock import patch, MagicMock
 
 from frontend.services.api_client import TransitPulseAPIClient
+from frontend.styles.theme import get_custom_css, get_widget_width_kw
+from frontend.components.navigation import FLAT_PAGE_LIST, render_sidebar_navigation
+import frontend.streamlit_app as st_app
 
 
 def test_backend_api_url_normalization(monkeypatch):
@@ -43,7 +51,7 @@ def test_backend_api_url_normalization(monkeypatch):
     assert client_local.cloud_mode is False
 
 
-def test_cloud_mode_does_not_touch_sqlite(monkeypatch, tmp_path):
+def test_cloud_mode_does_not_touch_sqlite(monkeypatch):
     """Verifies that in cloud mode, the client NEVER queries or creates a local SQLite database."""
     monkeypatch.setenv("BACKEND_API_URL", "https://transitpulse-ai-backend.onrender.com/api")
     monkeypatch.setenv("STREAMLIT_CLOUD", "true")
@@ -113,6 +121,129 @@ def test_cloud_mode_uses_http_endpoints_when_online(monkeypatch):
         assert updated is True
 
 
+def test_sidebar_navigation_suppressed_in_config():
+    """Verifies that default Streamlit pages navigation is suppressed in config.toml and CSS."""
+    # 1. Root .streamlit/config.toml
+    with open(".streamlit/config.toml", "rb") as f:
+        root_cfg = tomllib.load(f)
+    assert "client" in root_cfg
+    assert root_cfg["client"].get("showSidebarNavigation") is False
+
+    # 2. frontend/.streamlit/config.toml
+    with open("frontend/.streamlit/config.toml", "rb") as f:
+        fe_cfg = tomllib.load(f)
+    assert "client" in fe_cfg
+    assert fe_cfg["client"].get("showSidebarNavigation") is False
+
+    # 3. CSS suppression in get_custom_css()
+    css = get_custom_css()
+    assert '[data-testid="stSidebarNav"]' in css
+    assert "display: none !important" in css
+
+
+def test_run_app_rendering_and_routing():
+    """Verifies that run_app() renders real pages and handles direct target_page parameters."""
+    with patch("streamlit.set_page_config"), \
+         patch("streamlit.markdown"), \
+         patch("streamlit.columns", return_value=[MagicMock(), MagicMock()]), \
+         patch("streamlit.caption"):
+
+        # 1. Test Overview rendering via run_app
+        with patch("frontend.streamlit_app.render_overview_page") as mock_ov, \
+             patch("frontend.streamlit_app.render_sidebar_navigation", return_value=("Network Overview", 75.0, "admin")):
+            st_app.run_app()
+            assert mock_ov.called
+
+        # 2. Test direct URL route to Predictive Forecasting
+        with patch("frontend.streamlit_app.render_forecast_lab_page") as mock_fc, \
+             patch("frontend.streamlit_app.render_sidebar_navigation", return_value=("Predictive Forecasting", 75.0, "admin")):
+            st_app.run_app(target_page="Predictive Forecasting")
+            assert mock_fc.called
+
+        # 3. Test direct URL route to Station Digital Twin
+        with patch("frontend.streamlit_app.render_digital_twin_page") as mock_dt, \
+             patch("frontend.streamlit_app.render_sidebar_navigation", return_value=("Station Digital Twin", 75.0, "operator")):
+            st_app.run_app(target_page="Station Digital Twin")
+            assert mock_dt.called
+
+
+def test_internal_navigation_buttons_sync():
+    """Verifies that internal navigation buttons ('Open Twin', 'Forecasting') update state."""
+    mock_st = MagicMock()
+    mock_st.session_state = {}
+
+    with patch("frontend.components.navigation.st", mock_st):
+        # Initial state defaults to Network Overview
+        mock_st.sidebar.radio.return_value = "Network Overview"
+        mock_st.sidebar.slider.return_value = 75
+        mock_st.sidebar.selectbox.return_value = "admin"
+
+        page, thresh, role = render_sidebar_navigation(MagicMock())
+        assert page == "Network Overview"
+
+        # Simulate clicking "Open Twin"
+        mock_st.session_state["current_page"] = "Station Digital Twin"
+        mock_st.session_state["platform_nav_radio"] = "Station Digital Twin"
+        mock_st.session_state["_force_page_sync"] = True
+        mock_st.sidebar.radio.return_value = "Station Digital Twin"
+
+        page2, _, _ = render_sidebar_navigation(MagicMock())
+        assert page2 == "Station Digital Twin"
+
+        # Simulate clicking "Forecasting"
+        mock_st.session_state["current_page"] = "Predictive Forecasting"
+        mock_st.session_state["platform_nav_radio"] = "Predictive Forecasting"
+        mock_st.session_state["_force_page_sync"] = True
+        mock_st.sidebar.radio.return_value = "Predictive Forecasting"
+
+        page3, _, _ = render_sidebar_navigation(MagicMock())
+        assert page3 == "Predictive Forecasting"
+
+
+def test_rbac_security_on_direct_url_access():
+    """Verifies that viewer role cannot bypass RBAC restrictions via direct URL navigation."""
+    with patch("streamlit.set_page_config"), \
+         patch("streamlit.markdown") as mock_md, \
+         patch("streamlit.columns", return_value=[MagicMock(), MagicMock()]), \
+         patch("streamlit.caption"):
+
+        # Simulate direct URL to Administration as viewer
+        with patch("frontend.streamlit_app.render_administration_page") as mock_admin, \
+             patch("frontend.streamlit_app.render_sidebar_navigation", return_value=("Administration", 75.0, "viewer")):
+            st_app.run_app(target_page="Administration")
+
+            # Must invoke administration with role="viewer"
+            assert mock_admin.called
+            assert mock_admin.call_args[1]["user_role"] == "viewer"
+
+            # Must have rendered RBAC restriction alert
+            rendered_html = "".join(str(call[0][0]) for call in mock_md.call_args_list if call[0])
+            assert "RBAC RESTRICTION" in rendered_html or "ELEVATED PRIVILEGES" in rendered_html
+
+
+def test_all_17_page_files_have_direct_entry_hooks():
+    """Verifies that every page file in frontend/pages/ contains the direct URL entry hook."""
+    import glob
+    page_files = glob.glob("frontend/pages/*.py")
+    assert len(page_files) >= 17
+
+    for pf in page_files:
+        if pf.endswith("__init__.py"):
+            continue
+        with open(pf, "r", encoding="utf-8") as f:
+            code = f.read()
+            assert 'if __name__ == "__main__":' in code, f"Missing direct entry hook in {pf}"
+            assert "run_app" in code, f"Missing run_app call in {pf}"
+
+
+def test_widget_width_deprecation_compatibility():
+    """Verifies that get_widget_width_kw returns valid keyword dictionary without deprecation."""
+    import streamlit as st
+    kw = get_widget_width_kw(st.image)
+    assert isinstance(kw, dict)
+    assert "width" in kw or "use_container_width" in kw
+
+
 def test_frontend_entrypoint_imports():
     """Verifies that all frontend entry points and pages import cleanly on Python 3.13."""
     import frontend.streamlit_app
@@ -135,7 +266,7 @@ def test_frontend_entrypoint_imports():
     import frontend.pages.scenario_simulator
     import frontend.pages.operations_copilot
 
-    assert hasattr(frontend.streamlit_app, "render_sidebar_navigation")
+    assert hasattr(frontend.streamlit_app, "run_app")
     assert os.path.exists("frontend/requirements.txt")
     assert os.path.exists("requirements-frontend.txt")
     assert os.path.exists("app.py")

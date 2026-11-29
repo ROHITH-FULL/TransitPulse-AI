@@ -48,6 +48,11 @@ def get_custom_css() -> str:
         border-right: 1px solid {THEME_BORDER};
     }}
 
+    /* Suppress default Streamlit multi-page sidebar navigation header */
+    [data-testid="stSidebarNav"] {{
+        display: none !important;
+    }}
+
     [data-testid="stSidebar"] * {{
         color: #DDE7F3 !important;
     }}
@@ -228,3 +233,22 @@ def get_plotly_layout_defaults() -> dict:
             linecolor="#1E2C3D"
         )
     )
+
+
+def get_widget_width_kw(widget_fn=None, default: str = "stretch") -> dict:
+    """
+    Returns {'width': 'stretch'} on modern Streamlit releases where width='stretch'
+    is supported and use_container_width is deprecated.
+    Falls back to {'use_container_width': True} on older releases.
+    """
+    import inspect
+    import streamlit as st
+    target = widget_fn or st.image
+    try:
+        sig = inspect.signature(target)
+        if "width" in sig.parameters:
+            return {"width": default}
+    except Exception:
+        pass
+    return {"use_container_width": True}
+

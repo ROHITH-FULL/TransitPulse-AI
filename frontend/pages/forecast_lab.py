@@ -320,3 +320,9 @@ def render_forecast_lab_page(api_client, threshold: float = 75.0):
         else:
             st.info(shap_res.get("error", "SHAP explanation unavailable for current window."))
     st.markdown("</div>", unsafe_allow_html=True)
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Predictive Forecasting")
+

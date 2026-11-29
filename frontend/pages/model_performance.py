@@ -169,3 +169,8 @@ def render_model_performance_page(api_client):
             })
         st.dataframe(pd.DataFrame(conf_rows), use_container_width=True, hide_index=True)
         st.markdown("</div>", unsafe_allow_html=True)
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Model Governance")

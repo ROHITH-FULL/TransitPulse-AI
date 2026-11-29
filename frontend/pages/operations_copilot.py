@@ -121,3 +121,9 @@ def render_operations_copilot_page(api_client, user_role: str = "operator"):
             with st.expander("Verified Data Provenance & Tool Payload"):
                 st.json({"provenance": prov, "metrics": entry.get("metrics", {})})
     st.markdown("</div>", unsafe_allow_html=True)
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Operations Copilot")
+

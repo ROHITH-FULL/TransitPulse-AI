@@ -12,6 +12,7 @@ import streamlit as st
 
 from frontend.components.brand import render_page_header
 from frontend.components.metrics import render_kpi_card, render_data_provenance_badge
+from frontend.styles.theme import get_widget_width_kw
 from computer_vision.video_processor import VideoProcessor
 
 MAX_IMAGE_MB = 10
@@ -84,7 +85,7 @@ def render_vision_detection_page():
 
         col_btn, col_badge = st.columns([1.2, 1.8])
         with col_btn:
-            run_demo = st.button("Run Concourse Vision Pipeline", type="primary", use_container_width=True)
+            run_demo = st.button("Run Concourse Vision Pipeline", type="primary", **get_widget_width_kw(st.image))
         with col_badge:
             st.markdown(
                 "<div style='background:#101B2B; border:1px solid #1E2C3D; border-left:3px solid #10B981; border-radius:4px; padding:6px 12px; font-size:11px; color:#A0B3C6;'>"
@@ -134,14 +135,14 @@ def render_vision_detection_page():
                 annotated_frame, frame_stats = processor.process_image(frame, is_synthetic=True)
                 c_orig, c_proc = st.columns(2)
                 with c_orig:
-                    st.image(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), caption="Original Raw Concourse Frame", use_container_width=True)
+                    st.image(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), caption="Original Raw Concourse Frame", **get_widget_width_kw(st.image))
                 with c_proc:
-                    st.image(cv2.cvtColor(annotated_frame, cv2.COLOR_BGR2RGB), caption="Processed Frame (ROI Queue, Tripwire & Vectors)", use_container_width=True)
+                    st.image(cv2.cvtColor(annotated_frame, cv2.COLOR_BGR2RGB), caption="Processed Frame (ROI Queue, Tripwire & Vectors)", **get_widget_width_kw(st.image))
 
                 traj = frame_stats.get("trajectory_vectors", [])
                 if traj:
                     st.markdown("#### Active Trajectory Vectors")
-                    st.dataframe(pd.DataFrame(traj), use_container_width=True, hide_index=True)
+                    st.dataframe(pd.DataFrame(traj), **get_widget_width_kw(st.image), hide_index=True)
 
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -152,7 +153,7 @@ def render_vision_detection_page():
 
         col_btn, col_badge = st.columns([1.2, 1.8])
         with col_btn:
-            run_photo = st.button("Run Neural Detection on Station Sample", type="primary", use_container_width=True)
+            run_photo = st.button("Run Neural Detection on Station Sample", type="primary", **get_widget_width_kw(st.image))
         with col_badge:
             st.markdown(
                 "<div style='background:#101B2B; border:1px solid #1E2C3D; border-left:3px solid #00A3FF; border-radius:4px; padding:6px 12px; font-size:11px; color:#A0B3C6;'>"
@@ -174,13 +175,13 @@ def render_vision_detection_page():
 
                 c_orig, c_proc = st.columns(2)
                 with c_orig:
-                    st.image(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), caption="Original Station Concourse Frame", use_container_width=True)
+                    st.image(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), caption="Original Station Concourse Frame", **get_widget_width_kw(st.image))
                 with c_proc:
-                    st.image(cv2.cvtColor(annotated_img, cv2.COLOR_BGR2RGB), caption=f"Neural Detections: {stats['visible_count']} Detected | ROI: {stats.get('roi_occupancy_count', 0)}", use_container_width=True)
+                    st.image(cv2.cvtColor(annotated_img, cv2.COLOR_BGR2RGB), caption=f"Neural Detections: {stats['visible_count']} Detected | ROI: {stats.get('roi_occupancy_count', 0)}", **get_widget_width_kw(st.image))
 
                 st.markdown(f"**Inference Latency:** `{stats['latency_ms']} ms` · **Detection Engine:** `{stats.get('detection_engine', 'NEURAL')}` · **Risk Level:** `{stats['risk_status']}`")
             else:
-                st.image(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), caption="Station CCTV Concourse Sample Frame", use_container_width=True)
+                st.image(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), caption="Station CCTV Concourse Sample Frame", **get_widget_width_kw(st.image))
 
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -209,9 +210,9 @@ def render_vision_detection_page():
 
                     c_orig, c_proc = st.columns(2)
                     with c_orig:
-                        st.image(cv2.cvtColor(image, cv2.COLOR_BGR2RGB), caption="Original Frame", use_container_width=True)
+                        st.image(cv2.cvtColor(image, cv2.COLOR_BGR2RGB), caption="Original Frame", **get_widget_width_kw(st.image))
                     with c_proc:
-                        st.image(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB), caption=f"Processed: {stats['visible_count']} Detected | ROI: {stats.get('roi_occupancy_count', 0)}", use_container_width=True)
+                        st.image(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB), caption=f"Processed: {stats['visible_count']} Detected | ROI: {stats.get('roi_occupancy_count', 0)}", **get_widget_width_kw(st.image))
 
                     st.markdown(f"**Latency:** `{stats['latency_ms']} ms` · **ROI Queue:** `{stats.get('roi_occupancy_count', 0)} pax` · **Risk:** `{stats['risk_status']}` · **Backend:** `{stats['backend'].upper()}`")
 
@@ -241,8 +242,13 @@ def render_vision_detection_page():
             annotated, stats = processor.process_image(cv_img)
             c_orig, c_proc = st.columns(2)
             with c_orig:
-                st.image(cv2.cvtColor(cv_img, cv2.COLOR_BGR2RGB), caption="Original Capture", use_container_width=True)
+                st.image(cv2.cvtColor(cv_img, cv2.COLOR_BGR2RGB), caption="Original Capture", **get_widget_width_kw(st.image))
             with c_proc:
-                st.image(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB), caption="Terminal Camera Passenger HUD", use_container_width=True)
+                st.image(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB), caption="Terminal Camera Passenger HUD", **get_widget_width_kw(st.image))
             st.markdown(f"**Detected Persons:** {stats['visible_count']} | **ROI Queue:** {stats.get('roi_occupancy_count', 0)} | **Inference Time:** {stats['latency_ms']} ms")
         st.markdown("</div>", unsafe_allow_html=True)
+
+
+if __name__ == "__main__":
+    from frontend.streamlit_app import run_app
+    run_app(target_page="Computer Vision")

@@ -1,6 +1,6 @@
 """
 TransitPulse - Streamlit Cloud Entrypoint Alias (frontend/app.py)
-Delegates execution to frontend/streamlit_app.py.
+Delegates execution to frontend.streamlit_app.run_app.
 """
 
 import os
@@ -12,5 +12,7 @@ repo_root = os.path.dirname(current_dir)
 if repo_root not in sys.path:
     sys.path.insert(0, repo_root)
 
-# Execute main Streamlit cloud application
-from frontend.streamlit_app import *  # noqa: F401, F403
+from frontend.streamlit_app import run_app
+
+if __name__ == "__main__":
+    run_app()

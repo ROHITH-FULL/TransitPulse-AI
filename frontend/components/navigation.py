@@ -10,6 +10,7 @@ Organizes the 12 platform modules into 4 operational domains:
 from datetime import datetime
 import streamlit as st
 from frontend.components.brand import get_logo_svg
+from frontend.styles.theme import get_widget_width_kw
 
 
 PAGE_METADATA = {
@@ -190,20 +191,30 @@ def render_sidebar_navigation(api_client):
 
     # Initialize session state for navigation
     if "current_page" not in st.session_state:
-        st.session_state.current_page = "Network Overview"
+        st.session_state["current_page"] = "Network Overview"
+
+    current_val = st.session_state.get("current_page", "Network Overview")
+
+    # Synchronize radio selection key with current_page if updated programmatically
+    if "platform_nav_radio" not in st.session_state or st.session_state.get("_force_page_sync"):
+        st.session_state["platform_nav_radio"] = current_val
+        st.session_state["_force_page_sync"] = False
+    elif st.session_state.get("platform_nav_radio") != current_val:
+        st.session_state["platform_nav_radio"] = current_val
 
     current_idx = 0
-    if st.session_state.current_page in FLAT_PAGE_LIST:
-        current_idx = FLAT_PAGE_LIST.index(st.session_state.current_page)
+    if current_val in FLAT_PAGE_LIST:
+        current_idx = FLAT_PAGE_LIST.index(current_val)
 
     selected_page = st.sidebar.radio(
         "Platform Modules",
         options=FLAT_PAGE_LIST,
         index=current_idx,
+        key="platform_nav_radio",
         format_func=lambda p: f"{PAGE_METADATA[p]['symbol']}  {p}",
         label_visibility="collapsed"
     )
-    st.session_state.current_page = selected_page
+    st.session_state["current_page"] = selected_page
 
     st.sidebar.markdown("---")
 
@@ -249,7 +260,7 @@ def render_sidebar_navigation(api_client):
         </div>
     """, unsafe_allow_html=True)
 
-    if st.sidebar.button("Log Out Session", use_container_width=True):
+    if st.sidebar.button("Log Out Session", **get_widget_width_kw(st.sidebar.button)):
         st.session_state.clear()
         st.success("Session reset.")
         st.rerun()
