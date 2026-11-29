@@ -3,7 +3,7 @@
 **Project:** TransitPulse — Urban Mobility Intelligence  
 **Current Milestone:** Phase 5 — Feature 11: Real-World Transport Data Intelligence (Completed)  
 **Status Date:** 2026-11-28  
-**Test Baseline:** 135/135 Tests Passing (100% Pass Rate across 18 test suites in ~52s)  
+**Test Baseline:** 142/142 Tests Passing (100% Pass Rate across 19 test suites in ~45s)  
 
 ---
 
@@ -27,11 +27,11 @@
 | **Intelligent Route Optimization** | NetworkX multi-objective graph routing (Fastest, Least Crowded, Balanced), transfer penalties, corridor explanations | ✅ Completed |
 | **Operational Reports & Exports** | Branded ReportLab PDF generator (`network_summary.pdf`, `incident_audit.pdf`) and CSV exports with audit timestamps, separate telemetry snapshot timestamps, and NFPA 130 proxy benchmark | ✅ Completed |
 | **Security & RBAC Hardening** | Role-based access control (`admin`, `operator`, `viewer`) on advisory actions, scheduling dispatches, and incident mutations; synchronous streaming file upload validation | ✅ Completed |
-| **Comprehensive Testing** | Expanded test suite to 135 automated tests across 18 test suites (100% pass rate in ~52s) | ✅ Completed |
+| **Comprehensive Testing** | Expanded test suite to 142 automated tests across 19 test suites (100% pass rate in ~45s) | ✅ Completed |
 
 ---
 
-## 2. Test Suite Breakdown (135 Passing Tests)
+## 2. Test Suite Breakdown (142 Passing Tests)
 
 1. `tests/test_scheduling_rl.py` (17 tests) — Gymnasium environment interface, deterministic seeds, operational headway bounds (20s–120s), reserve train availability & turnaround cooldown, strict passenger conservation ($\Delta \equiv 0$), multi-objective reward breakdown (wait, quadratic queue, platform imbalance, LoS density, throughput, dispatch cost, stability), 11 scenario profiles, baseline policies (Fixed, Rule-Based, Random), PPO policy inference, multi-policy benchmark execution, backend REST routes, Copilot grounded scheduling inquiries, action masking constraints, discrete FIFO cohort wait time calculations, asymmetric platform congestion penalties, dual PPO V1 & MaskablePPO V2 model loading, and 20-seed deterministic evaluation consistency.
 2. `tests/test_predictive_safety.py` (9 tests) — Spatial zone geometry and zero-leak passenger conservation across all 6 stations (`STN_001`–`STN_006`), 5-factor risk scoring bounds (0–100) and Fruin LoS A–F categories, multi-horizon forecasting (5m Kinematic Flow Extrapolation, 15m/30m/60m XGBoost + Conformal Prediction Intervals), early warning alert lifecycle (generation, deduplication, acknowledge, resolve, dismiss), counterfactual simulation consistency across 4 strategies with secondary bottleneck reporting, Operations Copilot grounded crowd safety queries, FastAPI REST routes schema validation, frontend risk/LoS badge styling, and 3D Digital Twin predictive hazard overlay injection.
@@ -51,6 +51,7 @@
 16. `tests/test_dashboard_pages.py` (15 tests) — All 17 Streamlit pages/components render defensively without KeyError under normal, degraded, and empty data states.
 17. `tests/test_phase4.py` (10 tests) — Multi-intent separation, comparative network forecast ranking, contextual station follow-ups, synthetic CV ground-truth detection, neural CV detector, anomaly threshold standardization (-0.150), PDF telemetry snapshot separation, passenger portal carbon savings, RBAC viewer rejection, media upload validation.
 18. `tests/test_real_world_data.py` (12 tests) — GTFS 2.0 parsing, midnight departures (>24h), geographic WGS84 coordinate extraction, SSRF URL validator defense, archive Zip Slip / Zip Bomb defense, reconstructed CTA ML walk-forward benchmark, and Copilot grounded real-world query answering.
+19. `tests/test_security_config.py` (7 tests) — Production JWT secret validation, rejection of missing/short/placeholder keys, development permissiveness, docker-compose required environment variables enforcement, PostgreSQL localhost binding, and .env.example hygiene.
 
 ---
 

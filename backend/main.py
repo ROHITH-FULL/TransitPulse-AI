@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.config import settings
+from backend.config import settings, validate_security_configuration
 from backend.database import Base, engine
 from backend.routes import (
     auth, stations, passengers, forecast, alerts,
@@ -22,6 +22,8 @@ from scripts.seed_db import init_db
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup & shutdown lifecycle management."""
+    # Enforce security validation on startup
+    validate_security_configuration(settings.ENVIRONMENT, settings.SECRET_KEY)
     # Ensure database schema is initialized and seeded
     init_db()
     yield

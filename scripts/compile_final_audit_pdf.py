@@ -245,8 +245,8 @@ def build_final_audit_pdf(output_path: str):
     meta_table_data = [
         [Paragraph("<b>Verification Date:</b> November 29, 2026", meta_style), Paragraph("<b>Pre-Audit Checkpoint:</b> Commit 09492c7", meta_style)],
         [Paragraph("<b>Final Git Commit:</b> Commit a01e736", meta_style), Paragraph("<b>Assessment:</b> VERIFIED FOR PUBLIC REPOSITORY RELEASE", meta_style)],
-        [Paragraph("<b>Automated Test Suite:</b> 135/135 Passed (0 Warnings)", meta_style), Paragraph("<b>Platform Version:</b> TransitPulse Enterprise 2.1.0", meta_style)],
-        [Paragraph("<b>Execution Time:</b> 44.48s (18 Suites)", meta_style), Paragraph("<b>Repository State:</b> Clean Working Tree (master)", meta_style)],
+        [Paragraph("<b>Automated Test Suite:</b> 142/142 Passed (0 Warnings)", meta_style), Paragraph("<b>Platform Version:</b> TransitPulse Enterprise 2.1.0", meta_style)],
+        [Paragraph("<b>Execution Time:</b> 44.57s (19 Suites)", meta_style), Paragraph("<b>Repository State:</b> Clean Working Tree (master)", meta_style)],
     ]
     t_meta = Table(meta_table_data, colWidths=[252, 252])
     t_meta.setStyle(TableStyle([
@@ -259,7 +259,7 @@ def build_final_audit_pdf(output_path: str):
 
     exec_summary_text = (
         "<b>EXECUTIVE VERIFICATION SUMMARY:</b> All 11 planned creative features have been inspected, reproduced, "
-        "and verified for public repository release. The complete automated test suite of 135 unit and integration tests executes in 44.48 seconds "
+        "and verified for public repository release. The complete automated test suite of 142 unit and integration tests executes in 44.57 seconds "
         "with 0 failures and 0 warnings (utilizing a targeted warning filter in pytest.ini for third-party Starlette deprecation warnings). "
         "Dataset provenance has been formalized: BMRCL station coordinates match authentic WGS84 positions (OSM Relation 6837424) while concourse "
         "footprints are procedural approximations; BMRCL GTFS schedules are a calibrated demonstration subset; and Chicago CTA and Bengaluru "
@@ -344,8 +344,9 @@ def build_final_audit_pdf(output_path: str):
         [Paragraph("test_route_optimizer.py", td_style), Paragraph("NetworkX multimodal routing & carbon calculations", td_style), Paragraph("5", td_style), Paragraph("6.21s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_scenario_simulator.py", td_style), Paragraph("Disruption stress testing, incident propagation", td_style), Paragraph("6", td_style), Paragraph("4.84s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_scheduling_rl.py", td_style), Paragraph("Gymnasium scheduling env, PPO neural policy rollout", td_style), Paragraph("17", td_style), Paragraph("13.56s", td_style), Paragraph("PASS", td_bold)],
+        [Paragraph("test_security_config.py", td_style), Paragraph("Production JWT secret rejection, docker-compose hardening", td_style), Paragraph("7", td_style), Paragraph("0.09s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_vision.py", td_style), Paragraph("OpenCV/HOG person tracking & sample media pipeline", td_style), Paragraph("5", td_style), Paragraph("6.56s", td_style), Paragraph("PASS", td_bold)],
-        [Paragraph("<b>TOTALS</b>", td_bold), Paragraph("<b>18 Modular Test Suites (0 Failures, 0 Warnings via Filter)</b>", td_bold), Paragraph("<b>135</b>", td_bold), Paragraph("<b>44.48s</b>", td_bold), Paragraph("<b>100% PASS</b>", td_bold)],
+        [Paragraph("<b>TOTALS</b>", td_bold), Paragraph("<b>19 Modular Test Suites (0 Failures, 0 Warnings via Filter)</b>", td_bold), Paragraph("<b>142</b>", td_bold), Paragraph("<b>44.57s</b>", td_bold), Paragraph("<b>100% PASS</b>", td_bold)],
     ]
 
     t_test = Table([test_headers] + test_rows, colWidths=[126, 218, 35, 45, 80])
@@ -638,6 +639,7 @@ def build_final_audit_pdf(output_path: str):
     story.append(Paragraph("• <b>RBAC Enforcement:</b> Viewer role strictly read-only (mutating state yields HTTP 403 Forbidden). Public registration defaults to viewer.", body_style))
     story.append(Paragraph("• <b>SSRF Ingestion Defenses:</b> URL validator blocks loopback (127.0.0.1), private RFC 1918 subnets, and cloud metadata (169.254.169.254).", body_style))
     story.append(Paragraph("• <b>Archive Safety:</b> GTFS zip extractor validates canonical paths, blocking Zip Slip (path traversal) and Zip Bomb (50MB / 500 file cap) attacks.", body_style))
+    story.append(Paragraph("• <b>Pre-Release Security Hardening:</b> Docker-compose credentials replaced with required environment variables (${VAR:?required}); PostgreSQL port bound strictly to localhost (127.0.0.1); and backend startup rejects placeholder/short secrets when ENVIRONMENT=production.", body_style))
     story.append(Spacer(1, 6))
 
     story.append(Paragraph("<b>Defects Remediated During Verification (BUG-001 through BUG-005):</b>", body_bold))
@@ -810,7 +812,7 @@ def build_final_audit_pdf(output_path: str):
     scorecard_text = (
         "<b>RELEASE READINESS VERIFICATION SCORECARD:</b><br/>"
         "&nbsp;&nbsp;[x] Repository Integrity & Git State: VERIFIED (Pre-Audit Checkpoint 09492c7, Final Commit a01e736)<br/>"
-        "&nbsp;&nbsp;[x] Automated Test Inventory: VERIFIED (135/135 passed in 44.48s, 0 failures, 0 warnings via filter)<br/>"
+        "&nbsp;&nbsp;[x] Automated Test Inventory: VERIFIED (142/142 passed in 44.57s, 0 failures, 0 warnings via filter)<br/>"
         "&nbsp;&nbsp;[x] Data Authenticity & Provenance: VERIFIED (Authentic WGS84 GIS distinguished from synthetic models)<br/>"
         "&nbsp;&nbsp;[x] Machine Learning Benchmarks: VERIFIED (Chronological walk-forward on reconstructed CTA data, zero leakage)<br/>"
         "&nbsp;&nbsp;[x] Reinforcement Learning Benchmarks: VERIFIED (20-seed multi-scenario audit on Gymnasium simulation environment)<br/>"

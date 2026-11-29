@@ -50,3 +50,11 @@ Thumbs.db
 .vscode/
 scratch/
 .idea/
+
+# Additional security protection
+.env.*
+!.env.example
+*.sqlite
+*.db-*
+*.sqlite3-*
+*.log

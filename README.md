@@ -12,7 +12,7 @@
 [![NetworkX](https://img.shields.io/badge/NetworkX-3.0+-blue.svg)](https://networkx.org/)
 [![ReportLab](https://img.shields.io/badge/ReportLab-PDF%20Engine-red.svg)](https://www.reportlab.com/)
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.9+-green.svg?logo=opencv&logoColor=white)](https://opencv.org/)
-[![Tests Passing](https://img.shields.io/badge/Tests-135%2F135%20Passing%20(100%25)-brightgreen.svg)]()
+[![Tests Passing](https://img.shields.io/badge/Tests-142%2F142%20Passing%20(100%25)-brightgreen.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
@@ -148,7 +148,7 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 | **Computer Vision** | OpenCV, Ultralytics YOLOv8, ByteTrack |
 | **Reports & Export** | ReportLab 5.1+, Pandas, Polars |
 | **Frontend & UI/UX** | Streamlit, Plotly, HTML5/CSS3 Custom Design System |
-| **Testing & Quality** | Pytest (135 automated tests across 18 test suites, 100% pass rate) |
+| **Testing & Quality** | Pytest (142 automated tests across 19 test suites, 100% pass rate) |
 
 ---
 
@@ -180,7 +180,7 @@ pip install -r requirements.txt
 python scripts/seed_db.py
 ```
 
-### 4. Run Automated Test Suite (135 Tests)
+### 4. Run Automated Test Suite (142 Tests)
 On Windows PowerShell:
 ```powershell
 $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; python -m pytest tests/ -v
