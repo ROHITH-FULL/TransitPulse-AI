@@ -5,11 +5,11 @@ services:
     runtime: python
     region: oregon
     plan: free
-    buildCommand: "pip install -r requirements.txt && python -m scripts.seed_db"
+    buildCommand: "pip install -r requirements.txt"
     startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1"
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.8
+        value: 3.13.0
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
@@ -33,7 +33,7 @@ services:
     startCommand: "streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true"
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.8
+        value: 3.13.0
       - key: BACKEND_API_URL
         fromService:
           type: web
@@ -45,3 +45,4 @@ services:
         value: 1
       - key: MALLOC_ARENA_MAX
         value: 2
+

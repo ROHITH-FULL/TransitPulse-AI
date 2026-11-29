@@ -4,9 +4,13 @@ REST API service providing health checks, authentication, station telemetry,
 crowd forecasting, incident management, and computer vision session handling.
 """
 
+import os
+import importlib.util
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, status
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from backend.config import settings, validate_security_configuration
 from backend.database import Base, engine
@@ -55,16 +59,66 @@ app.add_middleware(
 @app.get(f"{settings.API_V1_PREFIX}/health", tags=["System"])
 def health_check():
     """
-    Ultra-lightweight system health check for Render free-tier readiness probes.
-    Returns immediately without triggering database queries or model loads.
+    System health check verifying database connectivity via SELECT 1
+    and inspecting ML/vision subsystem readiness without loading heavy models.
+    Returns HTTP 503 if the database is unavailable.
     """
+    # 1. Verify actual database connectivity using SQLAlchemy SELECT 1
+    db_connected = False
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        db_connected = True
+    except Exception:
+        db_connected = False
+
+    # 2. Inspect ML availability accurately without loading heavy ML, SHAP, or PPO models
+    artifacts_dir = getattr(settings, "ARTIFACTS_DIR", "artifacts")
+    if not os.path.isabs(artifacts_dir) and not os.path.exists(artifacts_dir):
+        alt_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), artifacts_dir)
+        if os.path.exists(alt_path):
+            artifacts_dir = alt_path
+
+    has_meta = os.path.exists(os.path.join(artifacts_dir, "model_metadata.json"))
+    has_model = (
+        os.path.exists(os.path.join(artifacts_dir, "forecaster_xgb_horizons.joblib"))
+        or os.path.exists(os.path.join(artifacts_dir, "forecaster_xgb.joblib"))
+    )
+    has_ml_pkg = (
+        importlib.util.find_spec("xgboost") is not None
+        and importlib.util.find_spec("sklearn") is not None
+    )
+    ml_status = "online" if (has_meta and has_model and has_ml_pkg) else "unavailable"
+
+    # 3. Inspect Vision availability accurately without loading YOLO or PyTorch models
+    has_vision_pkg = (
+        importlib.util.find_spec("cv2") is not None
+        or importlib.util.find_spec("ultralytics") is not None
+    )
+    vision_status = "available" if has_vision_pkg else "unavailable"
+
+    # 4. Return HTTP 503 if the database is unavailable
+    if not db_connected:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "status": "unhealthy",
+                "service": settings.PROJECT_NAME,
+                "version": settings.VERSION,
+                "database": "unavailable",
+                "ml_engine": ml_status,
+                "vision_engine": vision_status,
+            }
+        )
+
+    overall_status = "healthy" if ml_status == "online" else "degraded"
     return {
-        "status": "healthy",
+        "status": overall_status,
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION,
         "database": "connected",
-        "ml_engine": "online",
-        "vision_engine": "available"
+        "ml_engine": ml_status,
+        "vision_engine": vision_status,
     }
 
 
