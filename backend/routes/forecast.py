@@ -11,9 +11,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.models import Station, PassengerReading, HistoricalForecast
 from backend.schemas.schemas import ForecastRequest, MultiHorizonForecastRequest, ForecastResponse
-from ml.predict import TransitPulsePredictor
-from ml.explainability import TransitExplainabilityEngine
-
+# Deferred imports to prevent eager ML/SHAP framework loading during startup
 router = APIRouter(prefix="/forecast", tags=["Machine Learning Forecasting"])
 
 _predictor = None
@@ -23,6 +21,7 @@ _explainer = None
 def get_predictor():
     global _predictor
     if _predictor is None:
+        from ml.predict import TransitPulsePredictor
         _predictor = TransitPulsePredictor()
     return _predictor
 
@@ -30,6 +29,7 @@ def get_predictor():
 def get_explainer():
     global _explainer
     if _explainer is None:
+        from ml.explainability import TransitExplainabilityEngine
         _explainer = TransitExplainabilityEngine()
     return _explainer
 

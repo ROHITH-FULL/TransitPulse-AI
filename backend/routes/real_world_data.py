@@ -25,13 +25,15 @@ from backend.data_engineering.geo_network import (
     BMRCL_GREEN_LINE_STATIONS,
     BMRCL_ROUTES
 )
+from backend.lazy import LazyProxy
 from backend.data_engineering.gtfs_engine import GTFSIngestionEngine
-from backend.data_engineering.ridership_engine import RealWorldRidershipEngine
-from backend.data_engineering.real_world_ml import RealWorldMLEvaluator
 
 router = APIRouter(prefix="/real-world", tags=["Real-World Transport Data"])
 
-ridership_engine = RealWorldRidershipEngine()
+# Deferred proxy to prevent eager loading during startup
+ridership_engine = LazyProxy(
+    lambda: __import__("backend.data_engineering.ridership_engine", fromlist=["RealWorldRidershipEngine"]).RealWorldRidershipEngine()
+)
 
 
 class GTFSRefreshRequest(BaseModel):
@@ -117,6 +119,7 @@ def get_ml_evaluation_benchmark(station: str = Query("Clark/Lake", description="
     Executes a reproducible chronological train/val/test forecasting experiment
     comparing Random Forest and XGBoost against Persistence and Seasonal baselines.
     """
+    from backend.data_engineering.real_world_ml import RealWorldMLEvaluator
     evaluator = RealWorldMLEvaluator(station_name=station)
     results = evaluator.run_evaluation_experiment()
     return results

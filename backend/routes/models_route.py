@@ -6,7 +6,6 @@ Provides metadata, benchmark comparisons, feature rankings, and model versions.
 import os
 import json
 from fastapi import APIRouter
-from ml.evaluate_model import load_evaluation_metrics, load_feature_importances
 
 router = APIRouter(prefix="/models", tags=["Machine Learning Registry"])
 
@@ -29,10 +28,12 @@ def get_model_info():
 @router.get("/metrics")
 def get_evaluation_metrics():
     """Returns comprehensive test-set benchmark evaluation metrics."""
+    from ml.evaluate_model import load_evaluation_metrics
     return load_evaluation_metrics()
 
 
 @router.get("/features")
 def get_feature_importances():
     """Returns feature importance ranking from trained XGBoost model."""
+    from ml.evaluate_model import load_feature_importances
     return load_feature_importances()

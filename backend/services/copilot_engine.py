@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 TransitPulse - Operations Copilot Engine
 Deterministic analytical query processor grounded in actual transit telemetry,
@@ -14,12 +15,21 @@ import pandas as pd
 
 from backend.database import SessionLocal
 from backend.models.models import Station, PassengerReading, Incident, CrowdAlert
-from ml.predict import TransitPulsePredictor
-from ml.explainability import TransitExplainabilityEngine
-from ml.anomaly_detection import TransitAnomalyDetector
-from backend.services.decision_engine import decision_engine
-from ml.simulation.digital_twin_engine import STATION_ARCHITECTURES
-from ml.simulation.scenario_engine import scenario_simulator, SCENARIO_PROFILES
+from backend.lazy import LazyProxy
+
+# Deferred proxies for copilot subcomponents to avoid eager ML/simulation loading
+decision_engine = LazyProxy(
+    lambda: __import__("backend.services.decision_engine", fromlist=["decision_engine"]).decision_engine
+)
+scenario_simulator = LazyProxy(
+    lambda: __import__("ml.simulation.scenario_engine", fromlist=["scenario_simulator"]).scenario_simulator
+)
+STATION_ARCHITECTURES = LazyProxy(
+    lambda: __import__("ml.simulation.digital_twin_engine", fromlist=["STATION_ARCHITECTURES"]).STATION_ARCHITECTURES
+)
+SCENARIO_PROFILES = LazyProxy(
+    lambda: __import__("ml.simulation.scenario_engine", fromlist=["SCENARIO_PROFILES"]).SCENARIO_PROFILES
+)
 
 
 class TransitPulseCopilotEngine:
@@ -1872,4 +1882,4 @@ class TransitPulseCopilotEngine:
 
 
 
-copilot_engine = TransitPulseCopilotEngine()
+copilot_engine = LazyProxy(TransitPulseCopilotEngine)

@@ -11,14 +11,6 @@ import numpy as np
 import pandas as pd
 from datetime import datetime
 from typing import Dict, List, Tuple, Optional, Any
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-
-try:
-    import xgboost as xgb
-    HAS_XGBOOST = True
-except ImportError:
-    HAS_XGBOOST = False
 
 from backend.data_engineering.ridership_engine import RealWorldRidershipEngine
 
@@ -108,6 +100,14 @@ class RealWorldMLEvaluator:
         X_test, y_test = test_df[feature_cols].values, test_df["rides"].values
 
         dates_test = [d.strftime("%Y-%m-%d") for d in test_df["date"]]
+
+        from sklearn.ensemble import RandomForestRegressor
+        from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+        try:
+            import xgboost as xgb
+            HAS_XGBOOST = True
+        except ImportError:
+            HAS_XGBOOST = False
 
         # -------------------------------------------------------------
         # 1. Baseline 1: Persistence (Yesterday's value, lag_1)

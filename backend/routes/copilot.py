@@ -12,9 +12,18 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.models import User
 from backend.security.security import get_current_user_optional
-from backend.services.copilot_engine import copilot_engine
+from backend.lazy import LazyProxy
+
+# Deferred proxy to prevent eager loading during backend startup
+copilot_engine = LazyProxy(
+    lambda: __import__("backend.services.copilot_engine", fromlist=["copilot_engine"]).copilot_engine
+)
 
 router = APIRouter(prefix="/copilot", tags=["Operations Copilot"])
+
+
+def _get_copilot_engine():
+    return copilot_engine
 
 
 class CopilotQueryRequest(BaseModel):
@@ -37,7 +46,7 @@ def query_operations_copilot(
         requested = (req.role_override or "operator").lower()
         effective_role = "operator" if requested in ["operator", "viewer", "commuter"] else "viewer"
 
-    return copilot_engine.execute_query(
+    return _get_copilot_engine().execute_query(
         query=req.query,
         db_session=db,
         user_role=effective_role,
@@ -48,4 +57,4 @@ def query_operations_copilot(
 @router.get("/capabilities", response_model=Dict[str, Any])
 def get_copilot_capabilities():
     """Returns supported grounded analytical intents."""
-    return copilot_engine.execute_query("help")
+    return _get_copilot_engine().execute_query("help")

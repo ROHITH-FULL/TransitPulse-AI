@@ -477,5 +477,7 @@ class CounterfactualInterventionSimulator:
         }
 
 
-# Global singleton instance
-counterfactual_simulator = CounterfactualInterventionSimulator()
+from backend.lazy import LazyProxy
+
+# Global singleton instance (deferred proxy)
+counterfactual_simulator = LazyProxy(CounterfactualInterventionSimulator)

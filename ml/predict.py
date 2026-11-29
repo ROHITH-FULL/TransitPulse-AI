@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 TransitPulse AI - Prediction & Inference Engine
 Generates multi-horizon passenger forecasts, predicted occupancy, early-warning
@@ -12,7 +13,6 @@ import pandas as pd
 from typing import Dict, Any, List, Optional
 
 from ml.feature_engineering import create_time_series_features, FEATURE_COLUMNS
-from ml.anomaly_detection import TransitAnomalyDetector
 
 
 # Global shared model cache to prevent duplicate model loads across processes/routes
@@ -81,6 +81,7 @@ class TransitPulsePredictor:
             anom_path = os.path.join(self.artifacts_dir, "anomaly_isolation_forest.joblib")
             if os.path.exists(anom_path):
                 try:
+                    from ml.anomaly_detection import TransitAnomalyDetector
                     _SHARED_MODEL_CACHE["anomaly_detector"] = TransitAnomalyDetector.load(anom_path)
                 except Exception as e:
                     print(f"Warning: Failed loading Anomaly Detector: {e}")

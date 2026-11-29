@@ -10,14 +10,21 @@ from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from backend.lazy import LazyProxy
 from backend.simulation.scheduling_env import (
-    TransitSchedulingEnv,
     STATION_METADATA_REGISTRY,
     SCENARIO_CONFIGS
 )
-from backend.simulation.scheduling_policies import get_policy
 from backend.security.security import get_current_user_optional, require_role
 from backend.models.models import User
+
+# Deferred proxy to prevent eager simulation/RL loading during startup
+TransitSchedulingEnv = LazyProxy(
+    lambda: __import__("backend.simulation.scheduling_env", fromlist=["TransitSchedulingEnv"]).TransitSchedulingEnv
+)
+get_policy = LazyProxy(
+    lambda: __import__("backend.simulation.scheduling_policies", fromlist=["get_policy"]).get_policy
+)
 
 router = APIRouter(prefix="/scheduling", tags=["Reinforcement Learning Scheduling"])
 

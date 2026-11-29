@@ -7,13 +7,21 @@ from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from ml.simulation.scenario_engine import scenario_simulator, SCENARIO_PROFILES
-from ml.simulation.digital_twin_engine import StationDigitalTwinSimulation, ZONES_METADATA, EMERGENCY_EXITS
 from backend.routes.stations import list_stations
 from backend.database import get_db
+from backend.lazy import LazyProxy
 from sqlalchemy.orm import Session
 
+# Deferred proxy to prevent eager simulation/ML loading during startup
+scenario_simulator = LazyProxy(
+    lambda: __import__("ml.simulation.scenario_engine", fromlist=["scenario_simulator"]).scenario_simulator
+)
+
 router = APIRouter(prefix="/simulation", tags=["Simulation & Digital Twin"])
+
+
+def _get_scenario_simulator():
+    return scenario_simulator
 
 
 class ScenarioRunRequest(BaseModel):
@@ -31,11 +39,12 @@ class DigitalTwinStepRequest(BaseModel):
 
 
 # In-memory digital twin instances per station
-_digital_twin_instances: Dict[str, StationDigitalTwinSimulation] = {}
+_digital_twin_instances: Dict[str, Any] = {}
 
 
-def _get_twin(station_id: str) -> StationDigitalTwinSimulation:
+def _get_twin(station_id: str):
     if station_id not in _digital_twin_instances:
+        from ml.simulation.digital_twin_engine import StationDigitalTwinSimulation
         _digital_twin_instances[station_id] = StationDigitalTwinSimulation(station_id=station_id)
     return _digital_twin_instances[station_id]
 
@@ -43,6 +52,7 @@ def _get_twin(station_id: str) -> StationDigitalTwinSimulation:
 @router.get("/scenarios", response_model=Dict[str, Any])
 def list_available_scenarios():
     """Lists all configured simulation scenario types with default parameters."""
+    from ml.simulation.scenario_engine import SCENARIO_PROFILES
     return SCENARIO_PROFILES
 
 
@@ -53,7 +63,7 @@ def run_what_if_scenario(
 ):
     """Executes an AI scenario simulation and returns timeline, wait times, and impact propagation."""
     all_stations = list_stations(db=db)
-    result = scenario_simulator.simulate_scenario(
+    result = _get_scenario_simulator().simulate_scenario(
         station_id=req.station_id,
         scenario_key=req.scenario_key,
         intensity=req.intensity,
@@ -67,6 +77,7 @@ def run_what_if_scenario(
 @router.get("/digital-twin/layout", response_model=Dict[str, Any])
 def get_station_digital_twin_layout():
     """Returns architectural zone geometry and emergency egress coordinates."""
+    from ml.simulation.digital_twin_engine import ZONES_METADATA, EMERGENCY_EXITS
     return {
         "dimensions": {"width_m": 140.0, "height_m": 80.0},
         "zones": ZONES_METADATA,

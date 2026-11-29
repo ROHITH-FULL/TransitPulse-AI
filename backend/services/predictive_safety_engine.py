@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 TransitPulse - Advanced Predictive Crowd Safety & Alert Intelligence Engine
 Combines:
@@ -24,8 +25,7 @@ from backend.simulation.spatial_zone_model import (
     STATION_SPATIAL_REGISTRY,
     SIMULATION_DISCLAIMER
 )
-from ml.predict import TransitPulsePredictor
-from ml.anomaly_detection import TransitAnomalyDetector
+from backend.lazy import LazyProxy
 
 HORIZON_METHODOLOGIES = {
     5: "Kinematic Continuity Hydrodynamic Extrapolation (Deterministic Short-Horizon Flow)",
@@ -492,5 +492,5 @@ class PredictiveSafetyEngine:
         }
 
 
-# Global singleton instance
-predictive_safety_engine = PredictiveSafetyEngine()
+# Global singleton instance (deferred proxy)
+predictive_safety_engine = LazyProxy(PredictiveSafetyEngine)

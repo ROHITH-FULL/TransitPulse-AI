@@ -8,11 +8,18 @@ from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel, Field
 
-from backend.services.predictive_safety_engine import predictive_safety_engine
-from backend.simulation.intervention_engine import counterfactual_simulator
+from backend.lazy import LazyProxy
 from backend.simulation.spatial_zone_model import get_station_spatial_config, STATION_SPATIAL_REGISTRY
 from backend.security.security import get_current_user_optional
 from backend.models.models import User
+
+# Deferred proxy singletons to prevent eager loading during backend startup
+predictive_safety_engine = LazyProxy(
+    lambda: __import__("backend.services.predictive_safety_engine", fromlist=["predictive_safety_engine"]).predictive_safety_engine
+)
+counterfactual_simulator = LazyProxy(
+    lambda: __import__("backend.simulation.intervention_engine", fromlist=["counterfactual_simulator"]).counterfactual_simulator
+)
 
 router = APIRouter(prefix="/predictive-safety", tags=["Predictive Crowd Safety"])
 

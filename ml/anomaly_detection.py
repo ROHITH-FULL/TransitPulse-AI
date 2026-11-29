@@ -10,8 +10,6 @@ import joblib
 import numpy as np
 import pandas as pd
 from typing import List, Dict, Any, Tuple
-from sklearn.ensemble import IsolationForest
-from sklearn.preprocessing import RobustScaler
 
 
 class TransitAnomalyDetector:
@@ -28,6 +26,9 @@ class TransitAnomalyDetector:
     ]
 
     def __init__(self, contamination: float = 0.025, random_state: int = 42):
+        from sklearn.ensemble import IsolationForest
+        from sklearn.preprocessing import RobustScaler
+
         self.contamination = contamination
         self.random_state = random_state
         self.scaler = RobustScaler()

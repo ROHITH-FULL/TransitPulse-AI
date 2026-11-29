@@ -19,7 +19,6 @@ import numpy as np
 import pandas as pd
 from datetime import datetime, timedelta
 
-from ml.predict import TransitPulsePredictor
 from backend.services.decision_engine import decision_engine
 
 
@@ -94,7 +93,18 @@ class AIScenarioSimulator:
     """
 
     def __init__(self):
-        self.predictor = TransitPulsePredictor()
+        self._predictor = None
+
+    @property
+    def predictor(self):
+        if self._predictor is None:
+            from ml.predict import TransitPulsePredictor
+            self._predictor = TransitPulsePredictor()
+        return self._predictor
+
+    @predictor.setter
+    def predictor(self, val):
+        self._predictor = val
 
     def simulate_scenario(
         self,
@@ -329,5 +339,7 @@ class AIScenarioSimulator:
         }
 
 
-# Global singleton instance
-scenario_simulator = AIScenarioSimulator()
+from backend.lazy import LazyProxy
+
+# Global singleton instance (deferred proxy)
+scenario_simulator = LazyProxy(AIScenarioSimulator)
