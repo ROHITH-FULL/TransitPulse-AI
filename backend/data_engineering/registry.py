@@ -215,33 +215,38 @@ def get_source_metadata(source_id: str, db: Optional[Session] = None) -> Optiona
 
 def seed_data_source_registry(db: Session) -> int:
     """Idempotently seeds canonical data sources into the database."""
+    import logging
+    logger = logging.getLogger("uvicorn.error")
     seeded = 0
     now = utcnow()
     for source_id, meta in CANONICAL_DATA_SOURCES.items():
-        existing = db.query(DataSourceRegistry).filter(DataSourceRegistry.source_id == source_id).first()
-        if not existing:
-            item = DataSourceRegistry(
-                source_id=meta["source_id"],
-                dataset_name=meta["dataset_name"],
-                publisher=meta["publisher"],
-                region=meta["region"],
-                source_url=meta["source_url"],
-                dataset_type=meta["dataset_type"],
-                category=meta["category"],
-                license=meta["license"],
-                last_download=now,
-                last_observation=now,
-                data_freshness=meta["data_freshness"],
-                record_count=meta["record_count"],
-                validation_status=meta["validation_status"],
-                file_checksum=meta.get("file_checksum", ""),
-                version=meta["version"],
-                known_limitations=meta["known_limitations"],
-                created_at=now,
-                updated_at=now,
-            )
-            db.add(item)
-            seeded += 1
-    if seeded > 0:
-        db.commit()
+        try:
+            existing = db.query(DataSourceRegistry).filter(DataSourceRegistry.source_id == source_id).first()
+            if not existing:
+                item = DataSourceRegistry(
+                    source_id=meta["source_id"][:64],
+                    dataset_name=meta["dataset_name"][:256],
+                    publisher=meta["publisher"][:256],
+                    region=meta["region"][:64],
+                    source_url=meta["source_url"][:512],
+                    dataset_type=meta["dataset_type"][:64],
+                    category=meta["category"][:64],
+                    license=meta["license"][:256],
+                    last_download=now,
+                    last_observation=now,
+                    data_freshness=meta["data_freshness"][:128],
+                    record_count=int(meta.get("record_count", 0)),
+                    validation_status=meta.get("validation_status", "VALIDATED")[:32],
+                    file_checksum=meta.get("file_checksum", "")[:128],
+                    version=meta.get("version", "1.0.0")[:64],
+                    known_limitations=meta.get("known_limitations", ""),
+                    created_at=now,
+                    updated_at=now,
+                )
+                db.add(item)
+                db.commit()
+                seeded += 1
+        except Exception as exc:
+            db.rollback()
+            logger.warning(f"Could not seed registry entry '{source_id}': {exc}")
     return seeded

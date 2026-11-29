@@ -258,20 +258,20 @@ class DataSourceRegistry(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     source_id = Column(String(64), unique=True, index=True, nullable=False)
-    dataset_name = Column(String(128), nullable=False)
-    publisher = Column(String(128), nullable=False)
+    dataset_name = Column(String(256), nullable=False)
+    publisher = Column(String(256), nullable=False)
     region = Column(String(64), nullable=False)
     source_url = Column(String(512), nullable=False)
     dataset_type = Column(String(64), nullable=False)  # GTFS_SCHEDULE, RIDERSHIP_TIMESERIES, GEOGRAPHIC_NETWORK
-    category = Column(String(32), nullable=False, default="REAL_STATIC")  # REAL_HISTORICAL, REAL_STATIC, REAL_REALTIME, SYNTHETIC, SIMULATED, HYBRID
-    license = Column(String(128), default="Open Data")
+    category = Column(String(64), nullable=False, default="REAL_STATIC")  # REAL_HISTORICAL, REAL_STATIC, REAL_REALTIME, SYNTHETIC, SIMULATED, HYBRID
+    license = Column(String(256), default="Open Data")
     last_download = Column(DateTime, nullable=True)
     last_observation = Column(DateTime, nullable=True)
-    data_freshness = Column(String(64), default="Static / Historical")
+    data_freshness = Column(String(128), default="Static / Historical")
     record_count = Column(Integer, default=0)
     validation_status = Column(String(32), default="VALIDATED")  # VALIDATED, DEGRADED, PENDING, ERROR
     file_checksum = Column(String(128), default="")
-    version = Column(String(32), default="1.0.0")
+    version = Column(String(64), default="1.0.0")
     known_limitations = Column(Text, default="")
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow)

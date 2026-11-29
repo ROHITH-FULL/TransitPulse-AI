@@ -20,7 +20,7 @@ from backend.routes import (
     advisories, simulation, copilot, scheduling,
     predictive_safety, real_world_data
 )
-from scripts.seed_db import init_db
+from scripts.seed_db import verify_and_prepare_database
 
 
 @asynccontextmanager
@@ -28,8 +28,12 @@ async def lifespan(app: FastAPI):
     """Startup & shutdown lifecycle management."""
     # Enforce security validation on startup
     validate_security_configuration(settings.ENVIRONMENT, settings.SECRET_KEY)
-    # Ensure database schema is initialized and seeded
-    init_db()
+    # Ensure database schema is verified and ready (idempotent, skips demo seeding in production)
+    try:
+        verify_and_prepare_database()
+    except Exception as exc:
+        import logging
+        logging.getLogger("uvicorn.error").warning(f"Database readiness verification warning: {exc}")
     yield
 
 
