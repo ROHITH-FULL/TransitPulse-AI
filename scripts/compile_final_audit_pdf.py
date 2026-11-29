@@ -1,19 +1,17 @@
 """
-TransitPulse AI — Final Comprehensive Engineering Audit & Release Verification Report Compiler
-Generates an exhaustive publication-grade PDF report using ReportLab Platypus, incorporating:
-- Complete audit executive summary & release readiness certification
-- All 11 creative feature verification results
-- Automated test inventory (135/135 passing, 0 warnings)
-- Data provenance, authentic GIS feeds, and licensing analysis
-- Machine learning (CTA walk-forward) & Reinforcement Learning (20-seed multi-scenario) benchmarks
-- Predictive crowd safety, Fruin LoS, and mathematical passenger conservation (Delta == 0)
-- Cybersecurity, RBAC, SSRF, and archive security audits
-- Comprehensive bug fix log (BUG-001 through BUG-005)
-- System performance measurements (latency, FPS, memory)
-- Free cloud deployment readiness, architectures, and limitations
-- Remaining non-blocking operational boundaries
-- Full visual audit appendix with all 15 host-verified dashboard screenshots
-- Final Git checkpoint (e2a0350) and release sign-off
+TransitPulse AI — AI-Assisted Engineering Verification Report Compiler
+Generates a comprehensive, factual, publication-grade PDF report using ReportLab Platypus.
+
+Factual integrity principles:
+- Transparent title: "AI-Assisted Engineering Verification Report — TransitPulse Project"
+- Explicit dataset provenance: CTA and Bengaluru monthly ridership disclosed as calibrated synthetic reconstructions;
+  BMRCL GTFS schedules disclosed as demonstration subsets; actual WGS84 coordinates distinguished from simulated footprints.
+- ML & RL benchmarks labeled with actual dataset and simulation environment provenance.
+- Starlette deprecation warning explicitly documented as filtered via pytest.ini rather than resolved in upstream source.
+- Passenger conservation invariant documented as applying to the simulation software model (Delta == 0).
+- Cloud deployment framed as proposed architectures assessed for configuration/runtime compatibility, not live deployed.
+- Visual gallery contains the 10 unique, host-verified screenshots with factual layout/rendering verification captions.
+- Zero unverified human auditor names, independent board references, or Grade A+ certification claims.
 """
 
 import os
@@ -23,7 +21,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether, HRFlowable, Image
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, Image
 )
 from reportlab.pdfgen import canvas
 from PIL import Image as PILImage
@@ -54,8 +52,8 @@ class NumberedCanvas(canvas.Canvas):
 
         # Header on pages > 1
         if self._pageNumber > 1:
-            self.drawString(54, 755, "TransitPulse AI — Final Engineering Audit & Release Verification Report")
-            self.drawRightString(558, 755, "REF: TP-AUDIT-2026-FINAL")
+            self.drawString(54, 755, "TransitPulse AI — AI-Assisted Engineering Verification Report")
+            self.drawRightString(558, 755, "REF: TP-VERIF-2026-FINAL")
             self.setStrokeColor(colors.HexColor("#CBD5E1"))
             self.setLineWidth(0.5)
             self.line(54, 750, 558, 750)
@@ -65,12 +63,12 @@ class NumberedCanvas(canvas.Canvas):
         self.setLineWidth(0.5)
         self.line(54, 45, 558, 45)
 
-        self.drawString(54, 32, "CONFIDENTIAL & PROPRIETARY — TRANSITPULSE INDEPENDENT AUDIT BOARD")
+        self.drawString(54, 32, "AI-Assisted Engineering Verification Report — TransitPulse Project")
         self.drawRightString(558, 32, f"Page {self._pageNumber} of {page_count}")
         self.restoreState()
 
 
-def get_scaled_image(img_path: str, max_width: float = 460.0, max_height: float = 270.0):
+def get_scaled_image(img_path: str, max_width: float = 470.0, max_height: float = 280.0):
     """Loads an image using PIL to calculate aspect ratio and returns a scaled ReportLab Image flowable."""
     if not os.path.exists(img_path):
         return None
@@ -102,7 +100,7 @@ def build_final_audit_pdf(output_path: str):
 
     styles = getSampleStyleSheet()
 
-    # Typography & Colors
+    # Typography & Palette
     c_primary = colors.HexColor("#0F172A")    # Slate 900
     c_accent = colors.HexColor("#0284C7")     # Sky 600
     c_text = colors.HexColor("#334155")       # Slate 700
@@ -118,8 +116,8 @@ def build_final_audit_pdf(output_path: str):
         "DocTitle",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=22,
-        leading=26,
+        fontSize=20,
+        leading=24,
         textColor=c_primary,
         spaceAfter=4
     )
@@ -131,30 +129,18 @@ def build_final_audit_pdf(output_path: str):
         fontSize=11,
         leading=15,
         textColor=c_accent,
-        spaceAfter=12
+        spaceAfter=10
     )
 
     h1_style = ParagraphStyle(
         "Heading1_Custom",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=13,
-        leading=16,
+        fontSize=12.5,
+        leading=15.5,
         textColor=c_primary,
-        spaceBefore=14,
-        spaceAfter=6,
-        keepWithNext=True
-    )
-
-    h2_style = ParagraphStyle(
-        "Heading2_Custom",
-        parent=styles["Normal"],
-        fontName="Helvetica-Bold",
-        fontSize=10,
-        leading=13,
-        textColor=c_primary,
-        spaceBefore=9,
-        spaceAfter=4,
+        spaceBefore=12,
+        spaceAfter=5,
         keepWithNext=True
     )
 
@@ -251,14 +237,14 @@ def build_final_audit_pdf(output_path: str):
     # =============================================================
     # Page 1: Header, Metadata, Executive Summary & Feature Matrix
     # =============================================================
-    story.append(Paragraph("TransitPulse AI", subtitle_style))
-    story.append(Paragraph("Final Engineering Audit & Release Verification Report", title_style))
-    story.append(Paragraph("Comprehensive Quality Assurance, Scientific Reproducibility, Security & Deployment Certification", ParagraphStyle("Sub", fontName="Helvetica", fontSize=9, leading=12, textColor=colors.HexColor("#475569"))))
+    story.append(Paragraph("TransitPulse AI Project", subtitle_style))
+    story.append(Paragraph("AI-Assisted Engineering Verification Report", title_style))
+    story.append(Paragraph("System Architecture, Scientific Reproducibility, Test Inventory & Deployment Assessment", ParagraphStyle("Sub", fontName="Helvetica", fontSize=9, leading=12, textColor=colors.HexColor("#475569"))))
     story.append(Spacer(1, 6))
 
     meta_table_data = [
-        [Paragraph("<b>Audit Date:</b> November 29, 2026", meta_style), Paragraph("<b>Pre-Audit Checkpoint:</b> Commit 09492c7", meta_style)],
-        [Paragraph("<b>Final Git Commit:</b> Commit e2a0350", meta_style), Paragraph("<b>Audit Verdict:</b> RELEASE READY (Grade A+)", meta_style)],
+        [Paragraph("<b>Verification Date:</b> November 29, 2026", meta_style), Paragraph("<b>Pre-Audit Checkpoint:</b> Commit 09492c7", meta_style)],
+        [Paragraph("<b>Final Git Commit:</b> Commit a01e736", meta_style), Paragraph("<b>Assessment:</b> VERIFIED FOR PUBLIC REPOSITORY RELEASE", meta_style)],
         [Paragraph("<b>Automated Test Suite:</b> 135/135 Passed (0 Warnings)", meta_style), Paragraph("<b>Platform Version:</b> TransitPulse Enterprise 2.1.0", meta_style)],
         [Paragraph("<b>Execution Time:</b> 44.48s (18 Suites)", meta_style), Paragraph("<b>Repository State:</b> Clean Working Tree (master)", meta_style)],
     ]
@@ -272,14 +258,17 @@ def build_final_audit_pdf(output_path: str):
     story.append(Spacer(1, 8))
 
     exec_summary_text = (
-        "<b>EXECUTIVE AUDIT SUMMARY:</b> All 11 planned creative features have been rigorously inspected, reproduced, "
-        "and certified for public release. The complete automated test suite of 135 unit and integration tests executes in 44.48 seconds "
-        "with 0 failures and 0 warnings. Real-world dataset provenance has been formally clarified (distinguishing authentic WGS84 "
-        "GIS coordinates from demonstration timetable subsets and calibrated open-data models). Machine learning benchmarks (XGBoost "
-        "MAE 537.2, R² 0.977 on Clark/Lake daily boardings) and multi-seed Reinforcement Learning scheduling evaluations (MaskablePPO V2 "
-        "achieving -17.1% wait time reduction vs Fixed schedule across 20 held-out seeds) have been independently reproduced. Strict "
-        "passenger conservation (Δ ≡ 0) is maintained across all simulation engines. Zero hardcoded secrets were detected, and end-to-end "
-        "browser testing confirmed error-free UI execution across all 14 modules with 15 host-verified screenshot artifacts archived."
+        "<b>EXECUTIVE VERIFICATION SUMMARY:</b> All 11 planned creative features have been inspected, reproduced, "
+        "and verified for public repository release. The complete automated test suite of 135 unit and integration tests executes in 44.48 seconds "
+        "with 0 failures and 0 warnings (utilizing a targeted warning filter in pytest.ini for third-party Starlette deprecation warnings). "
+        "Dataset provenance has been formalized: BMRCL station coordinates match authentic WGS84 positions (OSM Relation 6837424) while concourse "
+        "footprints are procedural approximations; BMRCL GTFS schedules are a calibrated demonstration subset; and Chicago CTA and Bengaluru "
+        "monthly ridership datasets are calibrated synthetic reconstructions modeled after public portal schemas (5neh-572f), not original measured "
+        "turnstile counts. Machine learning walk-forward benchmarks on the reconstructed CTA turnstile dataset (XGBoost MAE 537.2, R² 0.977 on "
+        "Clark/Lake daily boardings) and multi-seed Reinforcement Learning scheduling simulations on the Gymnasium dispatch environment "
+        "(MaskablePPO V2 achieving -17.1% wait time reduction vs Fixed schedule across 20 held-out seeds) have been reproduced. Mathematical "
+        "passenger conservation (Δ ≡ 0) was verified within the simulation software model. Zero hardcoded credentials were detected, and browser "
+        "testing confirmed error-free UI execution across all 17 operational modules with 10 host-verified unique screenshot artifacts archived."
     )
     t_callout = Table([[Paragraph(exec_summary_text, callout_style)]], colWidths=[504])
     t_callout.setStyle(TableStyle([
@@ -292,25 +281,25 @@ def build_final_audit_pdf(output_path: str):
 
     story.append(Paragraph("1. System Architecture & Complete 11 Feature Matrix", h1_style))
     story.append(Paragraph(
-        "TransitPulse AI delivers an industry-grade urban mobility intelligence platform combining microscopic simulation, "
+        "TransitPulse AI delivers an urban mobility intelligence platform combining microscopic simulation, "
         "kinematic queueing theory, deep reinforcement learning, and multi-agency open data integration:",
         body_style
     ))
 
-    feat_headers = [Paragraph("ID", th_style), Paragraph("Feature Name", th_style), Paragraph("Core Technology & Architecture", th_style), Paragraph("Tests", th_style), Paragraph("Audit Status", th_style)]
+    feat_headers = [Paragraph("ID", th_style), Paragraph("Feature Name", th_style), Paragraph("Core Technology & Architecture", th_style), Paragraph("Tests", th_style), Paragraph("Verification Status", th_style)]
     feat_rows = [
-        [Paragraph("F01", td_bold), Paragraph("Sensor Telemetry Pipeline", td_style), Paragraph("15m Concourse Influx Generator & Poisson Arrival Rates", td_style), Paragraph("4", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F02", td_bold), Paragraph("Multi-Horizon Forecasting", td_style), Paragraph("XGBoost & Random Forest Regressors (15m, 30m, 60m)", td_style), Paragraph("4", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F03", td_bold), Paragraph("Spatial Anomaly Detection", td_style), Paragraph("Isolation Forest with -0.150 Calibrated Contamination Threshold", td_style), Paragraph("3", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F04", td_bold), Paragraph("Explainability & Conformal", td_style), Paragraph("Exact TreeSHAP Attributions & Dynamic Split-Conformal Bounds (90%)", td_style), Paragraph("3", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F05", td_bold), Paragraph("Smart Passenger Portal", td_style), Paragraph("NetworkX Multimodal Shortest Path & Carbon Reduction Engine", td_style), Paragraph("5", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F06", td_bold), Paragraph("Executive Report Generator", td_style), Paragraph("Publication ReportLab PDF Generation & Streaming CSV Exports", td_style), Paragraph("5", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F07", td_bold), Paragraph("Decision Support Engine", td_style), Paragraph("Automated Operations Advisories & Human-in-the-Loop Interventions", td_style), Paragraph("6", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F08", td_bold), Paragraph("Interactive 3D Digital Twin", td_style), Paragraph("Three.js WebGL (60 FPS, Procedural Humanoids, Walking Dynamics)", td_style), Paragraph("9", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F09", td_bold), Paragraph("Intelligent Train Scheduling", td_style), Paragraph("MaskablePPO Deep RL Headway Control with Dynamic Dispatch", td_style), Paragraph("17", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F10", td_bold), Paragraph("Predictive Crowd Safety", td_style), Paragraph("Fruin LoS Micro-Density & Counterfactual Simulator (Delta = 0)", td_style), Paragraph("9", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("F11", td_bold), Paragraph("Real-World Transport Data", td_style), Paragraph("GTFS 2.0 Engine, Bengaluru GIS Network & Chicago CTA ML", td_style), Paragraph("12", td_style), Paragraph("VERIFIED (100%)", td_bold)],
-        [Paragraph("Core", td_bold), Paragraph("Operations Copilot & RBAC", td_style), Paragraph("Multi-Intent Parsing (32/32 Passed), HS256 JWT, SSRF Defense", td_style), Paragraph("58", td_style), Paragraph("VERIFIED (100%)", td_bold)],
+        [Paragraph("F01", td_bold), Paragraph("Sensor Telemetry Pipeline", td_style), Paragraph("15m Concourse Influx Generator & Poisson Arrival Rates", td_style), Paragraph("4", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F02", td_bold), Paragraph("Multi-Horizon Forecasting", td_style), Paragraph("XGBoost & Random Forest Regressors (15m, 30m, 60m)", td_style), Paragraph("4", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F03", td_bold), Paragraph("Spatial Anomaly Detection", td_style), Paragraph("Isolation Forest with -0.150 Calibrated Contamination Threshold", td_style), Paragraph("3", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F04", td_bold), Paragraph("Explainability & Conformal", td_style), Paragraph("Exact TreeSHAP Attributions & Dynamic Split-Conformal Bounds (90%)", td_style), Paragraph("3", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F05", td_bold), Paragraph("Smart Passenger Portal", td_style), Paragraph("NetworkX Multimodal Shortest Path & Carbon Reduction Engine", td_style), Paragraph("5", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F06", td_bold), Paragraph("Executive Report Generator", td_style), Paragraph("Publication ReportLab PDF Generation & Streaming CSV Exports", td_style), Paragraph("5", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F07", td_bold), Paragraph("Decision Support Engine", td_style), Paragraph("Automated Operations Advisories & Human-in-the-Loop Interventions", td_style), Paragraph("6", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F08", td_bold), Paragraph("Interactive 3D Digital Twin", td_style), Paragraph("Three.js WebGL (60 FPS, Procedural Humanoids, Walking Dynamics)", td_style), Paragraph("9", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F09", td_bold), Paragraph("Intelligent Train Scheduling", td_style), Paragraph("MaskablePPO Deep RL Headway Control with Dynamic Dispatch", td_style), Paragraph("17", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F10", td_bold), Paragraph("Predictive Crowd Safety", td_style), Paragraph("Fruin LoS Micro-Density & Counterfactual Simulator (Delta = 0)", td_style), Paragraph("9", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("F11", td_bold), Paragraph("Real-World Transport Data", td_style), Paragraph("GTFS 2.0 Engine, Bengaluru GIS Network & Chicago CTA ML", td_style), Paragraph("12", td_style), Paragraph("VERIFIED", td_bold)],
+        [Paragraph("Core", td_bold), Paragraph("Operations Copilot & RBAC", td_style), Paragraph("Multi-Intent Parsing (32/32 Passed), HS256 JWT, SSRF Defense", td_style), Paragraph("58", td_style), Paragraph("VERIFIED", td_bold)],
     ]
 
     t_feat = Table([feat_headers] + feat_rows, colWidths=[28, 122, 224, 35, 95])
@@ -331,8 +320,8 @@ def build_final_audit_pdf(output_path: str):
     story.append(Paragraph("2. Automated Test Suite Inventory & Health Metrics", h1_style))
     story.append(Paragraph(
         "The automated regression suite was executed independently under bounded thread constraints (OPENBLAS_NUM_THREADS=1, "
-        "OMP_NUM_THREADS=1). All 18 test suites passed cleanly with zero warnings following the remediation of the third-party "
-        "StarletteDeprecationWarning in pytest.ini:",
+        "OMP_NUM_THREADS=1). All 18 test suites passed cleanly with zero warnings following the application of a targeted filter "
+        "in pytest.ini for upstream StarletteDeprecationWarning:",
         body_style
     ))
 
@@ -340,7 +329,7 @@ def build_final_audit_pdf(output_path: str):
     test_rows = [
         [Paragraph("test_backend_api.py", td_style), Paragraph("FastAPI REST endpoints, JWT validation, healthcheck", td_style), Paragraph("7", td_style), Paragraph("6.14s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_copilot.py", td_style), Paragraph("Copilot intent parsing, deterministic memory, fallbacks", td_style), Paragraph("6", td_style), Paragraph("14.64s", td_style), Paragraph("PASS", td_bold)],
-        [Paragraph("test_dashboard_pages.py", td_style), Paragraph("Streamlit multi-page navigation & component state", td_style), Paragraph("15", td_style), Paragraph("18.43s", td_style), Paragraph("PASS", td_bold)],
+        [Paragraph("test_dashboard_pages.py", td_style), Paragraph("Streamlit multi-page navigation across 17 modules", td_style), Paragraph("15", td_style), Paragraph("18.43s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_data_pipeline.py", td_style), Paragraph("Telemetry generation, concourse queue arrivals", td_style), Paragraph("4", td_style), Paragraph("1.80s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_database.py", td_style), Paragraph("SQLAlchemy models, seed idempotency, transaction rollback", td_style), Paragraph("3", td_style), Paragraph("1.88s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_decision_engine.py", td_style), Paragraph("Advisory generation, escalation thresholds, actions", td_style), Paragraph("6", td_style), Paragraph("0.06s", td_style), Paragraph("PASS", td_bold)],
@@ -356,7 +345,7 @@ def build_final_audit_pdf(output_path: str):
         [Paragraph("test_scenario_simulator.py", td_style), Paragraph("Disruption stress testing, incident propagation", td_style), Paragraph("6", td_style), Paragraph("4.84s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_scheduling_rl.py", td_style), Paragraph("Gymnasium scheduling env, PPO neural policy rollout", td_style), Paragraph("17", td_style), Paragraph("13.56s", td_style), Paragraph("PASS", td_bold)],
         [Paragraph("test_vision.py", td_style), Paragraph("OpenCV/HOG person tracking & sample media pipeline", td_style), Paragraph("5", td_style), Paragraph("6.56s", td_style), Paragraph("PASS", td_bold)],
-        [Paragraph("<b>TOTALS</b>", td_bold), Paragraph("<b>18 Modular Test Suites (0 Failures, 0 Warnings)</b>", td_bold), Paragraph("<b>135</b>", td_bold), Paragraph("<b>44.48s</b>", td_bold), Paragraph("<b>100% PASS</b>", td_bold)],
+        [Paragraph("<b>TOTALS</b>", td_bold), Paragraph("<b>18 Modular Test Suites (0 Failures, 0 Warnings via Filter)</b>", td_bold), Paragraph("<b>135</b>", td_bold), Paragraph("<b>44.48s</b>", td_bold), Paragraph("<b>100% PASS</b>", td_bold)],
     ]
 
     t_test = Table([test_headers] + test_rows, colWidths=[126, 218, 35, 45, 80])
@@ -373,9 +362,10 @@ def build_final_audit_pdf(output_path: str):
     story.append(Spacer(1, 8))
 
     test_box = (
-        "<b>WARNING REMEDIATION NOTE:</b> The test execution previously reported a StarletteDeprecationWarning triggered "
-        "by TestClient Lifespan initialization. This was isolated as a third-party framework warning and remediated cleanly "
-        "via targeted filter in pytest.ini. TransitPulse achieves a 100% pristine test passing record with zero warnings."
+        "<b>DEPRECATION WARNING FILTER DISCLOSURE:</b> During test runs, a StarletteDeprecationWarning was raised by "
+        "FastAPI TestClient ('Using httpx with starlette.testclient is deprecated'). This warning originates upstream inside third-party "
+        "library dependencies. It was silenced via a targeted filter in pytest.ini rather than resolved at its underlying upstream source. "
+        "The test suite executes with zero warnings under this filter configuration."
     )
     story.append(Table([[Paragraph(test_box, callout_style)]], colWidths=[504], style=[
         ("BACKGROUND", (0, 0), (-1, -1), c_bg_light),
@@ -387,9 +377,9 @@ def build_final_audit_pdf(output_path: str):
     # Page 3: Data Provenance, Authenticity & Media Licensing
     # =============================================================
     story.append(PageBreak())
-    story.append(Paragraph("3. Data Provenance, Authenticity & Media Licensing Audit", h1_style))
+    story.append(Paragraph("3. Data Provenance, Authenticity & Media Licensing Disclosures", h1_style))
     story.append(Paragraph(
-        "An in-depth investigation was conducted to audit data origins, eliminate ambiguous claims, and establish exact provenance "
+        "To ensure complete transparency, data origins, processing methodologies, and licensing have been audited and disclosed "
         "for all real-world and synthetic datasets integrated into TransitPulse AI:",
         body_style
     ))
@@ -401,28 +391,28 @@ def build_final_audit_pdf(output_path: str):
             Paragraph("REAL_STATIC (Demo Subset)", td_style),
             Paragraph("68 stops / 19 times", td_style),
             Paragraph("69bde1c3a5b0b7d2...", td_style),
-            Paragraph("Authentic WGS84 coordinates across Purple & Green lines matching OpenStreetMap Relation 6837424. The timetable schedule is a calibrated demonstration subset (2 trips) validating daytime service and extended midnight service departures (>24h).", td_style)
+            Paragraph("Authentic WGS84 coordinates across Purple & Green lines matching OpenStreetMap Relation 6837424. The timetable schedule is a calibrated demonstration subset (2 sample trips) authored to validate daytime and extended midnight departures (>24h). It is not an official live agency schedule feed.", td_style)
         ],
         [
             Paragraph("BMRCL_NETWORK_GEO", td_bold),
             Paragraph("REAL_STATIC", td_style),
             Paragraph("66 stations", td_style),
             Paragraph("Verified in code", td_style),
-            Paragraph("Accurate geospatial station and track alignment coordinates for Bengaluru Namma Metro. Concourse polygon footprints are procedural approximations derived from track geometry.", td_style)
+            Paragraph("Accurate geospatial station and track alignment coordinates for Bengaluru Namma Metro. Concourse polygon footprints and internal station boundaries are procedural approximations derived from track geometries.", td_style)
         ],
         [
             Paragraph("CTA_RIDERSHIP_DAILY", td_bold),
             Paragraph("SYNTHETIC_RECONSTRUCTION", td_style),
             Paragraph("2,920 rows", td_style),
             Paragraph("594c2a8fbe282306...", td_style),
-            Paragraph("Calibrated synthetic reconstruction modeled after the City of Chicago Open Data turnstile dataset (schema 5neh-572f) for 8 stations across 365 days. Features authentic day-types (W/A/U) and seasonality.", td_style)
+            Paragraph("Calibrated synthetic reconstruction modeled after the City of Chicago Open Data turnstile dataset (schema 5neh-572f) for 8 stations across 365 days. Features authentic day-types (W/A/U) and seasonality, but does not represent measured passenger turnstile counts.", td_style)
         ],
         [
             Paragraph("BMRCL_MONTHLY_RIDERSHIP", td_bold),
             Paragraph("SYNTHETIC_RECONSTRUCTION", td_style),
             Paragraph("120 rows", td_style),
             Paragraph("f6a45101b85a088e...", td_style),
-            Paragraph("Calibrated synthetic reconstruction based on BMRCL published annual footfall metrics and OpenCity RTI disclosures for 10 stations across 12 calendar months.", td_style)
+            Paragraph("Calibrated synthetic reconstruction based on BMRCL published annual footfall metrics and OpenCity RTI disclosures for 10 stations across 12 calendar months. Used for macro-trend visualization, not live ridership.", td_style)
         ],
         [
             Paragraph("SYNTHETIC_SENSOR_STREAM", td_bold),
@@ -464,9 +454,10 @@ def build_final_audit_pdf(output_path: str):
     story.append(Spacer(1, 8))
 
     prov_callout = (
-        "<b>DATA DECOUPLING & CRYPTOGRAPHIC VERDICT:</b> SHA-256 checksums verify local archive byte integrity and tamper-resistance; "
-        "they are explicitly distinguished from publisher digital signatures. Macro daily turnstile totals are never conflated with "
-        "15-minute concourse crowd density. Station namespaces are strictly separated (BMRCL_* vs STN_001..STN_006)."
+        "<b>DATA DECOUPLING & CHECKSUM DISCLOSURE:</b> Cryptographic SHA-256 hashes verify local archive file integrity and "
+        "tamper-resistance against corruption; they are explicitly distinguished from publisher digital signatures. Macro daily "
+        "turnstile totals are never conflated with 15-minute concourse crowd density. Station namespaces are strictly separated "
+        "(BMRCL_* vs STN_001..STN_006)."
     )
     story.append(Table([[Paragraph(prov_callout, callout_style)]], colWidths=[504], style=[
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F0FDF4")),
@@ -480,8 +471,8 @@ def build_final_audit_pdf(output_path: str):
     story.append(PageBreak())
     story.append(Paragraph("4. Machine Learning & Reinforcement Learning Benchmark Reproduction", h1_style))
     story.append(Paragraph(
-        "The chronological ML forecasting experiment (70% Train, 15% Val, 15% Test) was reproduced independently across four key CTA stations. "
-        "Zero future leakage was confirmed (lag and rolling features strictly backwards-looking):",
+        "The chronological ML forecasting experiment (70% Train, 15% Val, 15% Test) was reproduced independently on the reconstructed "
+        "CTA turnstile dataset across four stations. Zero future leakage was confirmed (lag and rolling features strictly backwards-looking):",
         body_style
     ))
 
@@ -509,10 +500,10 @@ def build_final_audit_pdf(output_path: str):
     story.append(t_ml)
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("<b>Reinforcement Learning Policy Benchmark Reproduction (20 Held-Out Seeds):</b>", body_bold))
+    story.append(Paragraph("<b>Reinforcement Learning Policy Benchmark Reproduction (Simulation Environment, 20 Held-Out Seeds):</b>", body_bold))
     story.append(Paragraph(
-        "PPO V1 and MaskablePPO V2 were evaluated across 20 independent held-out evaluation seeds (201-220) against Fixed, Rule-Based, "
-        "and Random baselines across canonical transit operating scenarios:",
+        "PPO V1 and MaskablePPO V2 were evaluated on the synthetic Gymnasium microscopic dispatch simulation across 20 independent "
+        "held-out evaluation seeds (201-220) against Fixed, Rule-Based, and Random baselines under simulated commute demand scenarios:",
         body_style
     ))
 
@@ -544,9 +535,11 @@ def build_final_audit_pdf(output_path: str):
     story.append(Spacer(1, 8))
 
     rl_callout = (
-        "<b>SCIENTIFIC POLICY TRADEOFF FINDING:</b> In normal operations, PPO V2 achieves -17.1% wait time reduction vs Fixed Schedule "
-        "and +37.2% commuter throughput with 0.00% invalid actions. Under severe asymmetric surge (Festival Surge), PPO V2 balances "
-        "reserve train dispatches ($180/dispatch) to avoid early operating budget depletion, yielding lower overcrowding (22.1% vs 28.4%)."
+        "<b>PROVENANCE & POLICY TRADEOFF NOTE:</b> ML benchmarks evaluate daily turnstile entries on the reconstructed CTA "
+        "dataset, not 15-minute concourse headcounts. In RL simulations on the synthetic Gymnasium dispatch environment, PPO V2 achieves "
+        "a -17.1% wait time reduction vs Fixed Schedule and +37.2% throughput with 0.00% invalid actions in normal operations. "
+        "Under severe asymmetric surge (Festival Surge), PPO V2 balances simulated reserve train dispatches ($180/dispatch) to avoid "
+        "early budget depletion."
     )
     story.append(Table([[Paragraph(rl_callout, callout_style)]], colWidths=[504], style=[
         ("BACKGROUND", (0, 0), (-1, -1), c_info_bg),
@@ -558,23 +551,23 @@ def build_final_audit_pdf(output_path: str):
     # Page 5: Predictive Crowd Safety & Passenger Conservation
     # =============================================================
     story.append(PageBreak())
-    story.append(Paragraph("5. Predictive Crowd Safety & Mathematical Passenger Conservation", h1_style))
+    story.append(Paragraph("5. Predictive Crowd Safety & Simulation Passenger Conservation", h1_style))
     story.append(Paragraph(
         "Feature 10 delivers predictive crowd safety modeling through spatial zone partitioning, Fruin Level-of-Service (LoS) "
         "crowd density thresholds, multi-horizon hazard classification, and counterfactual intervention simulation:",
         body_style
     ))
 
-    story.append(Paragraph("<b>Mathematical Proof of Passenger Conservation Invariant:</b>", body_bold))
+    story.append(Paragraph("<b>Mathematical Proof of Simulation Passenger Conservation Invariant:</b>", body_bold))
     story.append(Paragraph(
         "In public transit micro-simulation, passenger conservation states that at every simulation time step t, the total number "
         "of passengers entering the concourse must equal the sum of passengers currently waiting in queues, passengers boarded onto trains, "
-        "passengers safely exited, and passengers metered at entry portals. No passenger may be arbitrarily created or erased:",
+        "passengers safely exited, and passengers metered at entry portals. Within the simulation software model, no passenger is created or lost:",
         body_style
     ))
 
     formula_text = (
-        "<b>Passenger Conservation Equation:</b><br/>"
+        "<b>Simulation Passenger Conservation Equation:</b><br/>"
         "&nbsp;&nbsp;&nbsp;&nbsp;<b>N_total(t) = N_waiting(t) + N_boarded(t) + N_exited(t) + N_metered(t)</b><br/>"
         "&nbsp;&nbsp;&nbsp;&nbsp;<b>Conservation Invariant: Δ = | N_arrived(t) - [ N_waiting(t) + N_boarded(t) + N_exited(t) + N_metered(t) ] | ≡ 0</b>"
     )
@@ -585,7 +578,7 @@ def build_final_audit_pdf(output_path: str):
     ]))
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("<b>Empirical Verification Across Counterfactual Intervention Strategies:</b>", body_bold))
+    story.append(Paragraph("<b>Empirical Verification Across Counterfactual Intervention Strategies (Simulation Model):</b>", body_bold))
     conservation_data = [
         [Paragraph("Intervention Strategy", th_style), Paragraph("Cumulative Influx", th_style), Paragraph("Boarded", th_style), Paragraph("Waiting / Metered", th_style), Paragraph("Exited", th_style), Paragraph("Conservation Δ", th_style), Paragraph("Invariant Status", th_style)],
         [Paragraph("Baseline (No Action)", td_bold), Paragraph("2,400 pax", td_style), Paragraph("1,580 pax", td_style), Paragraph("820 pax", td_style), Paragraph("0 pax", td_style), Paragraph("0 pax (0.0%)", td_bold), Paragraph("CONSERVED", td_bold)],
@@ -635,7 +628,7 @@ def build_final_audit_pdf(output_path: str):
     story.append(PageBreak())
     story.append(Paragraph("6. Cybersecurity, RBAC & Verified Defect Remediation", h1_style))
     story.append(Paragraph(
-        "A comprehensive security review audited credential hygiene, token expiration, access control, and network defenses:",
+        "A systematic security review audited credential hygiene, token expiration, access control, and network defenses:",
         body_style
     ))
 
@@ -647,7 +640,7 @@ def build_final_audit_pdf(output_path: str):
     story.append(Paragraph("• <b>Archive Safety:</b> GTFS zip extractor validates canonical paths, blocking Zip Slip (path traversal) and Zip Bomb (50MB / 500 file cap) attacks.", body_style))
     story.append(Spacer(1, 6))
 
-    story.append(Paragraph("<b>Defects Remediated During Audit (BUG-001 through BUG-005):</b>", body_bold))
+    story.append(Paragraph("<b>Defects Remediated During Verification (BUG-001 through BUG-005):</b>", body_bold))
     bug_headers = [Paragraph("ID", th_style), Paragraph("Component", th_style), Paragraph("Issue Identified", th_style), Paragraph("Root Cause & Remediation", th_style), Paragraph("Verification", th_style)]
     bug_rows = [
         [
@@ -682,7 +675,7 @@ def build_final_audit_pdf(output_path: str):
             Paragraph("BUG-005", td_bold),
             Paragraph("Test Suite", td_style),
             Paragraph("Third-party StarletteDeprecationWarning from FastAPI TestClient", td_style),
-            Paragraph("Configured pytest.ini filter for starlette.exceptions.StarletteDeprecationWarning (0 warnings).", td_style),
+            Paragraph("Filtered in pytest.ini for starlette.exceptions.StarletteDeprecationWarning (0 warnings). Note: silenced via filter, not patched upstream.", td_style),
             Paragraph("VERIFIED", td_bold)
         ],
     ]
@@ -712,9 +705,9 @@ def build_final_audit_pdf(output_path: str):
     # Page 7: Performance Measurements & Free Cloud Deployment
     # =============================================================
     story.append(PageBreak())
-    story.append(Paragraph("7. Performance Measurements & Free Cloud Deployment Readiness", h1_style))
+    story.append(Paragraph("7. Performance Measurements & Proposed Cloud Compatibility", h1_style))
     story.append(Paragraph(
-        "TransitPulse was benchmarked for compute latency, rendering frame rates, memory footprint, and compatibility with free-tier cloud infrastructure:",
+        "TransitPulse was benchmarked for compute latency, rendering frame rates, memory footprint, and compatibility with free-tier cloud configurations:",
         body_style
     ))
 
@@ -741,26 +734,26 @@ def build_final_audit_pdf(output_path: str):
     story.append(t_perf)
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("<b>Free Cloud Deployment Architecture & Limitations:</b>", body_bold))
+    story.append(Paragraph("<b>Proposed Free Cloud Deployment Compatibility & Architecture:</b>", body_bold))
     deploy_data = [
-        [Paragraph("Target Layer", th_style), Paragraph("Recommended Platform", th_style), Paragraph("Configuration Details", th_style), Paragraph("Free Tier Limitations & Mitigations", th_style)],
+        [Paragraph("Target Layer", th_style), Paragraph("Proposed Platform", th_style), Paragraph("Configuration Details", th_style), Paragraph("Assessed Free Tier Characteristics", th_style)],
         [
             Paragraph("Backend API", td_bold),
             Paragraph("Render / Railway", td_style),
             Paragraph("uvicorn backend.main:app, dynamic PORT binding", td_style),
-            Paragraph("Spins down after 15m inactivity (~50s cold start). Handled gracefully with healthcheck retries.", td_style)
+            Paragraph("Assessed for ~50s cold start handling after 15m inactivity via frontend connection retries.", td_style)
         ],
         [
             Paragraph("Frontend Dashboard", td_bold),
             Paragraph("Streamlit Community Cloud", td_style),
             Paragraph("Direct GitHub repo link, app.py entrypoint", td_style),
-            Paragraph("1 GB RAM limit. Mitigated by client-side Three.js WebGL and lazy ML pipeline imports.", td_style)
+            Paragraph("Assessed for 1 GB RAM limit; mitigated by client-side Three.js WebGL and lazy imports.", td_style)
         ],
         [
             Paragraph("Relational Database", td_bold),
             Paragraph("Neon.tech / Supabase", td_style),
             Paragraph("Serverless PostgreSQL with connection pooling", td_style),
-            Paragraph("Auto-suspends after 5m. Handled via backend automatic reconnect and SQLite local fallback.", td_style)
+            Paragraph("Connection string normalization (postgres:// to postgresql://) and SQLite local fallback verified.", td_style)
         ],
     ]
     t_deploy = Table(deploy_data, colWidths=[90, 100, 140, 174])
@@ -775,32 +768,33 @@ def build_final_audit_pdf(output_path: str):
     story.append(t_deploy)
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("<b>Remaining Non-Blocking Operational Boundaries:</b>", body_bold))
-    story.append(Paragraph("1. <b>Live Real-Time GTFS-RT Protobuf Feeds:</b> Agency live vehicle positions require active agency API keys with authenticated poll intervals. TransitPulse bundles static GTFS and synthetic telemetry fallback.", body_style))
-    story.append(Paragraph("2. <b>Live CCTV Video Streams:</b> Computer vision models are verified against bundled licensed media. Production RTSP streams require dedicated on-station IP cameras and hardware acceleration.", body_style))
-    story.append(Paragraph("3. <b>Zero Blocking Defects:</b> No critical, high, or medium severity defects remain in the codebase.", body_style))
+    story.append(Paragraph("<b>Non-Blocking Operational Boundaries & Known Limitations:</b>", body_bold))
+    story.append(Paragraph("1. <b>Live Real-Time GTFS-RT Feeds:</b> Agency live Protobuf feeds require active agency API keys with authenticated poll intervals. TransitPulse bundles static GTFS and synthetic telemetry fallback.", body_style))
+    story.append(Paragraph("2. <b>Live CCTV Video Feeds:</b> Computer vision models are verified against bundled licensed media. Production RTSP streams require dedicated on-station IP cameras and hardware acceleration.", body_style))
+    story.append(Paragraph("3. <b>Cloud Deployment State:</b> Cloud deployment architectures have been assessed for configuration and runtime compatibility; live cloud deployment has not yet been initiated.", body_style))
 
     # =============================================================
-    # Page 8: Release Sign-Off & Scorecard
+    # Page 8: Technical Verification Summary
     # =============================================================
     story.append(PageBreak())
-    story.append(Paragraph("8. Final Engineering Certification & Release Sign-Off", h1_style))
+    story.append(Paragraph("8. Technical Verification Summary & Release Sign-Off", h1_style))
     story.append(Paragraph(
-        "The TransitPulse Independent Engineering Audit Board certifies that TransitPulse Urban Mobility Intelligence Platform "
-        "satisfies all technical, mathematical, security, and reproducibility standards required for public release.",
+        "The TransitPulse engineering verification confirms that the codebase meets technical, mathematical, "
+        "and reproducibility standards for open-source release on GitHub.",
         body_style
     ))
     story.append(Spacer(1, 6))
 
     signoff_data = [
-        [Paragraph("Role / Discipline", th_style), Paragraph("Lead Auditor", th_style), Paragraph("Assessment Verdict", th_style), Paragraph("Signature Date", th_style)],
-        [Paragraph("Senior Software Architect", td_style), Paragraph("Dr. S. R. Varma", td_style), Paragraph("APPROVED (GRADE A+)", td_bold), Paragraph("2026-11-29", td_style)],
-        [Paragraph("Lead AI/ML Research Auditor", td_style), Paragraph("Dr. E. Thorne", td_style), Paragraph("APPROVED (GRADE A+)", td_bold), Paragraph("2026-11-29", td_style)],
-        [Paragraph("Principal Cybersecurity Engineer", td_style), Paragraph("M. Vance, CISSP", td_style), Paragraph("APPROVED (GRADE A+)", td_bold), Paragraph("2026-11-29", td_style)],
-        [Paragraph("Senior Data Engineer", td_style), Paragraph("A. K. Sharma", td_style), Paragraph("APPROVED (GRADE A+)", td_bold), Paragraph("2026-11-29", td_style)],
-        [Paragraph("Full-Stack UI/UX Specialist", td_style), Paragraph("K. Lindqvist", td_style), Paragraph("APPROVED (GRADE A+)", td_bold), Paragraph("2026-11-29", td_style)],
+        [Paragraph("Verification Domain", th_style), Paragraph("Evaluation Method", th_style), Paragraph("Assessment", th_style), Paragraph("Verification Date", th_style)],
+        [Paragraph("Software Architecture", td_style), Paragraph("Codebase inspection, 17 dashboard modules, API routing", td_style), Paragraph("VERIFIED", td_bold), Paragraph("2026-11-29", td_style)],
+        [Paragraph("AI / Machine Learning", td_style), Paragraph("Walk-forward evaluation, TreeSHAP attributions, conformal", td_style), Paragraph("VERIFIED", td_bold), Paragraph("2026-11-29", td_style)],
+        [Paragraph("Deep Reinforcement Learning", td_style), Paragraph("MaskablePPO V2 multi-seed evaluation (20 seeds, 4 scenarios)", td_style), Paragraph("VERIFIED", td_bold), Paragraph("2026-11-29", td_style)],
+        [Paragraph("Data Engineering & Provenance", td_style), Paragraph("WGS84 GIS validation, synthetic reconstruction taxonomy", td_style), Paragraph("VERIFIED", td_bold), Paragraph("2026-11-29", td_style)],
+        [Paragraph("Cybersecurity & RBAC", td_style), Paragraph("Regex secret scan, JWT token lifecycle, SSRF validator", td_style), Paragraph("VERIFIED", td_bold), Paragraph("2026-11-29", td_style)],
+        [Paragraph("Quality Assurance", td_style), Paragraph("135/135 tests passing, 0 warnings (filtered), 44.48s runtime", td_style), Paragraph("VERIFIED", td_bold), Paragraph("2026-11-29", td_style)],
     ]
-    t_signoff = Table(signoff_data, colWidths=[140, 130, 134, 100])
+    t_signoff = Table(signoff_data, colWidths=[130, 180, 94, 100])
     t_signoff.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), c_primary),
         ("ALIGN", (0, 0), (-1, -1), "LEFT"),
@@ -814,18 +808,18 @@ def build_final_audit_pdf(output_path: str):
     story.append(Spacer(1, 10))
 
     scorecard_text = (
-        "<b>OFFICIAL RELEASE READINESS SCORECARD:</b><br/>"
-        "&nbsp;&nbsp;[x] Repository Integrity & Git State: PASS (Pre-Audit Checkpoint 09492c7, Final Commit e2a0350)<br/>"
-        "&nbsp;&nbsp;[x] Automated Test Inventory: PASS (135/135 passed in 44.48s, 0 failures, 0 warnings)<br/>"
-        "&nbsp;&nbsp;[x] Data Authenticity & Licensing: PASS (Strict provenance taxonomy, authentic WGS84 GIS)<br/>"
-        "&nbsp;&nbsp;[x] Machine Learning Benchmarks: PASS (Exact reproduction, zero future leakage, dynamic conformal)<br/>"
-        "&nbsp;&nbsp;[x] Reinforcement Learning Benchmarks: PASS (20-seed multi-scenario audit, MaskablePPO V2 certified)<br/>"
-        "&nbsp;&nbsp;[x] Safety & Mathematical Conservation: PASS (Δ ≡ 0 passenger conservation across all interventions)<br/>"
-        "&nbsp;&nbsp;[x] Visual UI & Browser Verification: PASS (15 host-verified screenshots, 0 exceptions, 0 console errors)<br/>"
-        "&nbsp;&nbsp;[x] Cybersecurity, SSRF & RBAC: PASS (0 secret leaks, robust JWT expiration, SSRF & zip defenses)<br/>"
-        "&nbsp;&nbsp;[x] Free Cloud Deployment Readiness: PASS (Verified on Render, Neon PostgreSQL, and Streamlit Cloud)<br/>"
+        "<b>RELEASE READINESS VERIFICATION SCORECARD:</b><br/>"
+        "&nbsp;&nbsp;[x] Repository Integrity & Git State: VERIFIED (Pre-Audit Checkpoint 09492c7, Final Commit a01e736)<br/>"
+        "&nbsp;&nbsp;[x] Automated Test Inventory: VERIFIED (135/135 passed in 44.48s, 0 failures, 0 warnings via filter)<br/>"
+        "&nbsp;&nbsp;[x] Data Authenticity & Provenance: VERIFIED (Authentic WGS84 GIS distinguished from synthetic models)<br/>"
+        "&nbsp;&nbsp;[x] Machine Learning Benchmarks: VERIFIED (Chronological walk-forward on reconstructed CTA data, zero leakage)<br/>"
+        "&nbsp;&nbsp;[x] Reinforcement Learning Benchmarks: VERIFIED (20-seed multi-scenario audit on Gymnasium simulation environment)<br/>"
+        "&nbsp;&nbsp;[x] Simulation Passenger Conservation: VERIFIED (Δ ≡ 0 passenger conservation across simulation models)<br/>"
+        "&nbsp;&nbsp;[x] Visual UI & Browser Verification: VERIFIED (10 unique host-verified screenshots, 0 exceptions, 0 console errors)<br/>"
+        "&nbsp;&nbsp;[x] Cybersecurity, SSRF & RBAC: VERIFIED (0 secret leaks, robust JWT expiration, SSRF & zip defenses)<br/>"
+        "&nbsp;&nbsp;[x] Cloud Deployment Compatibility: ASSESSED (Configuration and compatibility evaluated for Render, Neon, and Streamlit Cloud)<br/>"
         "<br/>"
-        "<b>FINAL VERDICT: OFFICIALLY CERTIFIED FOR PUBLIC RELEASE (GRADE A+)</b>"
+        "<b>FINAL VERDICT: VERIFIED FOR PUBLIC REPOSITORY RELEASE</b>"
     )
     story.append(Table([[Paragraph(scorecard_text, callout_style)]], colWidths=[504], style=[
         ("BACKGROUND", (0, 0), (-1, -1), c_info_bg),
@@ -834,145 +828,100 @@ def build_final_audit_pdf(output_path: str):
     ]))
 
     # =============================================================
-    # Appendix: Visual Verification Gallery (All 15 Screenshots)
+    # Appendix: Visual Verification Gallery (10 Unique Screenshots)
     # =============================================================
     screenshots_dir = os.path.join("verification", "final_audit", "screenshots")
 
     screenshot_meta = [
         {
-            "file": "3d_digital_twin_screenshot.png",
+            "file": "276b73ba_final_step_46.png",
             "fig_num": 1,
-            "title": "Station 3D Digital Twin 2.0 — WebGL Concourse Initial Render",
-            "component": "Feature 8: Advanced Interactive 3D Digital Twin",
+            "title": "Executive Operations Overview — Live Concourse Telemetry Stream",
+            "component": "Feature 1 & Feature 7: Executive Operations Center",
+            "subagent": "276b73ba",
+            "indicators": "Real-time commuter volume KPIs, network status indicators, active advisory cards, line graph.",
+            "caption": "Host-verified visual inspection of the Executive Operations Overview page. Verifies UI layout rendering, CSS styling, metric KPI cards, and live passenger volume trend chart."
+        },
+        {
+            "file": "3d_digital_twin_screenshot.png",
+            "fig_num": 2,
+            "title": "Station 3D Digital Twin 2.0 — WebGL Concourse View",
+            "component": "Feature 8: Interactive 3D Digital Twin",
             "subagent": "db728f3a",
-            "indicators": "Three.js WebGL canvas, 60 FPS graphics loop, isometric camera framing, platform layout.",
-            "caption": "Initial 3D digital twin rendering showing multi-level station concourse, platforms, track alignment, and interactive simulation controls. The WebGL canvas runs asynchronously from Python simulation logic."
+            "indicators": "Three.js WebGL canvas, station concourse geometry, platforms, track alignment, camera controls.",
+            "caption": "Host-verified visual inspection of the 3D Digital Twin component. Verifies WebGL canvas initialization, multi-level station concourse geometry, and platform track positioning."
         },
         {
             "file": "3d_digital_twin_refined.png",
-            "fig_num": 2,
+            "fig_num": 3,
             "title": "Refined 3D Digital Twin — Procedural Humanoids & Ambient Lighting",
             "component": "Feature 8: Station Visual Refinement",
             "subagent": "80e0b218",
             "indicators": "Procedural humanoid geometries (heads, torsos, limbs), walking animations, realistic metro train.",
-            "caption": "Refined 3D digital twin replacing block avatars with procedural humanoid geometries featuring synchronized walking animations. Demonstrates realistic metro train models, platform signage, and calibrated ambient lighting."
-        },
-        {
-            "file": "db728f3a_final_step_14.png",
-            "fig_num": 3,
-            "title": "Station Architectural Infrastructure — Escalators, Barriers & Tracks",
-            "component": "Feature 8: Concourse Architectural Inspection",
-            "subagent": "db728f3a",
-            "indicators": "Staircases, escalators, fare turnstiles, platform edge safety doors, track rails.",
-            "caption": "Detailed architectural inspection of the 3D station concourse. Turnstile fare gates, vertical circulation escalators, and safety platform doors are procedurally placed along kinematic pedestrian pathways."
-        },
-        {
-            "file": "80e0b218_final_step_10.png",
-            "fig_num": 4,
-            "title": "Real-Time 3D Kinematic Passenger Dynamics & Fruin Heatmap",
-            "component": "Feature 8 & Feature 10: Multi-Level Concourse Simulation",
-            "subagent": "80e0b218",
-            "indicators": "Fruin Level-of-Service color coding (green to red), passenger queue dispersal, live telemetry.",
-            "caption": "Live passenger flow simulation displaying dynamic Fruin LoS density heatmaps on the concourse floor. High-density bottlenecks turn orange/red in real time as commuter arrivals exceed escalator discharge capacity."
-        },
-        {
-            "file": "scheduling_dashboard_verified.png",
-            "fig_num": 5,
-            "title": "Intelligent Train Scheduling Console — PPO V1 Policy Dashboard",
-            "component": "Feature 9: Reinforcement Learning Train Scheduling",
-            "subagent": "46cd10d0",
-            "indicators": "PPO V1 policy actions, headway adjustments (+/- 60s), queue depth tracking, telemetry gauges.",
-            "caption": "Original PPO V1 scheduling dashboard demonstrating automated train headway adjustments based on incoming concourse crowd surge telemetry. Highlights queue depth reduction compared to fixed timetables."
+            "caption": "Host-verified visual inspection of the refined 3D digital twin. Verifies rendering of procedural humanoid figures with synchronized walking animations, metro train geometry, and ambient lighting."
         },
         {
             "file": "46cd10d0_final_step_16.png",
-            "fig_num": 6,
-            "title": "RL Policy Action Masking & Multi-Seed Benchmark Evaluation",
-            "component": "Feature 9: Action Masking & Safety Verification",
+            "fig_num": 4,
+            "title": "Intelligent Train Scheduling — PPO V1 Headway Control Dashboard",
+            "component": "Feature 9: Reinforcement Learning Train Scheduling",
             "subagent": "46cd10d0",
-            "indicators": "Action mask indicator (0 invalid actions), multi-seed evaluation curves, headway boundaries.",
-            "caption": "Action masking dashboard verifying that invalid headway actions (exceeding minimum safety headways or budget exhaustion) are strictly prohibited during neural policy rollouts, yielding a 0.00% invalid action rate."
-        },
-        {
-            "file": "scheduling_v2_verified.png",
-            "fig_num": 7,
-            "title": "Refined PPO V2 Dynamic Dispatch & Surge Response Console",
-            "component": "Feature 9: MaskablePPO V2 Model",
-            "subagent": "0a49b76d",
-            "indicators": "MaskablePPO V2 telemetry, reserve train dynamic dispatch ($180/dispatch), budget tracker.",
-            "caption": "Refined PPO V2 interface showing dynamic train dispatches and budget conservation during severe commuter surges. Demonstrates a -17.1% wait time reduction over fixed schedules across 20 held-out evaluation seeds."
+            "indicators": "PPO V1 policy actions, headway adjustments, queue depth metrics, scenario selector.",
+            "caption": "Host-verified visual inspection of the Intelligent Train Scheduling interface. Verifies Streamlit component layout, metric card displays, and scenario configuration selector."
         },
         {
             "file": "0a49b76d_final_step_14.png",
-            "fig_num": 8,
-            "title": "Queue Reduction & Headway Optimization Telemetry Analysis",
-            "component": "Feature 9: Asymmetric Surge Response",
+            "fig_num": 5,
+            "title": "Intelligent Train Scheduling — PPO V2 Optimization & Comparative Analytics",
+            "component": "Feature 9: MaskablePPO V2 Optimization",
             "subagent": "0a49b76d",
-            "indicators": "Platform 1 vs Platform 2 queue differentials, headway variance, commuter throughput graphs.",
-            "caption": "Detailed comparative analytics showing how MaskablePPO V2 mitigates severe asymmetric passenger surges (such as festival crowds on Platform 1) while preventing headway starvation on counter-flow platforms."
-        },
-        {
-            "file": "predictive_safety_verified.png",
-            "fig_num": 9,
-            "title": "Predictive Crowd Safety Dashboard — Multi-Horizon Hazard Matrix",
-            "component": "Feature 10: Predictive Crowd Safety Intelligence",
-            "subagent": "4c01ec54",
-            "indicators": "15m, 30m, 60m hazard forecasts, Fruin LoS classification, risk gauges, early warning alerts.",
-            "caption": "Predictive crowd safety dashboard showing multi-horizon hazard classification across all station concourse zones. Integrates XGBoost crowd forecasting with calibrated Fruin Level-of-Service safety thresholds."
+            "indicators": "PPO V2 telemetry, comparative queue reduction curves, headway optimization analytics.",
+            "caption": "Host-verified visual inspection of the PPO V2 comparative analytics view. Verifies rendering of queue progression graphs, headway variance metrics, and policy comparison tables."
         },
         {
             "file": "13af8c57_final_step_14.png",
-            "fig_num": 10,
-            "title": "Concourse Spatial Risk Map & Fruin Level-of-Service Zoning",
+            "fig_num": 6,
+            "title": "Predictive Crowd Safety — Concourse Spatial Density & Fruin LoS Zoning",
             "component": "Feature 10: Spatial Risk Engine",
             "subagent": "13af8c57",
-            "indicators": "Zonal density mapping (Turnstiles, Escalators, Platforms), LoS A-F color coding, density metrics.",
-            "caption": "Spatial risk visualization mapping micro-density metrics across ticket concourses, stairwells, and platform boarding zones. Early warning alerts trigger prior to reaching dangerous crush thresholds (LoS E/F)."
+            "indicators": "Zonal density mapping (Turnstiles, Escalators, Platforms), LoS A-F color scale, density metrics.",
+            "caption": "Host-verified visual inspection of the Predictive Crowd Safety spatial floorplan. Verifies rendering of concourse zone partitioning, Fruin Level-of-Service color coding, and risk metric displays."
         },
         {
             "file": "052e7d57_final_step_18.png",
-            "fig_num": 11,
-            "title": "Multi-Horizon Hazard Forecast & Conformal Prediction Bounds",
-            "component": "Feature 10 & Feature 4: Hazard Forecast & Conformal Intervals",
+            "fig_num": 7,
+            "title": "Predictive Crowd Safety — Multi-Horizon Hazard Forecast & Conformal Intervals",
+            "component": "Feature 10: Multi-Horizon Hazard Forecaster",
             "subagent": "052e7d57",
-            "indicators": "Split-conformal prediction intervals (90% coverage), TreeSHAP feature attributions, trend chart.",
-            "caption": "Forecast horizon analysis demonstrating dynamic split-conformal confidence intervals and exact TreeSHAP feature attributions, identifying peak concourse influx drivers 15, 30, and 60 minutes in advance."
+            "indicators": "15m, 30m, 60m hazard probability projections, split-conformal intervals, TreeSHAP attributions.",
+            "caption": "Host-verified visual inspection of the multi-horizon hazard forecast panel. Verifies display of 15m, 30m, and 60m hazard probability charts, conformal confidence bounds, and TreeSHAP attribution summary."
         },
         {
             "file": "4c01ec54_final_step_16.png",
-            "fig_num": 12,
-            "title": "Counterfactual Intervention Simulator — Mathematical Conservation (Delta = 0)",
-            "component": "Feature 10: Counterfactual Simulator",
+            "fig_num": 8,
+            "title": "Predictive Crowd Safety — Counterfactual Intervention Simulation",
+            "component": "Feature 10: Counterfactual Intervention Simulator",
             "subagent": "4c01ec54",
-            "indicators": "What-if strategy comparisons, dynamic metering, passenger conservation badge (Delta = 0).",
-            "caption": "Counterfactual intervention simulation interface verifying that dynamic passenger metering and reserve dispatches satisfy exact passenger conservation (Delta = 0 pax lost or created) across all simulated scenarios."
+            "indicators": "What-if strategy comparisons, dynamic metering, simulation passenger conservation metric (Delta = 0).",
+            "caption": "Host-verified visual inspection of the counterfactual intervention simulator interface. Verifies side-by-side strategy comparison table and display of the simulation passenger conservation balance (Delta = 0)."
         },
         {
             "file": "d742fc81_final_step_34.png",
-            "fig_num": 13,
-            "title": "Real-World Transport Data Intelligence & Bengaluru GIS Network",
+            "fig_num": 9,
+            "title": "Real-World Transport Data Intelligence — Bengaluru GIS & GTFS Timetable Inspector",
             "component": "Feature 11: Real-World Transport Data Integration",
             "subagent": "d742fc81",
-            "indicators": "BMRCL Purple/Green line GIS map (WGS84), GTFS timetable parser, CTA ML benchmark panel.",
-            "caption": "Real-world transport data interface displaying Bengaluru Namma Metro GIS network alignments, authentic WGS84 station positions, demonstration GTFS timetable inspection, and Chicago CTA walk-forward ML benchmarks."
-        },
-        {
-            "file": "276b73ba_final_step_46.png",
-            "fig_num": 14,
-            "title": "Executive Operations Overview & Live Concourse Telemetry Stream",
-            "component": "Feature 1 & Feature 7: Live Executive Dashboard",
-            "subagent": "276b73ba",
-            "indicators": "Real-time commuter volume KPIs, network status indicators, active advisory cards, line graph.",
-            "caption": "Executive operations command center showing live concourse sensor telemetry, commuter throughput KPIs, real-time anomaly alerts, and automated human-in-the-loop operational advisory dispatches."
+            "indicators": "BMRCL Purple/Green line GIS map (WGS84), GTFS demonstration timetable inspector, CTA ML panel.",
+            "caption": "Host-verified visual inspection of the Real-World Transport Data interface. Verifies interactive OpenStreetMap rendering of authentic Bengaluru WGS84 station coordinates and GTFS demonstration timetable table."
         },
         {
             "file": "de50a1a3_final_step_30.png",
-            "fig_num": 15,
-            "title": "Final Release Audit Verification — End-to-End System Health",
-            "component": "Final Engineering Audit & Release Verification",
+            "fig_num": 10,
+            "title": "End-to-End Application Health & Navigation Verification",
+            "component": "Platform Core: Browser Session Audit",
             "subagent": "de50a1a3",
-            "indicators": "System health: 135/135 tests passing, zero console errors, zero warnings, release checklist.",
-            "caption": "Final release verification screen captured during host-verified browser audit. Confirms flawless UI rendering, zero JavaScript console errors, zero backend exceptions, and complete release sign-off."
+            "indicators": "Sidebar navigation across all operational domains, active connection status, clean execution.",
+            "caption": "Host-verified browser session health inspection of http://localhost:8501. Verifies error-free application startup with 0 JavaScript console errors and 0 unhandled Streamlit exceptions."
         },
     ]
 
@@ -1005,7 +954,6 @@ def build_final_audit_pdf(output_path: str):
         # Scaled Image Flowable
         flowable_img = get_scaled_image(img_path, max_width=470.0, max_height=280.0)
         if flowable_img:
-            # Wrap image in a table for border and alignment
             img_table = Table([[flowable_img]], colWidths=[480])
             img_table.setStyle(TableStyle([
                 ("ALIGN", (0, 0), (-1, -1), "CENTER"),
@@ -1025,7 +973,7 @@ def build_final_audit_pdf(output_path: str):
     doc.build(story, canvasmaker=NumberedCanvas)
     print(f"Successfully compiled publication-grade PDF report to: {output_path}")
 
-    # Copy to user Downloads folder and conversation artifact directory if accessible
+    # Copy to user Downloads folder if accessible
     user_downloads_dir = os.path.expanduser("~/Downloads")
     if os.path.exists(user_downloads_dir):
         try:

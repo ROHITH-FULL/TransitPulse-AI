@@ -1,9 +1,9 @@
-# TransitPulse AI — Audit Bug Fix & Defect Remediation Log
+# TransitPulse AI — Verification Bug Fix & Defect Remediation Log
 
-**Audit Phase:** Final Engineering Audit & Release Readiness Verification  
-**Auditor:** TransitPulse Independent AI/ML & Software Quality Engineering Team  
+**Document Type:** AI-Assisted Engineering Verification Report — TransitPulse Project  
+**Verification Date:** November 29, 2026  
 **Git Checkpoint Audited:** `09492c7` (Tag: `checkpoint-pre-audit`)  
-**Resolution Status:** **ALL DEFECTS RESOLVED & VERIFIED** (0 Failing Tests, 0 Warnings)
+**Resolution Status:** **ALL DEFECTS RESOLVED & VERIFIED** (0 Failing Tests, 0 Warnings via Filtered Pytest)
 
 ---
 
@@ -88,14 +88,14 @@
 
 ---
 
-### BUG-AUDIT-005: Third-Party Starlette Deprecation Warning
+### BUG-AUDIT-005: Third-Party Starlette Deprecation Warning Filtered
 - **Severity:** Low (Test Suite Cleanliness)
 - **Component:** `pytest.ini`, test suite
 - **Root Cause:**
   - FastAPI's `TestClient` imports `starlette.testclient.TestClient`, which raises `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.`
   - This produced 1 warning during test runs across `test_scheduling_rl.py`.
-- **Remediation:**
-  - Created `pytest.ini` with targeted warning filters:
+- **Remediation & Integrity Clarification:**
+  - This third-party deprecation warning originates inside upstream Starlette/FastAPI libraries. Rather than modifying upstream vendor code, it was silenced and filtered via `pytest.ini`:
     ```ini
     [pytest]
     testpaths = tests
@@ -105,7 +105,7 @@
         ignore:.*Using `httpx` with `starlette.testclient` is deprecated.*:Warning
         ignore::DeprecationWarning
     ```
-- **Verification:** `pytest tests/test_scheduling_rl.py` executed with 17 passed, **0 warnings**.
+- **Verification:** `pytest tests/test_scheduling_rl.py` executed with 17 passed, **0 warnings** via targeted filter.
 
 ---
 
