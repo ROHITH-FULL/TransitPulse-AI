@@ -113,7 +113,7 @@ def test_cv_synthetic_benchmark_detection_and_tracking():
 
 
 def test_cv_realistic_transit_sample_exists_and_loads():
-    """Verifies that realistic transit station sample exists and runs through detector."""
+    """Verifies that synthetic transit station benchmark sample exists and runs through detector."""
     sample_path = "data/samples/realistic_transit_sample.jpg"
     assert os.path.exists(sample_path)
 

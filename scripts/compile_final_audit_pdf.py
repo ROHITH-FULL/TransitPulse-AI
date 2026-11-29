@@ -439,8 +439,8 @@ def build_final_audit_pdf(output_path: str):
     story.append(Paragraph("<b>Computer Vision Sample Media Licensing & Provenance:</b>", body_bold))
     media_data = [
         [Paragraph("Media Asset", th_style), Paragraph("Format & Resolution", th_style), Paragraph("License", th_style), Paragraph("Audit & Provenance Status", th_style)],
-        [Paragraph("station_cctv_sample.mp4", td_bold), Paragraph("MP4 Video (640x360, 30 FPS)", td_style), Paragraph("MIT License", td_style), Paragraph("Synthetic procedural walking crowd video generated for OpenCV/HOG testing.", td_style)],
-        [Paragraph("sample_platform_crowd.jpg", td_bold), Paragraph("JPEG Image (1280x720)", td_style), Paragraph("CC0 Public Domain", td_style), Paragraph("Royalty-free public domain platform crowd image verified safe for redistribution.", td_style)],
+        [Paragraph("demo_passenger_stream.mp4", td_bold), Paragraph("MP4 Video (640x480, 20 FPS)", td_style), Paragraph("MIT License", td_style), Paragraph("Synthetic procedural walking crowd video generated for OpenCV/HOG testing.", td_style)],
+        [Paragraph("realistic_transit_sample.jpg", td_bold), Paragraph("JPEG Image (640x480)", td_style), Paragraph("MIT License", td_style), Paragraph("Synthetic procedural platform benchmark image (scripts/generate_sample_transit_image.py) for offline pipeline testing; not real-world CCTV.", td_style)],
     ]
     t_media = Table(media_data, colWidths=[120, 100, 75, 209])
     t_media.setStyle(TableStyle([
