@@ -38,7 +38,7 @@ def create_time_series_features(
         target_horizons: Steps forward for multi-horizon forecast targets
     """
     df_feat = df.copy()
-    if not np.issubdtype(df_feat["timestamp"].dtype, np.datetime64):
+    if not pd.api.types.is_datetime64_any_dtype(df_feat["timestamp"]):
         df_feat["timestamp"] = pd.to_datetime(df_feat["timestamp"])
 
     df_feat = df_feat.sort_values(by=["station_id", "timestamp"]).reset_index(drop=True)

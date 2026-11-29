@@ -15,8 +15,23 @@ from ml.predict import TransitPulsePredictor
 from ml.explainability import TransitExplainabilityEngine
 
 router = APIRouter(prefix="/forecast", tags=["Machine Learning Forecasting"])
-predictor = TransitPulsePredictor()
-explainer_engine = TransitExplainabilityEngine()
+
+_predictor = None
+_explainer = None
+
+
+def get_predictor():
+    global _predictor
+    if _predictor is None:
+        _predictor = TransitPulsePredictor()
+    return _predictor
+
+
+def get_explainer():
+    global _explainer
+    if _explainer is None:
+        _explainer = TransitExplainabilityEngine()
+    return _explainer
 
 
 @router.post("", response_model=ForecastResponse)
@@ -75,7 +90,7 @@ def generate_forecast(req: MultiHorizonForecastRequest, db: Session = Depends(ge
         } for r in recent_readings])
 
     # Run predictor
-    result = predictor.predict_station_multihorizon(
+    result = get_predictor().predict_station_multihorizon(
         station_id=req.station_id,
         recent_history_df=recent_df,
         horizons=req.horizons or [15, 30, 45, 60, 90],
@@ -147,7 +162,7 @@ def explain_station_forecast(
     if recent_df.empty:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Insufficient telemetry history for SHAP explanation.")
 
-    return explainer_engine.explain_prediction(
+    return get_explainer().explain_prediction(
         recent_history_df=recent_df,
         station_id=station_id,
         horizon_minutes=horizon_minutes,

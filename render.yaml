@@ -1,12 +1,12 @@
 services:
-  # 1. FastAPI REST Backend Service
+  # 1. FastAPI REST Backend Service (Optimized for Render 512MB Free Tier)
   - type: web
     name: transitpulse-backend
     runtime: python
     region: oregon
     plan: free
     buildCommand: "pip install -r requirements.txt && python -m scripts.seed_db"
-    startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT"
+    startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1"
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.8
@@ -14,6 +14,14 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: WEB_CONCURRENCY
+        value: 1
+      - key: OMP_NUM_THREADS
+        value: 1
+      - key: OPENBLAS_NUM_THREADS
+        value: 1
+      - key: MALLOC_ARENA_MAX
+        value: 2
 
   # 2. Streamlit Operations Dashboard
   - type: web
@@ -21,8 +29,8 @@ services:
     runtime: python
     region: oregon
     plan: free
-    buildCommand: "pip install -r requirements.txt"
-    startCommand: "streamlit run app.py --server.port $PORT --server.address 0.0.0.0"
+    buildCommand: "pip install -r requirements-frontend.txt"
+    startCommand: "streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true"
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.8
@@ -31,3 +39,9 @@ services:
           type: web
           name: transitpulse-backend
           property: host
+      - key: OMP_NUM_THREADS
+        value: 1
+      - key: OPENBLAS_NUM_THREADS
+        value: 1
+      - key: MALLOC_ARENA_MAX
+        value: 2

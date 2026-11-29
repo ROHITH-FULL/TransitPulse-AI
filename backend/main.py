@@ -50,9 +50,14 @@ app.add_middleware(
 )
 
 
+@app.get("/", tags=["System"])
+@app.get("/health", tags=["System"])
 @app.get(f"{settings.API_V1_PREFIX}/health", tags=["System"])
 def health_check():
-    """System health check and operational status."""
+    """
+    Ultra-lightweight system health check for Render free-tier readiness probes.
+    Returns immediately without triggering database queries or model loads.
+    """
     return {
         "status": "healthy",
         "service": settings.PROJECT_NAME,

@@ -1,5 +1,5 @@
-# TransitPulse AI - Core Production Dependencies
-# Lightweight, CPU-optimized for Render, Neon, and Streamlit Community Cloud
+# TransitPulse AI - Core Production Backend Dependencies
+# Lightweight, CPU-optimized for Render (512MB RAM, 0.1 CPU) and Neon PostgreSQL
 
 # Core Data & Numerics
 pandas>=2.2.0
@@ -12,8 +12,9 @@ xgboost>=2.0.0
 joblib>=1.3.0
 shap>=0.45.0
 
-# Network Graph & Routing
+# Network Graph & Geospatial
 networkx>=3.0.0
+plotly>=5.19.0
 
 # Reporting & Document Generation
 reportlab>=4.0.0
@@ -24,26 +25,16 @@ uvicorn[standard]>=0.28.0
 pydantic>=2.6.0
 python-multipart>=0.0.9
 
-# Database & ORM
+# Database & ORM (Neon PostgreSQL via psycopg 3)
 SQLAlchemy>=2.0.28
-psycopg2-binary>=2.9.9
+psycopg[binary]==3.3.9
 
 # Security & Authentication
 PyJWT>=2.8.0
 passlib[bcrypt]>=1.7.4
 bcrypt>=4.1.2
 
-# Frontend Dashboard & Visualization
-streamlit>=1.32.0
-plotly>=5.19.0
-matplotlib>=3.8.0
-seaborn>=0.13.0
-requests>=2.31.0
-pillow>=10.2.0
-
-# Testing
-pytest>=8.0.0
-httpx>=0.27.0
-
-psycopg[binary]==3.3.9
+# Environment & Testing
 python-dotenv>=1.0.0
+httpx>=0.27.0
+pytest>=8.0.0

@@ -15,8 +15,13 @@ from ml.feature_engineering import create_time_series_features, FEATURE_COLUMNS
 from ml.anomaly_detection import TransitAnomalyDetector
 
 
+# Global shared model cache to prevent duplicate model loads across processes/routes
+# Conserves memory on free-tier cloud instances (Render 512 MB limit)
+_SHARED_MODEL_CACHE: Dict[str, Any] = {}
+
+
 class TransitPulsePredictor:
-    """Production inference engine for real-time station crowd forecasting."""
+    """Production inference engine for real-time station crowd forecasting with lazy model loading."""
 
     DEFAULT_THRESHOLDS = {
         "normal": 60.0,
@@ -26,34 +31,73 @@ class TransitPulsePredictor:
 
     def __init__(self, artifacts_dir: str = "artifacts"):
         self.artifacts_dir = artifacts_dir
-        self.models_xgb = {}
-        self.model_rf = None
-        self.anomaly_detector = None
         self.feature_names = FEATURE_COLUMNS
         self.metrics = {}
         self.conformal_residuals = {}
         self.load_artifacts()
 
+    @property
+    def models_xgb(self) -> Dict[str, Any]:
+        """Lazy-loads XGBoost horizon models on demand into shared cache."""
+        if "xgb_horizons" not in _SHARED_MODEL_CACHE:
+            xgb_path = os.path.join(self.artifacts_dir, "forecaster_xgb_horizons.joblib")
+            if os.path.exists(xgb_path):
+                try:
+                    _SHARED_MODEL_CACHE["xgb_horizons"] = joblib.load(xgb_path)
+                except Exception as e:
+                    print(f"Warning: Failed loading XGBoost horizon models: {e}")
+                    _SHARED_MODEL_CACHE["xgb_horizons"] = {}
+            else:
+                _SHARED_MODEL_CACHE["xgb_horizons"] = {}
+        return _SHARED_MODEL_CACHE["xgb_horizons"]
+
+    @models_xgb.setter
+    def models_xgb(self, val):
+        _SHARED_MODEL_CACHE["xgb_horizons"] = val
+
+    @property
+    def model_rf(self) -> Any:
+        """Lazy-loads Random Forest model on demand into shared cache."""
+        if "rf_model" not in _SHARED_MODEL_CACHE:
+            rf_path = os.path.join(self.artifacts_dir, "forecaster_rf.joblib")
+            if os.path.exists(rf_path):
+                try:
+                    _SHARED_MODEL_CACHE["rf_model"] = joblib.load(rf_path)
+                except Exception as e:
+                    print(f"Warning: Failed loading Random Forest model: {e}")
+                    _SHARED_MODEL_CACHE["rf_model"] = None
+            else:
+                _SHARED_MODEL_CACHE["rf_model"] = None
+        return _SHARED_MODEL_CACHE["rf_model"]
+
+    @model_rf.setter
+    def model_rf(self, val):
+        _SHARED_MODEL_CACHE["rf_model"] = val
+
+    @property
+    def anomaly_detector(self) -> Optional[TransitAnomalyDetector]:
+        """Lazy-loads Isolation Forest detector on demand into shared cache."""
+        if "anomaly_detector" not in _SHARED_MODEL_CACHE:
+            anom_path = os.path.join(self.artifacts_dir, "anomaly_isolation_forest.joblib")
+            if os.path.exists(anom_path):
+                try:
+                    _SHARED_MODEL_CACHE["anomaly_detector"] = TransitAnomalyDetector.load(anom_path)
+                except Exception as e:
+                    print(f"Warning: Failed loading Anomaly Detector: {e}")
+                    _SHARED_MODEL_CACHE["anomaly_detector"] = None
+            else:
+                _SHARED_MODEL_CACHE["anomaly_detector"] = None
+        return _SHARED_MODEL_CACHE["anomaly_detector"]
+
+    @anomaly_detector.setter
+    def anomaly_detector(self, val):
+        _SHARED_MODEL_CACHE["anomaly_detector"] = val
+
     def load_artifacts(self):
-        """Loads trained model weights, evaluation metadata, and conformal quantiles."""
-        xgb_path = os.path.join(self.artifacts_dir, "forecaster_xgb_horizons.joblib")
-        rf_path = os.path.join(self.artifacts_dir, "forecaster_rf.joblib")
+        """Loads lightweight JSON metadata on startup; heavy model binaries are deferred to lazy properties."""
         feat_path = os.path.join(self.artifacts_dir, "feature_names.json")
         met_path = os.path.join(self.artifacts_dir, "evaluation_metrics.json")
         conf_path = os.path.join(self.artifacts_dir, "conformal_residuals.json")
-        anom_path = os.path.join(self.artifacts_dir, "anomaly_isolation_forest.joblib")
-
-        if os.path.exists(xgb_path):
-            try:
-                self.models_xgb = joblib.load(xgb_path)
-            except Exception as e:
-                print(f"Warning: Failed loading XGBoost horizon models: {e}")
-
-        if os.path.exists(rf_path):
-            try:
-                self.model_rf = joblib.load(rf_path)
-            except Exception as e:
-                print(f"Warning: Failed loading Random Forest model: {e}")
 
         if os.path.exists(feat_path):
             with open(feat_path, "r") as f:
@@ -69,12 +113,6 @@ class TransitPulsePredictor:
                     self.conformal_residuals = json.load(f)
             except Exception as e:
                 print(f"Warning: Failed loading conformal residuals: {e}")
-
-        if os.path.exists(anom_path):
-            try:
-                self.anomaly_detector = TransitAnomalyDetector.load(anom_path)
-            except Exception as e:
-                print(f"Warning: Failed loading Anomaly Detector: {e}")
 
     def predict_station_horizon(
         self,

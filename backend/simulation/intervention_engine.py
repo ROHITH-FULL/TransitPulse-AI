@@ -59,11 +59,20 @@ class CounterfactualInterventionSimulator:
     }
 
     def __init__(self):
-        self.ppo_v2_policy: Optional[BaseSchedulingPolicy] = None
-        try:
-            self.ppo_v2_policy = get_policy("ppo_v2")
-        except Exception:
-            self.ppo_v2_policy = None
+        self._ppo_v2_policy: Optional[BaseSchedulingPolicy] = None
+
+    @property
+    def ppo_v2_policy(self) -> Optional[BaseSchedulingPolicy]:
+        if self._ppo_v2_policy is None:
+            try:
+                self._ppo_v2_policy = get_policy("ppo_v2")
+            except Exception:
+                self._ppo_v2_policy = None
+        return self._ppo_v2_policy
+
+    @ppo_v2_policy.setter
+    def ppo_v2_policy(self, val):
+        self._ppo_v2_policy = val
 
     def run_counterfactual_comparison(
         self,

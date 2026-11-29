@@ -11,18 +11,48 @@ import os
 from typing import Dict, Any, Optional, List
 import numpy as np
 
-# Safe import for stable_baselines3 and sb3_contrib
-try:
-    from stable_baselines3 import PPO
-    SB3_AVAILABLE = True
-except ImportError:
-    SB3_AVAILABLE = False
+# Lazy imports for stable_baselines3 and sb3_contrib to defer ~200MB PyTorch overhead on startup
+PPO = None
+MaskablePPO = None
+_SB3_CHECKED = False
+_MASKABLE_CHECKED = False
 
-try:
-    from sb3_contrib import MaskablePPO
-    MASKABLE_AVAILABLE = True
-except ImportError:
-    MASKABLE_AVAILABLE = False
+
+def _get_maskable_ppo():
+    global MaskablePPO, _MASKABLE_CHECKED
+    if not _MASKABLE_CHECKED:
+        try:
+            from sb3_contrib import MaskablePPO as _MPPO
+            MaskablePPO = _MPPO
+        except ImportError:
+            MaskablePPO = None
+        _MASKABLE_CHECKED = True
+    return MaskablePPO
+
+
+def _get_ppo():
+    global PPO, _SB3_CHECKED
+    if not _SB3_CHECKED:
+        try:
+            from stable_baselines3 import PPO as _PPO
+            PPO = _PPO
+        except ImportError:
+            PPO = None
+        _SB3_CHECKED = True
+    return PPO
+
+
+def is_sb3_available():
+    return _get_ppo() is not None
+
+
+def is_maskable_available():
+    return _get_maskable_ppo() is not None
+
+
+# Backwards compatibility flags
+SB3_AVAILABLE = True
+MASKABLE_AVAILABLE = True
 
 
 class BaseSchedulingPolicy:
@@ -163,27 +193,43 @@ class PPOSchedulingPolicy(BaseSchedulingPolicy):
                 # Fall back to root agent if v2 not yet written
                 target_path = os.path.join(base_artifacts, "ppo_scheduling_agent.zip")
 
-        if os.path.exists(target_path):
+        self.model_path = target_path if os.path.exists(target_path) else None
+        self._load_attempted = False
+
+    def _ensure_loaded(self):
+        """Loads PyTorch/SB3 weights lazily on first prediction request to save startup RAM."""
+        if self._load_attempted:
+            return
+        self._load_attempted = True
+
+        if self.model_path and os.path.exists(self.model_path):
             try:
-                # Try loading with MaskablePPO first if available
-                if MASKABLE_AVAILABLE:
+                m_ppo = _get_maskable_ppo()
+                if m_ppo is not None:
                     try:
-                        self.model = MaskablePPO.load(target_path, device="cpu")
+                        self.model = m_ppo.load(self.model_path, device="cpu")
                         self.is_maskable = True
                     except Exception:
-                        pass
-                if self.model is None and SB3_AVAILABLE:
-                    self.model = PPO.load(target_path, device="cpu")
-                    self.is_maskable = False
-                self.model_path = target_path
+                        self.model = None
+
+                if self.model is None:
+                    s_ppo = _get_ppo()
+                    if s_ppo is not None:
+                        try:
+                            self.model = s_ppo.load(self.model_path, device="cpu")
+                            self.is_maskable = False
+                        except Exception:
+                            self.model = None
             except Exception as e:
-                print(f"[WARN] Failed to load {self.version.upper()} model from {target_path}: {e}")
+                print(f"[WARN] Failed to load {self.version.upper()} model from {self.model_path}: {e}")
                 self.model = None
 
     def is_loaded(self) -> bool:
+        self._ensure_loaded()
         return self.model is not None
 
     def predict(self, observation: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
+        self._ensure_loaded()
         action_mask = None
         if info and "action_mask" in info:
             action_mask = np.array(info["action_mask"], dtype=bool)

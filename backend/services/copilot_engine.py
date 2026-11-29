@@ -27,28 +27,55 @@ class TransitPulseCopilotEngine:
 
     def __init__(self, artifacts_dir: str = "artifacts"):
         self.artifacts_dir = artifacts_dir
-        self.predictor: Optional[TransitPulsePredictor] = None
-        self.explainer: Optional[TransitExplainabilityEngine] = None
-        self.anomaly_detector: Optional[TransitAnomalyDetector] = None
+        self._predictor: Optional[TransitPulsePredictor] = None
+        self._explainer: Optional[TransitExplainabilityEngine] = None
+        self._anomaly_detector: Optional[TransitAnomalyDetector] = None
         self.decision_engine = decision_engine
         self.scenario_simulator = scenario_simulator
 
-        try:
-            self.predictor = TransitPulsePredictor(artifacts_dir=artifacts_dir)
-        except Exception:
-            self.predictor = None
+    @property
+    def predictor(self) -> Optional[TransitPulsePredictor]:
+        if self._predictor is None:
+            try:
+                from ml.predict import TransitPulsePredictor
+                self._predictor = TransitPulsePredictor(artifacts_dir=self.artifacts_dir)
+            except Exception:
+                self._predictor = None
+        return self._predictor
 
-        try:
-            self.explainer = TransitExplainabilityEngine(artifacts_dir=artifacts_dir)
-        except Exception:
-            self.explainer = None
+    @predictor.setter
+    def predictor(self, val):
+        self._predictor = val
 
-        try:
-            anom_path = os.path.join(artifacts_dir, "anomaly_isolation_forest.joblib")
-            if os.path.exists(anom_path):
-                self.anomaly_detector = TransitAnomalyDetector.load(anom_path)
-        except Exception:
-            self.anomaly_detector = None
+    @property
+    def explainer(self) -> Optional[TransitExplainabilityEngine]:
+        if self._explainer is None:
+            try:
+                from ml.explainability import TransitExplainabilityEngine
+                self._explainer = TransitExplainabilityEngine(artifacts_dir=self.artifacts_dir)
+            except Exception:
+                self._explainer = None
+        return self._explainer
+
+    @explainer.setter
+    def explainer(self, val):
+        self._explainer = val
+
+    @property
+    def anomaly_detector(self) -> Optional[TransitAnomalyDetector]:
+        if self._anomaly_detector is None:
+            try:
+                anom_path = os.path.join(self.artifacts_dir, "anomaly_isolation_forest.joblib")
+                if os.path.exists(anom_path):
+                    from ml.anomaly_detection import TransitAnomalyDetector
+                    self._anomaly_detector = TransitAnomalyDetector.load(anom_path)
+            except Exception:
+                self._anomaly_detector = None
+        return self._anomaly_detector
+
+    @anomaly_detector.setter
+    def anomaly_detector(self, val):
+        self._anomaly_detector = val
 
     def _check_stale_telemetry(self, timestamp_val: Any) -> Tuple[bool, str]:
         """Checks if telemetry timestamp is older than 30 minutes."""

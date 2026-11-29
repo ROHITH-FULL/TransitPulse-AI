@@ -40,21 +40,45 @@ class PredictiveSafetyEngine:
 
     def __init__(self, artifacts_dir: str = "artifacts"):
         self.artifacts_dir = artifacts_dir
-        self.predictor: Optional[TransitPulsePredictor] = None
-        self.anomaly_detector: Optional[TransitAnomalyDetector] = None
+        self._predictor: Optional[TransitPulsePredictor] = None
+        self._anomaly_detector: Optional[TransitAnomalyDetector] = None
 
-        try:
-            self.predictor = TransitPulsePredictor(artifacts_dir=artifacts_dir)
-        except Exception:
-            self.predictor = None
+        # In-memory alert store with deduplication cache and audit log
+        self.active_alerts: Dict[str, Dict[str, Any]] = {}
+        self.alert_audit_log: List[Dict[str, Any]] = []
+        self._recent_alert_cooldowns: Dict[str, datetime] = {}
+        self.cooldown_minutes = 10.0
 
-        try:
-            anom_path = f"{artifacts_dir}/anomaly_isolation_forest.joblib"
-            import os
-            if os.path.exists(anom_path):
-                self.anomaly_detector = TransitAnomalyDetector.load(anom_path)
-        except Exception:
-            self.anomaly_detector = None
+    @property
+    def predictor(self) -> Optional[TransitPulsePredictor]:
+        if self._predictor is None:
+            try:
+                from ml.predict import TransitPulsePredictor
+                self._predictor = TransitPulsePredictor(artifacts_dir=self.artifacts_dir)
+            except Exception:
+                self._predictor = None
+        return self._predictor
+
+    @predictor.setter
+    def predictor(self, val):
+        self._predictor = val
+
+    @property
+    def anomaly_detector(self) -> Optional[TransitAnomalyDetector]:
+        if self._anomaly_detector is None:
+            try:
+                anom_path = f"{self.artifacts_dir}/anomaly_isolation_forest.joblib"
+                import os
+                if os.path.exists(anom_path):
+                    from ml.anomaly_detection import TransitAnomalyDetector
+                    self._anomaly_detector = TransitAnomalyDetector.load(anom_path)
+            except Exception:
+                self._anomaly_detector = None
+        return self._anomaly_detector
+
+    @anomaly_detector.setter
+    def anomaly_detector(self, val):
+        self._anomaly_detector = val
 
         # In-memory alert store with deduplication cache and audit log
         self.active_alerts: Dict[str, Dict[str, Any]] = {}

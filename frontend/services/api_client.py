@@ -24,8 +24,16 @@ class TransitPulseAPIClient:
     Queries FastAPI backend if online; otherwise executes direct DB/ML queries.
     """
 
-    def __init__(self, base_url: str = "http://127.0.0.1:8000/api"):
-        self.base_url = base_url.rstrip("/")
+    def __init__(self, base_url: Optional[str] = None):
+        if base_url is None:
+            env_url = os.getenv("BACKEND_API_URL")
+            base_url = env_url if env_url else "http://127.0.0.1:8000/api"
+        base_url = base_url.rstrip("/")
+        if not base_url.startswith("http://") and not base_url.startswith("https://"):
+            base_url = f"https://{base_url}"
+        if not base_url.endswith("/api"):
+            base_url = f"{base_url}/api"
+        self.base_url = base_url
         self.backend_online = False
         self.predictor = TransitPulsePredictor()
         self._check_backend()

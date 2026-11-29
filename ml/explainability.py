@@ -9,7 +9,7 @@ import json
 import joblib
 import numpy as np
 import pandas as pd
-import shap
+# shap is lazy-imported on demand to save ~185 MB memory on Render free tier
 from typing import Dict, Any, List, Optional
 
 from ml.feature_engineering import create_time_series_features, FEATURE_COLUMNS
@@ -50,30 +50,45 @@ HUMAN_FEATURE_LABELS = {
 
 
 class TransitExplainabilityEngine:
-    """Computes local and global TreeSHAP explanations for trained transit models."""
+    """Computes local and global TreeSHAP explanations for trained transit models with lazy loading."""
 
     def __init__(self, artifacts_dir: str = "artifacts"):
         self.artifacts_dir = artifacts_dir
-        self.models_xgb: Dict[str, Any] = {}
-        self.model_rf: Any = None
         self.feature_names: List[str] = list(FEATURE_COLUMNS)
-        self._explainers: Dict[str, shap.TreeExplainer] = {}
-        self._load_artifacts()
+        self._explainers: Dict[str, Any] = {}
+        self._load_metadata()
 
-    def _load_artifacts(self):
-        xgb_path = os.path.join(self.artifacts_dir, "forecaster_xgb_horizons.joblib")
-        rf_path = os.path.join(self.artifacts_dir, "forecaster_rf.joblib")
+    def _load_metadata(self):
         feat_path = os.path.join(self.artifacts_dir, "feature_names.json")
-
-        if os.path.exists(xgb_path):
-            self.models_xgb = joblib.load(xgb_path)
-        if os.path.exists(rf_path):
-            self.model_rf = joblib.load(rf_path)
         if os.path.exists(feat_path):
             with open(feat_path, "r") as f:
                 self.feature_names = json.load(f)
 
-    def _get_explainer(self, model_key: str) -> Optional[shap.TreeExplainer]:
+    @property
+    def models_xgb(self) -> Dict[str, Any]:
+        """Accesses shared model cache to prevent duplicate in-memory copies."""
+        from ml.predict import _SHARED_MODEL_CACHE
+        if "xgb_horizons" not in _SHARED_MODEL_CACHE:
+            xgb_path = os.path.join(self.artifacts_dir, "forecaster_xgb_horizons.joblib")
+            if os.path.exists(xgb_path):
+                _SHARED_MODEL_CACHE["xgb_horizons"] = joblib.load(xgb_path)
+            else:
+                _SHARED_MODEL_CACHE["xgb_horizons"] = {}
+        return _SHARED_MODEL_CACHE["xgb_horizons"]
+
+    @property
+    def model_rf(self) -> Any:
+        """Accesses shared model cache for Random Forest."""
+        from ml.predict import _SHARED_MODEL_CACHE
+        if "rf_model" not in _SHARED_MODEL_CACHE:
+            rf_path = os.path.join(self.artifacts_dir, "forecaster_rf.joblib")
+            if os.path.exists(rf_path):
+                _SHARED_MODEL_CACHE["rf_model"] = joblib.load(rf_path)
+            else:
+                _SHARED_MODEL_CACHE["rf_model"] = None
+        return _SHARED_MODEL_CACHE["rf_model"]
+
+    def _get_explainer(self, model_key: str):
         if model_key in self._explainers:
             return self._explainers[model_key]
 
@@ -86,6 +101,7 @@ class TransitExplainabilityEngine:
         if model is None:
             return None
 
+        import shap  # Lazy import on first explanation demand
         explainer = shap.TreeExplainer(model)
         self._explainers[model_key] = explainer
         return explainer
