@@ -68,6 +68,11 @@ PAGE_METADATA = {
         "description": "Multi-horizon passenger demand forecasting (15 - 90 min)",
         "symbol": "↗"
     },
+    "Real-World Data Intelligence": {
+        "category": "Monitoring & Investigation",
+        "description": "Multi-agency open data integration, GTFS schedules, GIS corridors, and real-world ML",
+        "symbol": "🌐"
+    },
     "Computer Vision": {
         "category": "Monitoring & Investigation",
         "description": "Edge passenger detection, trajectory tracking, and virtual counting",
@@ -123,6 +128,7 @@ MODULES_BY_CATEGORY = {
         "Predictive Forecasting"
     ],
     "Monitoring & Investigation": [
+        "Real-World Data Intelligence",
         "Computer Vision",
         "Historical Analytics",
         "Anomaly Detection",

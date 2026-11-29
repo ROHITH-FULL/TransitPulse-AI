@@ -1,9 +1,9 @@
 # TransitPulse — Development & Upgrade Status Tracker
 
 **Project:** TransitPulse — Urban Mobility Intelligence  
-**Current Milestone:** Phase 5 — Feature 10: Advanced Predictive Crowd Safety Intelligence (Completed)  
+**Current Milestone:** Phase 5 — Feature 11: Real-World Transport Data Intelligence (Completed)  
 **Status Date:** 2026-11-28  
-**Test Baseline:** 122/122 Tests Passing (100% Pass Rate across 17 test suites in ~47s)  
+**Test Baseline:** 135/135 Tests Passing (100% Pass Rate across 18 test suites in ~52s)  
 
 ---
 
@@ -11,6 +11,7 @@
 
 | Component | Target Description | Status |
 | :--- | :--- | :---: |
+| **Feature 11: Real-World Transport Data Intelligence** | Multi-agency open data registry (BMRCL GTFS, BMRCL GIS Network, Chicago CTA Daily Turnstile Ridership, MBTA GTFS), standardized GTFS ingestion engine with Zip Slip defense & Zip Bomb quotas, 66-station Bengaluru Metro WGS84 GIS corridor with OpenStreetMap and offline Cartesian schematic fallback, strict real/synthetic mode decoupling, chronological 70/15/15 machine learning forecasting benchmark (Random Forest & XGBoost vs Persistence & Seasonal baselines with 90% split-conformal coverage), SSRF-protected external URL ingestion, and grounded Operations Copilot Q&A | ✅ Completed |
 | **Feature 10: Predictive Crowd Safety Intelligence** | Multi-horizon spatial hazard forecasting (5m, 15m, 30m, 60m), 6-station micro-density zone configuration (`STN_001` to `STN_006`) with Fruin LoS A–F classification, strict passenger conservation ($\Delta \equiv 0$), 5-factor composite risk index ($R_z \in [0, 100]$), early-warning alert lifecycle (generation, deduplication, acknowledge, resolve, dismiss), 4-way counterfactual intervention simulator (Baseline vs Rule-Based vs RL-Assisted vs Combined Strategy) with secondary bottleneck reporting, Operations Copilot grounded safety query answering, 3D Digital Twin predictive hazard overlay, and dedicated dark-theme dashboard module | ✅ Completed |
 | **Feature 9: RL Intelligent Train Scheduling (PPO V2)** | Genuine MaskablePPO deep reinforcement learning agent trained on CPU (100,000 steps) with `sb3-contrib`, Gymnasium-compatible `TransitSchedulingEnv`, action masking (`action_masks()`), true FIFO cohort queue wait time tracking without arbitrary caps, convex quadratic queue penalties ($Q_1^2 + Q_2^2$), platform imbalance penalties ($-0.15 \cdot \|Q_1 - Q_2\| / (Q_1 + Q_2)$), and $+0.30$ throughput reward. 20-seed empirical benchmarking across 9 scenarios, PPO V1 model archival in `artifacts/models/ppo_scheduling/v1/`, interactive Streamlit scheduling center with "Simulated Operational Snapshot", V1 vs V2 training curves, and grounded Copilot decision answering | ✅ Completed |
 | **Feature 8: Advanced 3D Digital Twin** | Three.js & WebGL 3D architectural simulation, procedural infrastructure, 6 canonical station layouts (`STN_001` to `STN_006`), 60 FPS InstancedMesh humanoid commuters with walking gait animations, balanced lighting, rolling stock with bogies/headlights/pantographs, grounded foundation plinths and tunnel portals, Fruin LoS heatmaps, First-Person WASD navigation, and emergency egress drills | ✅ Completed |
@@ -26,11 +27,11 @@
 | **Intelligent Route Optimization** | NetworkX multi-objective graph routing (Fastest, Least Crowded, Balanced), transfer penalties, corridor explanations | ✅ Completed |
 | **Operational Reports & Exports** | Branded ReportLab PDF generator (`network_summary.pdf`, `incident_audit.pdf`) and CSV exports with audit timestamps, separate telemetry snapshot timestamps, and NFPA 130 proxy benchmark | ✅ Completed |
 | **Security & RBAC Hardening** | Role-based access control (`admin`, `operator`, `viewer`) on advisory actions, scheduling dispatches, and incident mutations; synchronous streaming file upload validation | ✅ Completed |
-| **Comprehensive Testing** | Expanded test suite to 122 automated tests across 17 test suites (100% pass rate in ~47s) | ✅ Completed |
+| **Comprehensive Testing** | Expanded test suite to 135 automated tests across 18 test suites (100% pass rate in ~52s) | ✅ Completed |
 
 ---
 
-## 2. Test Suite Breakdown (122 Passing Tests)
+## 2. Test Suite Breakdown (135 Passing Tests)
 
 1. `tests/test_scheduling_rl.py` (17 tests) — Gymnasium environment interface, deterministic seeds, operational headway bounds (20s–120s), reserve train availability & turnaround cooldown, strict passenger conservation ($\Delta \equiv 0$), multi-objective reward breakdown (wait, quadratic queue, platform imbalance, LoS density, throughput, dispatch cost, stability), 11 scenario profiles, baseline policies (Fixed, Rule-Based, Random), PPO policy inference, multi-policy benchmark execution, backend REST routes, Copilot grounded scheduling inquiries, action masking constraints, discrete FIFO cohort wait time calculations, asymmetric platform congestion penalties, dual PPO V1 & MaskablePPO V2 model loading, and 20-seed deterministic evaluation consistency.
 2. `tests/test_predictive_safety.py` (9 tests) — Spatial zone geometry and zero-leak passenger conservation across all 6 stations (`STN_001`–`STN_006`), 5-factor risk scoring bounds (0–100) and Fruin LoS A–F categories, multi-horizon forecasting (5m Kinematic Flow Extrapolation, 15m/30m/60m XGBoost + Conformal Prediction Intervals), early warning alert lifecycle (generation, deduplication, acknowledge, resolve, dismiss), counterfactual simulation consistency across 4 strategies with secondary bottleneck reporting, Operations Copilot grounded crowd safety queries, FastAPI REST routes schema validation, frontend risk/LoS badge styling, and 3D Digital Twin predictive hazard overlay injection.

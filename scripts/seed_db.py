@@ -185,6 +185,12 @@ def init_db(db: Session = None):
                 db.commit()
                 print(f"  Inserted {len(readings)} recent historical sensor readings.")
 
+        # 8. Seed Feature 11 Data Source Registry
+        from backend.data_engineering.registry import seed_data_source_registry
+        sources_seeded = seed_data_source_registry(db)
+        if sources_seeded > 0:
+            print(f"  Seeded {sources_seeded} canonical data sources into registry.")
+
         print("Database schema verified and seed data populated successfully.")
     finally:
         if close_session:

@@ -1,0 +1,30 @@
+{
+  "test_suite": "TransitPulse AI - Full Automated Regression Suite",
+  "feature_milestone": "Phase 5 — Feature 11: Real-World Transport Data Intelligence",
+  "execution_timestamp": "2026-11-29T02:01:56Z",
+  "total_tests": 135,
+  "passed_tests": 135,
+  "failed_tests": 0,
+  "pass_rate_pct": 100.0,
+  "duration_seconds": 52.28,
+  "test_suites_breakdown": [
+    {"suite": "tests/test_real_world_data.py", "count": 12, "status": "PASSED"},
+    {"suite": "tests/test_predictive_safety.py", "count": 9, "status": "PASSED"},
+    {"suite": "tests/test_scheduling_rl.py", "count": 17, "status": "PASSED"},
+    {"suite": "tests/test_dashboard_pages.py", "count": 15, "status": "PASSED"},
+    {"suite": "tests/test_phase4.py", "count": 10, "status": "PASSED"},
+    {"suite": "tests/test_digital_twin_3d.py", "count": 9, "status": "PASSED"},
+    {"suite": "tests/test_backend_api.py", "count": 7, "status": "PASSED"},
+    {"suite": "tests/test_digital_twin.py", "count": 7, "status": "PASSED"},
+    {"suite": "tests/test_decision_engine.py", "count": 6, "status": "PASSED"},
+    {"suite": "tests/test_scenario_simulator.py", "count": 6, "status": "PASSED"},
+    {"suite": "tests/test_copilot.py", "count": 6, "status": "PASSED"},
+    {"suite": "tests/test_reports.py", "count": 5, "status": "PASSED"},
+    {"suite": "tests/test_route_optimizer.py", "count": 5, "status": "PASSED"},
+    {"suite": "tests/test_vision.py", "count": 5, "status": "PASSED"},
+    {"suite": "tests/test_data_pipeline.py", "count": 4, "status": "PASSED"},
+    {"suite": "tests/test_models.py", "count": 4, "status": "PASSED"},
+    {"suite": "tests/test_database.py", "count": 3, "status": "PASSED"},
+    {"suite": "tests/test_explainability_conformal.py", "count": 3, "status": "PASSED"}
+  ]
+}

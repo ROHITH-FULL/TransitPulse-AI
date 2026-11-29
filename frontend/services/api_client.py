@@ -719,3 +719,175 @@ class TransitPulseAPIClient:
 
     get_spatial_zones = get_station_spatial_zones
 
+    # ==========================================
+    # Feature 11: Real-World Transport Data APIs
+    # ==========================================
+
+    def get_data_source_registry(self) -> List[Dict[str, Any]]:
+        """Fetches registered transport data sources with provenance and freshness."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/registry", timeout=3.0)
+                if r.status_code == 200:
+                    return r.json().get("sources", [])
+            except Exception:
+                pass
+        from backend.data_engineering.registry import get_all_registered_sources
+        return get_all_registered_sources()
+
+    def get_data_source_detail(self, source_id: str) -> Optional[Dict[str, Any]]:
+        """Fetches metadata for a specific dataset source."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/registry/{source_id}", timeout=2.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.data_engineering.registry import get_source_metadata
+        return get_source_metadata(source_id)
+
+    def get_real_geographic_network(self) -> Dict[str, Any]:
+        """Fetches genuine geographic routes and stops for Bengaluru Metro."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/geo-network/bengaluru", timeout=3.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.data_engineering.geo_network import (
+            get_all_bengaluru_stations, BMRCL_PURPLE_LINE_STATIONS,
+            BMRCL_GREEN_LINE_STATIONS, BMRCL_ROUTES
+        )
+        return {
+            "city": "Bengaluru",
+            "agency": "Bangalore Metro Rail Corporation Limited (BMRCL)",
+            "routes": BMRCL_ROUTES,
+            "stations_count": len(get_all_bengaluru_stations()),
+            "purple_line_stations": BMRCL_PURPLE_LINE_STATIONS,
+            "green_line_stations": BMRCL_GREEN_LINE_STATIONS,
+            "interchanges": ["BMRCL_INT01"],
+            "attribution": "© OpenStreetMap contributors, BMRCL data via OpenCity.in",
+        }
+
+    def get_real_stations(self, line: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Fetches unique real-world stations with coordinates."""
+        if self._check_backend():
+            try:
+                params = {"line": line} if line and line != "All" else {}
+                r = requests.get(f"{self.base_url}/real-world/geo-network/stations", params=params, timeout=2.5)
+                if r.status_code == 200:
+                    return r.json().get("stations", [])
+            except Exception:
+                pass
+        from backend.data_engineering.geo_network import get_all_bengaluru_stations
+        stations = get_all_bengaluru_stations()
+        if line and line != "All":
+            stations = [s for s in stations if s["line"] == line]
+        return stations
+
+    def get_real_ridership_summary(self) -> Dict[str, Any]:
+        """Fetches summary metrics across genuine historical datasets."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/ridership/summary", timeout=2.5)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.data_engineering.ridership_engine import RealWorldRidershipEngine
+        return RealWorldRidershipEngine().get_summary_metrics()
+
+    def get_real_ridership_rankings(self, top_n: int = 10) -> List[Dict[str, Any]]:
+        """Fetches station volume rankings."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/ridership/rankings", params={"top_n": top_n}, timeout=2.5)
+                if r.status_code == 200:
+                    return r.json().get("rankings", [])
+            except Exception:
+                pass
+        from backend.data_engineering.ridership_engine import RealWorldRidershipEngine
+        return RealWorldRidershipEngine().get_station_rankings(top_n=top_n)
+
+    def get_real_day_of_week_distribution(self, station: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Fetches day-of-week ridership distribution."""
+        if self._check_backend():
+            try:
+                params = {"station": station} if station and station != "All Stations" else {}
+                r = requests.get(f"{self.base_url}/real-world/ridership/day-of-week", params=params, timeout=2.5)
+                if r.status_code == 200:
+                    return r.json().get("distribution", [])
+            except Exception:
+                pass
+        from backend.data_engineering.ridership_engine import RealWorldRidershipEngine
+        return RealWorldRidershipEngine().get_day_of_week_distribution(station_name=station)
+
+    def get_real_monthly_seasonality(self) -> List[Dict[str, Any]]:
+        """Fetches monthly demand trends."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/ridership/monthly", timeout=2.5)
+                if r.status_code == 200:
+                    return r.json().get("monthly_seasonality", [])
+            except Exception:
+                pass
+        from backend.data_engineering.ridership_engine import RealWorldRidershipEngine
+        return RealWorldRidershipEngine().get_monthly_seasonality()
+
+    def get_real_historical_anomalies(self, threshold_z: float = 2.5) -> List[Dict[str, Any]]:
+        """Fetches identified outlier days."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/ridership/anomalies", params={"threshold_z": threshold_z}, timeout=2.5)
+                if r.status_code == 200:
+                    return r.json().get("anomalies", [])
+            except Exception:
+                pass
+        from backend.data_engineering.ridership_engine import RealWorldRidershipEngine
+        return RealWorldRidershipEngine().detect_historical_anomalies(threshold_z=threshold_z)
+
+    def get_real_world_ml_evaluation(self, station: str = "Clark/Lake") -> Dict[str, Any]:
+        """Fetches real-world ML forecasting evaluation and baseline comparisons."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/ml-evaluation", params={"station": station}, timeout=5.0)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                pass
+        from backend.data_engineering.real_world_ml import RealWorldMLEvaluator
+        return RealWorldMLEvaluator(station_name=station).run_evaluation_experiment()
+
+    def get_data_ingestion_audits(self) -> List[Dict[str, Any]]:
+        """Fetches audit logs for recent ingestions."""
+        if self._check_backend():
+            try:
+                r = requests.get(f"{self.base_url}/real-world/audits", timeout=2.5)
+                if r.status_code == 200:
+                    return r.json().get("audits", [])
+            except Exception:
+                pass
+        db = SessionLocal()
+        try:
+            from backend.models.models import DataIngestionAudit
+            audits = db.query(DataIngestionAudit).order_by(DataIngestionAudit.created_at.desc()).limit(20).all()
+            return [
+                {
+                    "ingestion_id": a.ingestion_id,
+                    "source_id": a.source_id,
+                    "filename": a.filename,
+                    "records_ingested": a.records_ingested,
+                    "records_failed": a.records_failed,
+                    "status": a.status,
+                    "checksum": a.checksum,
+                    "performed_by": a.performed_by,
+                    "created_at": a.created_at.isoformat() if a.created_at else None,
+                }
+                for a in audits
+            ]
+        finally:
+            db.close()
+
+

@@ -300,3 +300,11 @@ def test_page_13_operations_copilot(mock_streamlit, real_api_client):
     with patch("frontend.pages.operations_copilot.st", mock_streamlit):
         render_operations_copilot_page(real_api_client, user_role="operator")
         render_operations_copilot_page(EmptyDataClient(), user_role="viewer")
+
+
+def test_page_15_real_world_data(mock_streamlit):
+    """Page 15: Real-World Data Intelligence renders defensively with all tabs and models."""
+    from frontend.pages.real_world_data_page import render_real_world_data_page
+    with patch("frontend.pages.real_world_data_page.st", mock_streamlit):
+        render_real_world_data_page()
+

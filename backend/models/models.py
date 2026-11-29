@@ -248,3 +248,128 @@ class PredictiveRiskSnapshot(Base):
     hotspot_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=utcnow)
 
+
+class DataSourceRegistry(Base):
+    """
+    Feature 11: Real-World Data Source Registry.
+    Tracks provenance, licensing, freshness, validation, and checksums for all ingested datasets.
+    """
+    __tablename__ = "data_source_registry"
+
+    id = Column(Integer, primary_key=True, index=True)
+    source_id = Column(String(64), unique=True, index=True, nullable=False)
+    dataset_name = Column(String(128), nullable=False)
+    publisher = Column(String(128), nullable=False)
+    region = Column(String(64), nullable=False)
+    source_url = Column(String(512), nullable=False)
+    dataset_type = Column(String(64), nullable=False)  # GTFS_SCHEDULE, RIDERSHIP_TIMESERIES, GEOGRAPHIC_NETWORK
+    category = Column(String(32), nullable=False, default="REAL_STATIC")  # REAL_HISTORICAL, REAL_STATIC, REAL_REALTIME, SYNTHETIC, SIMULATED, HYBRID
+    license = Column(String(128), default="Open Data")
+    last_download = Column(DateTime, nullable=True)
+    last_observation = Column(DateTime, nullable=True)
+    data_freshness = Column(String(64), default="Static / Historical")
+    record_count = Column(Integer, default=0)
+    validation_status = Column(String(32), default="VALIDATED")  # VALIDATED, DEGRADED, PENDING, ERROR
+    file_checksum = Column(String(128), default="")
+    version = Column(String(32), default="1.0.0")
+    known_limitations = Column(Text, default="")
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow)
+
+
+class RealTransportStop(Base):
+    """
+    Feature 11: Real-world physical transport stops / stations.
+    Strictly isolated from fictional synthetic station IDs (STN_001..STN_006).
+    """
+    __tablename__ = "real_transport_stops"
+
+    id = Column(Integer, primary_key=True, index=True)
+    source_id = Column(String(64), ForeignKey("data_source_registry.source_id"), nullable=False, index=True)
+    stop_id = Column(String(64), index=True, nullable=False)
+    stop_name = Column(String(128), index=True, nullable=False)
+    stop_lat = Column(Float, nullable=False)
+    stop_lon = Column(Float, nullable=False)
+    location_type = Column(Integer, default=0)  # 0=stop/platform, 1=station, 2=entrance/exit
+    parent_station = Column(String(64), nullable=True)
+    wheelchair_boarding = Column(Integer, default=0)
+    zone_id = Column(String(64), nullable=True)
+    platform_code = Column(String(32), nullable=True)
+    city = Column(String(64), default="Bengaluru", index=True)
+    agency_name = Column(String(64), default="BMRCL")
+    created_at = Column(DateTime, default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("source_id", "stop_id", name="uq_source_stop"),
+    )
+
+
+class RealTransportRoute(Base):
+    """
+    Feature 11: Real-world transit corridors, metro lines, and bus routes.
+    """
+    __tablename__ = "real_transport_routes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    source_id = Column(String(64), ForeignKey("data_source_registry.source_id"), nullable=False, index=True)
+    route_id = Column(String(64), index=True, nullable=False)
+    route_short_name = Column(String(64), nullable=False)
+    route_long_name = Column(String(128), nullable=False)
+    route_type = Column(Integer, default=1)  # 0=tram, 1=subway/metro, 2=rail, 3=bus
+    route_color = Column(String(16), default="7B1FA2")
+    route_text_color = Column(String(16), default="FFFFFF")
+    agency_id = Column(String(64), default="BMRCL")
+    city = Column(String(64), default="Bengaluru", index=True)
+    created_at = Column(DateTime, default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("source_id", "route_id", name="uq_source_route"),
+    )
+
+
+class RealHistoricalRidership(Base):
+    """
+    Feature 11: Genuine historical ridership and boardings time series.
+    Preserves original temporal granularity; distinguishes turnstile entries from platform crowd occupancy.
+    """
+    __tablename__ = "real_historical_ridership"
+
+    id = Column(Integer, primary_key=True, index=True)
+    source_id = Column(String(64), ForeignKey("data_source_registry.source_id"), nullable=False, index=True)
+    station_id = Column(String(64), index=True, nullable=False)
+    station_name = Column(String(128), index=True, nullable=False)
+    date = Column(DateTime, index=True, nullable=False)
+    day_type = Column(String(16), default="W")  # W=Weekday, A=Saturday, U=Sunday/Holiday
+    ridership_count = Column(Integer, nullable=False)  # Turnstile entries or daily boardings
+    metric_type = Column(String(32), default="turnstile_entries")  # turnstile_entries, line_ridership, total_boardings
+    city = Column(String(64), default="Chicago", index=True)
+    is_synthetic = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=utcnow)
+
+    __table_args__ = (
+        Index("idx_real_ridership_station_date", "station_id", "date"),
+        UniqueConstraint("source_id", "station_id", "date", name="uq_source_station_date"),
+    )
+
+
+class DataIngestionAudit(Base):
+    """
+    Feature 11: Complete audit log for dataset imports, GTFS parses, and refresh operations.
+    """
+    __tablename__ = "data_ingestion_audits"
+
+    id = Column(Integer, primary_key=True, index=True)
+    ingestion_id = Column(String(64), unique=True, index=True, nullable=False)
+    source_id = Column(String(64), nullable=False, index=True)
+    source_url = Column(String(512), nullable=True)
+    filename = Column(String(256), nullable=True)
+    records_ingested = Column(Integer, default=0)
+    records_failed = Column(Integer, default=0)
+    status = Column(String(32), default="SUCCESS")  # SUCCESS, FAILED, PARTIAL
+    checksum = Column(String(128), default="")
+    duration_ms = Column(Integer, default=0)
+    performed_by = Column(String(64), default="system")
+    error_details = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+
+

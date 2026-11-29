@@ -12,7 +12,7 @@
 [![NetworkX](https://img.shields.io/badge/NetworkX-3.0+-blue.svg)](https://networkx.org/)
 [![ReportLab](https://img.shields.io/badge/ReportLab-PDF%20Engine-red.svg)](https://www.reportlab.com/)
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.9+-green.svg?logo=opencv&logoColor=white)](https://opencv.org/)
-[![Tests Passing](https://img.shields.io/badge/Tests-122%2F122%20Passing%20(100%25)-brightgreen.svg)]()
+[![Tests Passing](https://img.shields.io/badge/Tests-135%2F135%20Passing%20(100%25)-brightgreen.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
@@ -126,6 +126,16 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 - **Interactive 2D Spatial Heatmap & 3D Twin Integration:** Real-time 2D Plotly floorplans with bounding box zone overlays and 3D Digital Twin Predictive Safety hazard overlays and pulsing bottleneck beacons.
 - **Operations Copilot Grounded Queries:** Real-time grounded querying for critical station bottlenecks, time-to-threshold countdowns, Fruin LoS ratings, and intervention recommendations.
 
+### 9. Real-World Transport Data Intelligence (Feature 11)
+- **Multi-Agency Open Data Registry:** Cryptographically verified registry of authentic public transit feeds including Bengaluru Namma Metro (BMRCL GTFS & GIS), Chicago Transit Authority (CTA Daily Station Entries), and MBTA Public GTFS.
+- **Replicable GTFS Ingestion Pipeline:** Standardized parsing for `agency.txt`, `stops.txt`, `routes.txt`, `trips.txt`, `stop_times.txt`, `calendar.txt`, `transfers.txt`, and `frequencies.txt` with Zip Slip defense, Zip Bomb size quotas (100MB), and extended midnight hours handling (`>24:00:00`).
+- **Bengaluru Metro Geographic Network:** High-precision WGS84 geographic coordinates for all 66 stations across the Purple Line (Whitefield to Challaghatta) and Green Line (Madavara to Silk Institute), Kempegowda Majestic interchange, interactive OpenStreetMap visualization, and offline Cartesian schematic fallback.
+- **Real vs. Synthetic Mode Decoupling:** Strict decoupling ensuring real-world transit networks and historical turnstile records are never confused with 15-minute concourse simulation streams or synthetic models. Real stations use authentic agency prefixes (`BMRCL_`, `CTA_`) to prevent identifier collision with synthetic stations (`STN_001`–`STN_006`).
+- **Historical Passenger Demand Analytics:** Day-of-week influx analysis, weekday-to-weekend ratios (1.93x commuter multiplier), monthly seasonality curves, and anomaly detection (e.g. blizzards, festival crowd surges).
+- **Chronological Machine Learning Benchmark:** Reproducible chronological 70/15/15 train/val/test forecasting experiment on real turnstile ridership. Random Forest (MAE 561.7 rides, R² 0.977) and XGBoost (MAE 537.2 rides, R² 0.977) benchmarked against Persistence (MAE 3,163.6) and Seasonal (MAE 637.4) baselines with 90% conformal prediction intervals (91.2% empirical coverage).
+- **SSRF Defense & Security Hardening:** Strict external URL verification with domain whitelisting, IP subnet checks (blocking private, loopback, and cloud metadata 169.254.169.254), and role-based access control (RBAC) on ingestion operations.
+- **Operations Copilot Grounded Real-World Intelligence:** Real-time grounded answers for available datasets, station provenance, update freshness, routes serving stations, historical peak periods, and transparent disclosures of unavailable open data.
+
 ---
 
 ## 4. Technology Stack
@@ -138,7 +148,7 @@ High-density urban mass transit systems (such as metro rail networks and bus rap
 | **Computer Vision** | OpenCV, Ultralytics YOLOv8, ByteTrack |
 | **Reports & Export** | ReportLab 5.1+, Pandas, Polars |
 | **Frontend & UI/UX** | Streamlit, Plotly, HTML5/CSS3 Custom Design System |
-| **Testing & Quality** | Pytest (122 automated tests across 17 test suites, 100% pass rate) |
+| **Testing & Quality** | Pytest (135 automated tests across 18 test suites, 100% pass rate) |
 
 ---
 
@@ -170,7 +180,7 @@ pip install -r requirements.txt
 python scripts/seed_db.py
 ```
 
-### 4. Run Automated Test Suite (122 Tests)
+### 4. Run Automated Test Suite (135 Tests)
 On Windows PowerShell:
 ```powershell
 $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; python -m pytest tests/ -v
@@ -180,7 +190,7 @@ $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; python -m pytest tests/
 
 ## 6. Running the Application
 
-### Option A: Run Streamlit Operations Center (All 15 Modules)
+### Option A: Run Streamlit Operations Center (All 16 Modules)
 The dashboard features automatic fallback to direct database and ML engine services:
 ```powershell
 $env:OPENBLAS_NUM_THREADS="1"; $env:OMP_NUM_THREADS="1"; streamlit run app.py
@@ -216,7 +226,7 @@ TransitPulse includes three preconfigured demonstration accounts:
 ## 8. Documentation Artifacts
 
 - **[INTERVIEW_GUIDE.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/INTERVIEW_GUIDE.md):** Deep-dive technical explanations covering ML theory, TreeSHAP derivations, Fruin Level of Service transit standards, and Little's Law queueing models.
-- **[DEVELOPMENT_STATUS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/DEVELOPMENT_STATUS.md):** Detailed upgrade milestone tracking and complete 122-test breakdown.
+- **[DEVELOPMENT_STATUS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/DEVELOPMENT_STATUS.md):** Detailed upgrade milestone tracking and complete 135-test breakdown.
 - **[CONTRIBUTORS.md](file:///c:/Users/Rohith/Downloads/TransitPulse_Public_Transport_Crowd_Analytics/CONTRIBUTORS.md):** Engineering principles, pull request checklists, and Windows OpenBLAS concurrency rules.
 
 ---

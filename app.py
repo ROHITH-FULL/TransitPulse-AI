@@ -25,6 +25,7 @@ from frontend.pages.administration import render_administration_page
 from frontend.pages.digital_twin import render_digital_twin_page
 from frontend.pages.scheduling_page import render_scheduling_page
 from frontend.pages.predictive_safety_page import render_predictive_safety_page
+from frontend.pages.real_world_data_page import render_real_world_data_page
 from frontend.pages.scenario_simulator import render_scenario_simulator_page
 from frontend.pages.operations_copilot import render_operations_copilot_page
 
@@ -82,6 +83,9 @@ elif nav_page == "Scenario Simulator":
 
 elif nav_page == "Predictive Forecasting":
     render_forecast_lab_page(api_client, threshold=alert_threshold)
+
+elif nav_page == "Real-World Data Intelligence":
+    render_real_world_data_page()
 
 elif nav_page == "Computer Vision":
     render_vision_detection_page()

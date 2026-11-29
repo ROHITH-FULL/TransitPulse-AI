@@ -1,0 +1,121 @@
+station_id,station_name,line,year_month,avg_daily_boardings,total_monthly_boardings,metric_type,data_source
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-01,92853,2878443,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-01,31804,985924,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-01,27761,860591,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-01,24251,751781,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-01,19009,589279,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-01,23872,740032,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-01,18155,562805,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-01,24649,764119,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-01,28384,879904,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-01,14675,454925,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-02,100123,2803444,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-02,32521,910588,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-02,27723,776244,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-02,24733,692524,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-02,20767,581476,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-02,23961,670908,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-02,19402,543256,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-02,26524,742672,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-02,29361,822108,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-02,14267,399476,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-03,102375,3173625,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-03,33195,1029045,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-03,28318,877858,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-03,24530,760430,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-03,19800,613800,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-03,23141,717371,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-03,19845,615195,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-03,26772,829932,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-03,29796,923676,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-03,14800,458800,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-04,97705,2931150,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-04,35236,1057080,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-04,30137,904110,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-04,26156,784680,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-04,21166,634980,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-04,23605,708150,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-04,19575,587250,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-04,25853,775590,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-04,28704,861120,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-04,15062,451860,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-05,98726,3060506,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-05,35080,1087480,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-05,31184,966704,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-05,26572,823732,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-05,20805,644955,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-05,25454,789074,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-05,20449,633919,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-05,25916,803396,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-05,29816,924296,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-05,15558,482298,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-06,107059,3211770,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-06,34157,1024710,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-06,30690,920700,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-06,26923,807690,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-06,20673,620190,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-06,25319,759570,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-06,19575,587250,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-06,28358,850740,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-06,29195,875850,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-06,15735,472050,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-07,101197,3137107,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-07,36017,1116527,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-07,31300,970300,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-07,27193,842983,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-07,21489,666159,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-07,24706,765886,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-07,19867,615877,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-07,26728,828568,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-07,29818,924358,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-07,14992,464752,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-08,101847,3157257,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-08,35584,1103104,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-08,31965,990915,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-08,27744,860064,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-08,22552,699112,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-08,25511,790841,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-08,20353,630943,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-08,28170,873270,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-08,29846,925226,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-08,15665,485615,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-09,110651,3319530,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-09,36839,1105170,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-09,32284,968520,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-09,26372,791160,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-09,21419,642570,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-09,26587,797610,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-09,20490,614700,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-09,28035,841050,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-09,32377,971310,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-09,15362,460860,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-10,106084,3288604,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-10,36519,1132089,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-10,32832,1017792,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-10,27570,854670,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-10,23188,718828,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-10,25365,786315,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-10,21269,659339,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-10,29091,901821,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-10,31622,980282,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-10,15512,480872,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-11,114307,3429210,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-11,36373,1091190,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-11,33678,1010340,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-11,27066,811980,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-11,22043,661290,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-11,25939,778170,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-11,20859,625770,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-11,29670,890100,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-11,32654,979620,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-11,16630,498900,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_INT01,Kempegowda Majestic (Interchange),Purple & Green Lines,2025-12,109739,3401909,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P16,Indiranagar,Purple Line,2025-12,37200,1153200,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P19,MG Road,Purple Line,2025-12,32391,1004121,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P14,Baiyappanahalli,Purple Line,2025-12,27177,842487,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P26,Vijayanagar,Purple Line,2025-12,23199,719169,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G10,Yeshwantpur,Green Line,2025-12,27643,856933,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G13,Rajajinagar,Green Line,2025-12,21068,653108,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G24,Banashankari,Green Line,2025-12,29261,907091,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_P01,Whitefield (Kadugodi),Purple Line,2025-12,32315,1001765,station_boardings,BMRCL_Annual_Report_OpenCity
+BMRCL_G31,Silk Institute,Green Line,2025-12,16271,504401,station_boardings,BMRCL_Annual_Report_OpenCity
