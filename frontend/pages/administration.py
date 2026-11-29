@@ -2,6 +2,7 @@
 TransitPulse - Administration
 Infrastructure design capacity, operational alert sensitivity thresholds,
 user role permissions (RBAC), and data quality validation reports.
+Fully decoupled from local database connections for seamless cloud deployment.
 """
 
 import os
@@ -10,8 +11,6 @@ from datetime import datetime
 import streamlit as st
 import pandas as pd
 
-from backend.database import SessionLocal
-from backend.models.models import Station, ApplicationSetting, User, PassengerReading
 from frontend.styles.theme import (
     get_plotly_layout_defaults, THEME_GREEN, THEME_AMBER, THEME_ORANGE, THEME_RED,
     THEME_ACCENT, THEME_BORDER, THEME_SURFACE
@@ -50,58 +49,55 @@ def render_administration_page(api_client, user_role: str = "admin"):
 
     if user_role == "admin":
         if st.button("Save Operational Thresholds", type="primary"):
-            db = SessionLocal()
-            try:
-                for key, val in [("crowd_threshold_moderate", str(mod_thresh)), ("crowd_threshold_high", str(high_thresh)), ("crowd_threshold_critical", str(crit_thresh))]:
-                    setting = db.query(ApplicationSetting).filter(ApplicationSetting.setting_key == key).first()
-                    if setting:
-                        setting.setting_value = val
-                db.commit()
+            success = api_client.save_application_settings({
+                "crowd_threshold_moderate": str(mod_thresh),
+                "crowd_threshold_high": str(high_thresh),
+                "crowd_threshold_critical": str(crit_thresh)
+            })
+            if success:
                 st.success("Operational thresholds saved to system database.")
-            finally:
-                db.close()
+            else:
+                st.warning("Could not persist threshold update to backend.")
     st.markdown("</div>", unsafe_allow_html=True)
 
     # 2. Station Infrastructure Directory
     st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
     st.markdown("### Station Infrastructure & Design Capacity")
 
-    db = SessionLocal()
-    try:
-        stations = db.query(Station).all()
-        stn_data = [{
-            "Station ID": s.station_id,
-            "Name": s.name,
-            "Zone": s.zone,
-            "Design Capacity": f"{s.capacity:,} pax",
-            "Platforms": s.platform_count,
-            "Status": "ACTIVE" if s.is_active else "INACTIVE"
-        } for s in stations]
-        if stn_data:
-            st.dataframe(pd.DataFrame(stn_data), use_container_width=True, hide_index=True)
-    finally:
-        db.close()
+    stations = api_client.get_stations() or []
+    stn_data = [{
+        "Station ID": s.get("station_id", ""),
+        "Name": s.get("name", ""),
+        "Zone": s.get("zone", "Central"),
+        "Design Capacity": f"{int(s.get('capacity') or 1000):,} pax",
+        "Platforms": int(s.get("platform_count") or 2),
+        "Status": "ACTIVE" if s.get("is_active", True) else "INACTIVE"
+    } for s in stations]
+
+    if stn_data:
+        st.dataframe(pd.DataFrame(stn_data), use_container_width=True, hide_index=True)
+    else:
+        st.info("Station infrastructure directory is synchronizing with backend API...")
     st.markdown("</div>", unsafe_allow_html=True)
 
     # 3. User Governance & RBAC
     st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
     st.markdown("### Role-Based Access Control (RBAC) Accounts")
 
-    db = SessionLocal()
-    try:
-        users = db.query(User).all()
-        user_table = [{
-            "Username": u.username,
-            "Full Name": u.full_name or "N/A",
-            "Email": u.email,
-            "Role Profile": u.role.upper(),
-            "Account Status": "ACTIVE" if u.is_active else "DISABLED",
-            "Registered": u.created_at.strftime("%Y-%m-%d %H:%M UTC") if u.created_at else "N/A"
-        } for u in users]
-        if user_table:
-            st.dataframe(pd.DataFrame(user_table), use_container_width=True, hide_index=True)
-    finally:
-        db.close()
+    users = api_client.get_admin_users() or []
+    user_table = [{
+        "Username": u.get("username", ""),
+        "Full Name": u.get("full_name") or "N/A",
+        "Email": u.get("email", ""),
+        "Role Profile": str(u.get("role", "")).upper(),
+        "Account Status": "ACTIVE" if u.get("is_active", True) else "DISABLED",
+        "Registered": u.get("created_at", "N/A")
+    } for u in users]
+
+    if user_table:
+        st.dataframe(pd.DataFrame(user_table), use_container_width=True, hide_index=True)
+    else:
+        st.info("User accounts managed securely via backend authentication.")
     st.markdown("</div>", unsafe_allow_html=True)
 
     # 4. Data Quality Audit
@@ -109,9 +105,12 @@ def render_administration_page(api_client, user_role: str = "admin"):
     st.markdown("### Telemetry Data Quality Audit Report")
     dq_path = "artifacts/data_quality_report.json"
     if os.path.exists(dq_path):
-        with open(dq_path, "r") as f:
-            dq = json.load(f)
-        st.json(dq)
+        try:
+            with open(dq_path, "r") as f:
+                dq = json.load(f)
+            st.json(dq)
+        except Exception:
+            st.info("Data quality audit report format unreadable.")
     else:
         st.info("Data quality audit report not found.")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -120,9 +119,6 @@ def render_administration_page(api_client, user_role: str = "admin"):
     st.markdown("<div class='tp-section'>", unsafe_allow_html=True)
     st.markdown("### Official Operational Reports & Audit Exports (PDF & CSV)")
     st.caption("Generate verifiable, branded PDF operational briefs and simulated egress assessments proxying NFPA 130 standard guidelines.")
-
-    from backend.services.report_generator import get_report_generator
-    report_gen = get_report_generator()
 
     r_col1, r_col2, r_col3 = st.columns(3)
     with r_col1:
@@ -134,14 +130,17 @@ def render_administration_page(api_client, user_role: str = "admin"):
             unsafe_allow_html=True
         )
         try:
-            pdf_net = report_gen.generate_network_summary_pdf()
-            st.download_button(
-                "📄 Download Executive PDF",
-                data=pdf_net,
-                file_name=f"transitpulse_network_summary_{datetime.now().strftime('%Y%m%d')}.pdf",
-                mime="application/pdf",
-                use_container_width=True
-            )
+            pdf_net = api_client.download_report_pdf("network")
+            if pdf_net:
+                st.download_button(
+                    "📄 Download Executive PDF",
+                    data=pdf_net,
+                    file_name=f"transitpulse_network_summary_{datetime.now().strftime('%Y%m%d')}.pdf",
+                    mime="application/pdf",
+                    use_container_width=True
+                )
+            else:
+                st.caption("PDF generation available when connected to backend API.")
         except Exception as e:
             st.error(f"Error preparing PDF: {e}")
 
@@ -154,14 +153,17 @@ def render_administration_page(api_client, user_role: str = "admin"):
             unsafe_allow_html=True
         )
         try:
-            pdf_inc = report_gen.generate_incident_audit_pdf()
-            st.download_button(
-                "🚨 Download Incident PDF",
-                data=pdf_inc,
-                file_name=f"transitpulse_incident_audit_{datetime.now().strftime('%Y%m%d')}.pdf",
-                mime="application/pdf",
-                use_container_width=True
-            )
+            pdf_inc = api_client.download_report_pdf("incidents")
+            if pdf_inc:
+                st.download_button(
+                    "🚨 Download Incident PDF",
+                    data=pdf_inc,
+                    file_name=f"transitpulse_incident_audit_{datetime.now().strftime('%Y%m%d')}.pdf",
+                    mime="application/pdf",
+                    use_container_width=True
+                )
+            else:
+                st.caption("Incident audit PDF available when connected to backend API.")
         except Exception as e:
             st.error(f"Error preparing PDF: {e}")
 
@@ -173,30 +175,20 @@ def render_administration_page(api_client, user_role: str = "admin"):
             '</div>',
             unsafe_allow_html=True
         )
-        db = SessionLocal()
         try:
-            readings = db.query(PassengerReading).order_by(PassengerReading.timestamp.desc()).limit(1500).all()
-            df_csv = pd.DataFrame([{
-                "timestamp": r.timestamp,
-                "station_id": r.station_id,
-                "passenger_count": r.passenger_count,
-                "passenger_entries": r.passenger_entries,
-                "passenger_exits": r.passenger_exits,
-                "occupancy_percentage": r.occupancy_percentage,
-                "crowd_risk_level": r.crowd_risk_level
-            } for r in readings])
-            csv_bytes = df_csv.to_csv(index=False).encode("utf-8")
-            st.download_button(
-                "📊 Export Telemetry CSV",
-                data=csv_bytes,
-                file_name=f"transitpulse_telemetry_{datetime.now().strftime('%Y%m%d')}.csv",
-                mime="text/csv",
-                use_container_width=True
-            )
+            csv_text = api_client.download_report_csv("passengers")
+            if csv_text:
+                st.download_button(
+                    "📊 Export Telemetry CSV",
+                    data=csv_text.encode("utf-8"),
+                    file_name=f"transitpulse_telemetry_{datetime.now().strftime('%Y%m%d')}.csv",
+                    mime="text/csv",
+                    use_container_width=True
+                )
+            else:
+                st.caption("CSV export available when connected to backend API.")
         except Exception as e:
             st.error(f"Error exporting CSV: {e}")
-        finally:
-            db.close()
 
     st.markdown("</div>", unsafe_allow_html=True)
 

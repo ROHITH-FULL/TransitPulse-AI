@@ -162,8 +162,13 @@ def render_sidebar_navigation(api_client):
 
     # 2. System Connection & Heartbeat Pill
     is_online = getattr(api_client, "backend_online", False)
-    status_text = "REST API Connected (Port 8000)" if is_online else "Standalone (Direct DB/ML Engine)"
-    status_color = "#10B981" if is_online else "#00A3FF"
+    is_cloud = getattr(api_client, "cloud_mode", False)
+    if is_cloud:
+        status_text = "REST API Connected (Render Cloud)" if is_online else "Connecting to Render Cloud..."
+        status_color = "#10B981" if is_online else "#F59E0B"
+    else:
+        status_text = "REST API Connected (Local)" if is_online else "Standalone (Local Fallback)"
+        status_color = "#10B981" if is_online else "#00A3FF"
 
     st.sidebar.markdown(f"""
         <div style="background: #0F1722; border: 1px solid #1E2C3D; border-radius: 6px; padding: 9px 12px; margin-bottom: 16px; font-size: 11px;">
