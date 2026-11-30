@@ -77,8 +77,7 @@ def run_app(target_page: Optional[str] = None):
     # 4. Handle initial target_page if specified (e.g. direct URL route)
     if target_page and target_page in FLAT_PAGE_LIST:
         if "_initial_url_applied" not in st.session_state:
-            st.session_state.current_page = target_page
-            st.session_state.platform_nav_radio = target_page
+            st.session_state["_target_nav_page"] = target_page
             st.session_state["_initial_url_applied"] = True
 
     # 5. Cloud Status Notice (surfaced non-intrusively if the free Render instance is spinning up)

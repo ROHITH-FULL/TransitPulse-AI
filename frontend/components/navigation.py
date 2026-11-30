@@ -189,27 +189,19 @@ def render_sidebar_navigation(api_client):
         </div>
     """, unsafe_allow_html=True)
 
-    # Initialize session state for navigation
-    if "current_page" not in st.session_state:
-        st.session_state["current_page"] = "Network Overview"
+    # Initialize radio state if needed
+    if "platform_nav_radio" not in st.session_state:
+        st.session_state["platform_nav_radio"] = "Network Overview"
 
-    current_val = st.session_state.get("current_page", "Network Overview")
-
-    # Synchronize radio selection key with current_page if updated programmatically
-    if "platform_nav_radio" not in st.session_state or st.session_state.get("_force_page_sync"):
-        st.session_state["platform_nav_radio"] = current_val
-        st.session_state["_force_page_sync"] = False
-    elif st.session_state.get("platform_nav_radio") != current_val:
-        st.session_state["platform_nav_radio"] = current_val
-
-    current_idx = 0
-    if current_val in FLAT_PAGE_LIST:
-        current_idx = FLAT_PAGE_LIST.index(current_val)
+    # Handle programmatic navigation (e.g. from in-page buttons or direct URL routes)
+    if "_target_nav_page" in st.session_state:
+        target = st.session_state.pop("_target_nav_page")
+        if target in FLAT_PAGE_LIST:
+            st.session_state["platform_nav_radio"] = target
 
     selected_page = st.sidebar.radio(
         "Platform Modules",
         options=FLAT_PAGE_LIST,
-        index=current_idx,
         key="platform_nav_radio",
         format_func=lambda p: f"{PAGE_METADATA[p]['symbol']}  {p}",
         label_visibility="collapsed"

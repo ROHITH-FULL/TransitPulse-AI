@@ -32,7 +32,17 @@ def render_forecast_lab_page(api_client, threshold: float = 75.0):
 
     stations = api_client.get_stations() or []
     if not stations:
-        st.warning("No station records available for forecasting.")
+        if getattr(api_client, "cloud_mode", False) and not getattr(api_client, "backend_online", False):
+            st.info(
+                f"☁️ **Connecting to TransitPulse Cloud Backend** (`{api_client.base_url}`)\n\n"
+                "Render free-tier instances sleep when inactive and require 45–60 seconds to complete cold boot. "
+                "Station directory and live AI telemetry will synchronize automatically once awake."
+            )
+            if st.button("🔄 Retry Backend Connection", key="retry_fc_stations_btn"):
+                api_client._check_backend(timeout=20.0)
+                st.rerun()
+        else:
+            st.warning("No station records available for forecasting.")
         return
 
     station_names = {s.get("name", s.get("station_id", "")): s["station_id"] for s in stations}

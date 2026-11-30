@@ -68,9 +68,10 @@ def test_cloud_mode_does_not_touch_sqlite(monkeypatch):
         assert summary.get("operating_status") == "CONNECTING"
         assert "cloud_notice" in summary
 
-        # Calling stations should return empty list, not SQLite query
+        # Calling stations should return canonical stations during cold-start, not touch SQLite
         stations = client.get_stations()
-        assert stations == []
+        assert len(stations) == 6
+        assert stations[0]["station_id"] == "STN_001"
 
         # Calling incidents should return empty list
         incidents = client.get_incidents()
@@ -177,27 +178,60 @@ def test_internal_navigation_buttons_sync():
         mock_st.sidebar.radio.return_value = "Network Overview"
         mock_st.sidebar.slider.return_value = 75
         mock_st.sidebar.selectbox.return_value = "admin"
+        mock_st.sidebar.button.return_value = False
 
         page, thresh, role = render_sidebar_navigation(MagicMock())
         assert page == "Network Overview"
 
         # Simulate clicking "Open Twin"
-        mock_st.session_state["current_page"] = "Station Digital Twin"
-        mock_st.session_state["platform_nav_radio"] = "Station Digital Twin"
-        mock_st.session_state["_force_page_sync"] = True
+        mock_st.session_state["_target_nav_page"] = "Station Digital Twin"
         mock_st.sidebar.radio.return_value = "Station Digital Twin"
 
         page2, _, _ = render_sidebar_navigation(MagicMock())
         assert page2 == "Station Digital Twin"
+        assert mock_st.session_state["platform_nav_radio"] == "Station Digital Twin"
+        assert "_target_nav_page" not in mock_st.session_state
 
         # Simulate clicking "Forecasting"
-        mock_st.session_state["current_page"] = "Predictive Forecasting"
-        mock_st.session_state["platform_nav_radio"] = "Predictive Forecasting"
-        mock_st.session_state["_force_page_sync"] = True
+        mock_st.session_state["_target_nav_page"] = "Predictive Forecasting"
         mock_st.sidebar.radio.return_value = "Predictive Forecasting"
 
         page3, _, _ = render_sidebar_navigation(MagicMock())
         assert page3 == "Predictive Forecasting"
+        assert mock_st.session_state["platform_nav_radio"] == "Predictive Forecasting"
+        assert "_target_nav_page" not in mock_st.session_state
+
+
+def test_overview_navigation_buttons_do_not_mutate_radio_state_after_instantiation():
+    """Verifies that internal buttons do not set platform_nav_radio directly (avoids StreamlitWidgetAlreadyInstantiatedError)."""
+    from frontend.pages.overview import render_overview_page
+    mock_st = MagicMock()
+    mock_st.session_state = {}
+
+    # Simulate button click on 'Open Twin'
+    def fake_button(label, *args, **kwargs):
+        return label == "Open Twin"
+
+    mock_st.button.side_effect = fake_button
+    mock_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
+    mock_st.selectbox.return_value = "STN_001"
+    mock_st.rerun.side_effect = Exception("rerun_called")
+
+    with patch("frontend.pages.overview.st", mock_st):
+        client = MagicMock()
+        client.get_stations.return_value = [{"station_id": "STN_001", "name": "Central", "capacity": 1800, "current_passengers": 800}]
+        client.get_dashboard_summary.return_value = {"total_passengers": 800}
+        client.get_alerts.return_value = []
+
+        try:
+            render_overview_page(client)
+        except Exception as e:
+            assert str(e) == "rerun_called"
+
+        # _target_nav_page must be set for next run
+        assert mock_st.session_state.get("_target_nav_page") == "Station Digital Twin"
+        # platform_nav_radio must NOT be mutated directly in overview page (avoids widget already instantiated error)
+        assert "platform_nav_radio" not in mock_st.session_state
 
 
 def test_rbac_security_on_direct_url_access():

@@ -51,7 +51,17 @@ def render_digital_twin_page(api_client, user_role: str = "operator"):
 
     stations = api_client.get_stations() or []
     if not stations:
-        st.warning("No station records available to initialize Digital Twin.")
+        if getattr(api_client, "cloud_mode", False) and not getattr(api_client, "backend_online", False):
+            st.info(
+                f"☁️ **Connecting to TransitPulse Cloud Backend** (`{api_client.base_url}`)\n\n"
+                "Render free-tier instances sleep when inactive and require 45–60 seconds to complete cold boot. "
+                "Station infrastructure records will synchronize automatically once awake."
+            )
+            if st.button("🔄 Retry Backend Connection", key="retry_dt_stations_btn"):
+                api_client._check_backend(timeout=20.0)
+                st.rerun()
+        else:
+            st.warning("No station records available to initialize Digital Twin.")
         return
 
     # Descriptive labels for the 6 stations

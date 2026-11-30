@@ -268,15 +268,11 @@ def render_overview_page(api_client):
         col_nav1, col_nav2 = st.columns(2)
         with col_nav1:
             if st.button("Open Twin", key=f"nav_twin_{selected_sid}", **get_widget_width_kw(st.button)):
-                st.session_state.current_page = "Station Digital Twin"
-                st.session_state.platform_nav_radio = "Station Digital Twin"
-                st.session_state["_force_page_sync"] = True
+                st.session_state["_target_nav_page"] = "Station Digital Twin"
                 st.rerun()
         with col_nav2:
             if st.button("Forecasting", key=f"nav_fc_{selected_sid}", **get_widget_width_kw(st.button)):
-                st.session_state.current_page = "Predictive Forecasting"
-                st.session_state.platform_nav_radio = "Predictive Forecasting"
-                st.session_state["_force_page_sync"] = True
+                st.session_state["_target_nav_page"] = "Predictive Forecasting"
                 st.rerun()
 
         st.markdown('</div>', unsafe_allow_html=True)

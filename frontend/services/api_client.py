@@ -22,6 +22,18 @@ def _get_local_db():
         return None
 
 
+CANONICAL_STATIONS_METADATA = [
+    {"station_id": "STN_001", "name": "Central Interchange", "zone": "Central", "capacity": 1800, "current_passengers": 845, "current_occupancy_pct": 46.9, "current_risk_level": "Normal", "entries_per_min": 24, "exits_per_min": 18, "platform_count": 4, "is_active": True, "telemetry_status": "ONLINE"},
+    {"station_id": "STN_002", "name": "Tech Park", "zone": "East", "capacity": 1200, "current_passengers": 604, "current_occupancy_pct": 50.3, "current_risk_level": "Normal", "entries_per_min": 18, "exits_per_min": 14, "platform_count": 2, "is_active": True, "telemetry_status": "ONLINE"},
+    {"station_id": "STN_003", "name": "City Market", "zone": "South", "capacity": 950, "current_passengers": 522, "current_occupancy_pct": 54.9, "current_risk_level": "Normal", "entries_per_min": 15, "exits_per_min": 12, "platform_count": 2, "is_active": True, "telemetry_status": "ONLINE"},
+    {"station_id": "STN_004", "name": "University Road", "zone": "North", "capacity": 850, "current_passengers": 290, "current_occupancy_pct": 34.1, "current_risk_level": "Normal", "entries_per_min": 10, "exits_per_min": 8, "platform_count": 2, "is_active": True, "telemetry_status": "ONLINE"},
+    {"station_id": "STN_005", "name": "Airport Terminal", "zone": "North-East", "capacity": 1500, "current_passengers": 440, "current_occupancy_pct": 29.3, "current_risk_level": "Normal", "entries_per_min": 12, "exits_per_min": 10, "platform_count": 3, "is_active": True, "telemetry_status": "ONLINE"},
+    {"station_id": "STN_006", "name": "Riverfront", "zone": "West", "capacity": 700, "current_passengers": 189, "current_occupancy_pct": 27.0, "current_risk_level": "Normal", "entries_per_min": 8, "exits_per_min": 6, "platform_count": 2, "is_active": True, "telemetry_status": "ONLINE"}
+]
+
+DEFAULT_CLOUD_API_URL = "https://transitpulse-ai-backend.onrender.com/api"
+
+
 class TransitPulseAPIClient:
     """
     Unified client providing data to Streamlit.
@@ -41,8 +53,20 @@ class TransitPulseAPIClient:
         if not env_url:
             env_url = os.getenv("BACKEND_API_URL", "").strip()
 
+        is_cloud_env = bool(
+            os.getenv("STREAMLIT_CLOUD")
+            or os.getenv("CLOUD_MODE")
+            or os.getenv("RENDER")
+            or os.path.exists("/mount/src")
+        )
+
         if base_url is None:
-            base_url = env_url if env_url else "http://127.0.0.1:8000/api"
+            if env_url:
+                base_url = env_url
+            elif is_cloud_env:
+                base_url = DEFAULT_CLOUD_API_URL
+            else:
+                base_url = "http://127.0.0.1:8000/api"
 
         base_url = base_url.rstrip("/")
         if not base_url.startswith("http://") and not base_url.startswith("https://"):
@@ -53,15 +77,14 @@ class TransitPulseAPIClient:
 
         # Detect cloud deployment mode
         self.cloud_mode = bool(
-            os.getenv("STREAMLIT_CLOUD")
-            or os.getenv("CLOUD_MODE")
-            or os.getenv("RENDER")
+            is_cloud_env
             or ("localhost" not in self.base_url and "127.0.0.1" not in self.base_url)
         )
         self.backend_online = False
         self.token: Optional[str] = None
         self._predictor = None
-        self._check_backend()
+        self._cached_stations: List[Dict[str, Any]] = []
+        self._check_backend(timeout=5.0)
 
     def _get_headers(self) -> Dict[str, str]:
         """Constructs HTTP request headers including optional JWT bearer token."""
@@ -70,11 +93,11 @@ class TransitPulseAPIClient:
             headers["Authorization"] = f"Bearer {self.token}"
         return headers
 
-    def _check_backend(self) -> bool:
+    def _check_backend(self, timeout: float = 6.0) -> bool:
         """Pings FastAPI health endpoint with bounded timeout."""
         try:
             health_url = f"{self.base_url}/health"
-            r = requests.get(health_url, timeout=3.5)
+            r = requests.get(health_url, timeout=timeout)
             self.backend_online = (r.status_code == 200)
         except Exception:
             self.backend_online = False
@@ -167,7 +190,7 @@ class TransitPulseAPIClient:
         """Returns station metadata with current passenger occupancy and flow."""
         if self._check_backend():
             try:
-                r = requests.get(f"{self.base_url}/stations", headers=self._get_headers(), timeout=4.0)
+                r = requests.get(f"{self.base_url}/stations", headers=self._get_headers(), timeout=10.0)
                 if r.status_code == 200:
                     raw_data = r.json()
                     if isinstance(raw_data, list) and len(raw_data) > 0:
@@ -206,12 +229,17 @@ class TransitPulseAPIClient:
                                 "is_active": bool(s.get("is_active", True)),
                                 "telemetry_status": tel_status
                             })
+                        self._cached_stations = processed
                         return processed
             except Exception:
                 pass
 
+        if self._cached_stations:
+            return self._cached_stations
+
         if self.cloud_mode:
-            return []
+            # Provide canonical station directory metadata during cold-start connecting
+            return list(CANONICAL_STATIONS_METADATA)
 
         db = _get_local_db()
         if db is None:
@@ -272,7 +300,7 @@ class TransitPulseAPIClient:
                     "model_name": model_name,
                     "alert_threshold": alert_threshold
                 }
-                r = requests.post(f"{self.base_url}/forecast", json=payload, headers=self._get_headers(), timeout=6.0)
+                r = requests.post(f"{self.base_url}/forecast", json=payload, headers=self._get_headers(), timeout=35.0)
                 if r.status_code == 200:
                     return r.json()
             except Exception:
@@ -504,7 +532,7 @@ class TransitPulseAPIClient:
                     f"{self.base_url}/forecast/explain/{station_id}",
                     params={"horizon_minutes": horizon_minutes, "model_name": model_name},
                     headers=self._get_headers(),
-                    timeout=5.0
+                    timeout=35.0
                 )
                 if r.status_code == 200:
                     return r.json()
@@ -620,7 +648,7 @@ class TransitPulseAPIClient:
                     "intensity": intensity,
                     "duration_min": duration_min
                 }
-                r = requests.post(f"{self.base_url}/simulation/scenario/run", json=payload, headers=self._get_headers(), timeout=5.0)
+                r = requests.post(f"{self.base_url}/simulation/scenario/run", json=payload, headers=self._get_headers(), timeout=25.0)
                 if r.status_code == 200:
                     return r.json()
             except Exception:
@@ -652,7 +680,7 @@ class TransitPulseAPIClient:
         if self._check_backend():
             try:
                 payload = {"query": query, "context": context or {}, "role_override": user_role}
-                r = requests.post(f"{self.base_url}/copilot/query", json=payload, headers=self._get_headers(), timeout=8.0)
+                r = requests.post(f"{self.base_url}/copilot/query", json=payload, headers=self._get_headers(), timeout=25.0)
                 if r.status_code == 200:
                     return r.json()
             except Exception:
@@ -718,7 +746,7 @@ class TransitPulseAPIClient:
         }
         if self._check_backend():
             try:
-                r = requests.post(f"{self.base_url}/scheduling/step", json=payload, headers=self._get_headers(), timeout=4.5)
+                r = requests.post(f"{self.base_url}/scheduling/step", json=payload, headers=self._get_headers(), timeout=20.0)
                 if r.status_code == 200:
                     return r.json()
             except Exception:
@@ -750,7 +778,7 @@ class TransitPulseAPIClient:
         }
         if self._check_backend():
             try:
-                r = requests.post(f"{self.base_url}/scheduling/simulate-episode", json=payload, headers=self._get_headers(), timeout=10.0)
+                r = requests.post(f"{self.base_url}/scheduling/simulate-episode", json=payload, headers=self._get_headers(), timeout=30.0)
                 if r.status_code == 200:
                     return r.json()
             except Exception:
@@ -954,7 +982,7 @@ class TransitPulseAPIClient:
         }
         if self._check_backend():
             try:
-                r = requests.post(f"{self.base_url}/predictive-safety/counterfactual", json=payload, headers=self._get_headers(), timeout=5.0)
+                r = requests.post(f"{self.base_url}/predictive-safety/counterfactual", json=payload, headers=self._get_headers(), timeout=25.0)
                 if r.status_code == 200:
                     return r.json()
             except Exception:
@@ -975,7 +1003,7 @@ class TransitPulseAPIClient:
         """Fetches geometric zone graph for digital twin rendering."""
         if self._check_backend():
             try:
-                r = requests.get(f"{self.base_url}/predictive-safety/spatial-zones/{station_id}", headers=self._get_headers(), timeout=3.5)
+                r = requests.get(f"{self.base_url}/predictive-safety/spatial-zones/{station_id}", headers=self._get_headers(), timeout=15.0)
                 if r.status_code == 200:
                     return r.json()
             except Exception:

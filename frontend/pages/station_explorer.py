@@ -22,7 +22,17 @@ def render_station_explorer_page(api_client, selected_station_id: str = None, th
     """Renders Station Explorer page."""
     stations = api_client.get_stations() or []
     if not stations:
-        st.warning("No station telemetry records available.")
+        if getattr(api_client, "cloud_mode", False) and not getattr(api_client, "backend_online", False):
+            st.info(
+                f"☁️ **Connecting to TransitPulse Cloud Backend** (`{api_client.base_url}`)\n\n"
+                "Render free-tier instances sleep when inactive and require 45–60 seconds to complete cold boot. "
+                "Station telemetry records will synchronize automatically once awake."
+            )
+            if st.button("🔄 Retry Backend Connection", key="retry_se_stations_btn"):
+                api_client._check_backend(timeout=20.0)
+                st.rerun()
+        else:
+            st.warning("No station telemetry records available.")
         return
 
     station_map = {s.get("station_id", f"STN_{i}"): s for i, s in enumerate(stations)}
